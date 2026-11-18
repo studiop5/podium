@@ -673,7 +673,7 @@ class Menu {
         merge: { name: "Merge", gb: "page-merge", svgPath: iconPaths["Merge"], stash: { mark: true, ink: true }, storage: "local" },
         flatten: { name: "Flatten", gb: "page-flatten", svgPath: iconPaths["Flatten"] },
         magnify: { name: "Magnify", gb: "page-magnify", svgPath: iconPaths["Magnify"], stash: { zoom: 2 } },
-        crop: { name: "Crop", gb: "page-crop", svgPath: iconPaths["Crop"] },
+        crop: { name: "Crop", gb: "page-crop", svgPath: iconPaths["Crop"], stash: { everyOther: false }, storage: "session" }, // (saved nowhere: see Layout.markedChanged)
       },
       name: "Page", gb: "page",
       stash: {},
@@ -686,7 +686,7 @@ class Menu {
     paths = Object.keys(rings.page.cells).map((path) => `page/${path}/`);
     this.listen(paths.map((path) => path + "up"), (cell) => this.activateCell(rings.page.activeCell === cell ? null :cell, rings.page));
     this.listen(paths.map((path) => path + "long"), (cell) => this.toggleLock(cell));
-    this.listen(["page/numbers/","page/import/","page/add/","page/magnify/","page/merge/"].map((path) => path + "out"), (cell) =>  this.openPanel(cell));
+    this.listen(["page/numbers/","page/import/","page/add/","page/magnify/","page/merge/","page/crop/"].map((path) => path + "out"), (cell) =>  this.openPanel(cell));
 
     this.listen("page/merge/long", (cell) => {
       this.toggleLock(cell);
@@ -1413,7 +1413,7 @@ class Menu {
     // This merges stashJsonObj onto menu's stashes.
     // source: "local" (from localStorage) or "score" (from saved score) or
     // undefined (no filtering). Cells whose storage property doesn't match
-    // source are skipped as a safeguard.
+    // source are skipped as a safeguard (so storage "session" is neither saved nor loaded).
     // Attachments are untrusted, including nested objects later merged elsewhere.
     let isObject = value => value && typeof value === "object" && !Array.isArray(value);
     let sanitize = value => Array.isArray(value) ? value.map(sanitize) : isObject(value) ?

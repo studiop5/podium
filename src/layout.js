@@ -175,6 +175,7 @@ class Layout {
   static borderSize = 0.1; // in em's
   static margin = 1.5 / _dvPxRt_; // default margin between layout and viewport
   static activeLayout = null;
+  static marked = false; // (see markedChanged)
 
   // Guard: true while a cut/copy has mutated the score model but the DOM has not
   // yet been rebuilt (the rebuild happens in build() after the move animation).
@@ -366,12 +367,51 @@ class Layout {
       if (!(err instanceof LayoutDestroyed)) throw err;
     } finally {
       this.pasting = false;
+      if (!this.destroyed) this.markedChanged();
     }
+  }
+
+  markedChanged() {
+    // The Crop cell's Every Other is off whenever Table's Marked starts or ends (in it, or by
+    // switching layouts); the Crop panel shows it
+    let marked = !!this.marked;
+    if (marked != Layout.marked) _menu_.rings.page.cells.crop.stash.everyOther = false;
+    Layout.marked = marked;
+    _panels_.crop?.surface.update();
   }
 
   sectionCount(pn) {
     // the number of pgs a page ring cell acts on at @pn (see TableLayout: its Marked sections)
     return 1;
+  }
+
+  cropPgs(pg) {
+    // the pgs a crop of @pg acts on (see TableLayout: its Marked sections)
+    return [pg];
+  }
+
+  cropTarget(pn = _score_.numbers.pn) {
+    // pg @pn (by default, the current one), for the Crop panel to crop, if it's shown
+    let pg = this.score.pgs[pn - 1];
+    return pg && this.shows(pg) ? pg : null;
+  }
+
+  async cropStep(pn, by) {
+    // For the Crop panel: the pg @by pages from pg @pn, turned to if it isn't shown
+    pn = clamp(pn + by, 1, this.score.pgs.length);
+    if (!this.cropTarget(pn)) {
+      await this.pgGoTo(pn);
+      // (Book's turn to it may still be animating)
+      for (let t = 0; t < 40 && !this.cropTarget(pn); t++) await new Promise((res) => delayMs(50, res));
+    }
+    return this.score.pgs[pn - 1];
+  }
+
+  shows(pg) {
+    // true iff @pg is on screen
+    if (!pg.elm?.isConnected) return false;
+    let r = getBox(pg.elm);
+    return r.width > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
   }
 
   markInserted(score, pn, count, force) {
@@ -751,21 +791,10 @@ class Layout {
   }
 
   pgPad(pg) {
-    // Individual pages can be smaller than their scores largest page, but
-    // layouts require all pages to be the same size. When a page as shorter and/or narrower
-    // than the score's max height/width, add a border to pad it out.
+    // Pad pg out to the score's largest page (see Pg.pad), once it's inflated
     if(pg.deferred) // reschedule the padding...
       return delay(5, () => this.pgPad(pg));
-    if (!pg.inflated || (pg.width == this.score.maxWidth && pg.height == this.score.maxHeight)) return;
-    // Math.max(0, ...) prevents floating-point rounding from producing tiny
-    // negative values whose scientific notation (e.g. -1e-15em) breaks CSS.
-    let horz = Math.max(0, ((this.score.maxHeight - pg.height * pg.stretch) * pg.zoom) / 2);
-    let vert = Math.max(0, ((this.score.maxWidth - pg.width * pg.stretch) * pg.zoom) / 2);
-    Object.assign(pg.elm.style, {
-      borderWidth: toEm(horz) + " " + toEm(vert),
-      borderStyle: "solid",
-      borderColor: Pg.paddingColor,
-    });
+    if (pg.inflated) pg.pad();
   }
 
   pgGoTo(pn) {
@@ -1495,6 +1524,11 @@ class BookLayout extends Layout {
     }
     this.layoutSlots();
     if (post) this.pnPost(Math.min(this.pn0 + 3, this.score.pgs.length));
+  }
+
+  shows(pg) {
+    // true iff @pg is on the open spread (the other slots hold the pgs either side of it)
+    return !!pg.elm && (this.slots[2].contains(pg.elm) || this.slots[3].contains(pg.elm));
   }
 
   async pgGoTo(pn, animated = true) {
@@ -2439,6 +2473,25 @@ class TableLayout extends Layout {
     return this.gridCoords.findLast((c) => c.pn <= pn)?.pn ?? 1;
   }
 
+  cropTarget() {
+    // the active card's pg (Marked: its section's first), whatever pn the Crop panel asks for
+    let pg = this.active?.pg;
+    return pg?.elm?.isConnected ? pg : null;
+  }
+
+  async cropStep(pn, by) {
+    // the Crop panel steps from card to card, as the layout does
+    await this.pgOpen(by < 0 ? "prev" : "next");
+    return this.cropTarget();
+  }
+
+  cropPgs(pg) {
+    // Marked: @pg's section's pgs, or (the Crop cell's Every Other) every other one, counting from pg
+    let pn = this.score.pnOf(pg), first = this.section(pn), everyOther = _menu_.rings.page.cells.crop.stash.everyOther;
+    if (!this.marked) return [pg];
+    return this.score.pgs.slice(first - 1, first - 1 + this.sectionCount(first)).filter((_pg, i) => !everyOther || (first + i - pn) % 2 == 0);
+  }
+
   async buildPg(pn, thumb)
   {  // build elm to hold thumbnail (@thumb: pg's getThumbElm() already in flight, if any)
     let {left, top} = this.coords(pn);
@@ -2509,12 +2562,14 @@ class TableLayout extends Layout {
       this.active.replaceWith(inactive);
     }
     // Now build the new active pg:
-    let pg = elm.pg = await this.whileAlive(this.score.pgUse(pn, false));
+    let pg = await this.whileAlive(this.score.pgUse(pn, false));
     // A null elm means this foreground inflate was aborted — i.e. a newer build
     // superseded this one (rapid layout switching). Bail the stale build; the
     // newer one will mount the active page. (Non-abort inflate errors re-throw,
     // so elm===null here can only be the supersede signal, not a silent failure.)
+    // elm keeps its pg (see buildPg) until then: a null one would break the next switch.
     if (!pg || !pg.elm) return;
+    elm.pg = pg;
     elm.pn = pn;
     pg.elm.style.display = "block";
     // increase zoom to help distinguish active pg

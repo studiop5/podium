@@ -39,6 +39,7 @@ import {
   helm,
   hide,
   iconSvg,
+  pnToDiv,
   listen,
   mergeRecent,
   noTranslate,
@@ -2656,8 +2657,7 @@ class Pzr extends Surface {
      [data-theme="Dark"] .Pz__control {
        stroke: #888 ;
      }
-     .Pz__control-active {
-       color: #6c6;
+     .Pz__control-active:not(.ButtonGroup__button-disabled) {
        transform: scale(1.2);
      }
   `) ;
@@ -2718,24 +2718,23 @@ class Pzr extends Surface {
     // instead, we'll listen on the grid itself, and compute the grid "slot" as a
     // 0-based index (L-R,T-B). Not all slots have controls, but these do:
     this.panel.listeners.push(listen(this.grid, "pointerdown", (e) => {
-      let box  = getBox(this.surface) ;
-      let row = parseInt((e.clientY - box.y) / box.height * 5) ;
-      let col = parseInt((e.clientX - box.x) / box.width * 5) ;
+      let box  = getBox(this.surface), pad = parseFloat(getComputedStyle(this.grid).padding); // (around the 5x5 cells)
+      let row = Math.floor((e.clientY - box.y - pad) / (box.height - 2 * pad) * 5) ;
+      let col = Math.floor((e.clientX - box.x - pad) / (box.width - 2 * pad) * 5) ;
       let pos = row * 5 + col ;
-      if(!this.slots.includes(pos)) return ; // no control at this location
+      if(row < 0 || row > 4 || col < 0 || col > 4 || !this.slots.includes(pos)) return ; // no control at this location
       e.taken = true;
       _menu_.busy = true ;
       // add active marker. Note: can't add style to <path.../>, must be parent <svg.../>
-      let target = e.target.tagName == "path" ? e.target.parentElement : e.target;
+      let target = e.target.closest("svg"); // (none in a gap between controls)
       if(this.getTargets()) {
-        target.classList.add("Pz__control-active") ;
+        target?.classList.add("Pz__control-active") ;
         e.stopPropagation();
         e.target.setPointerCapture(e.pointerId);
         
         this.opStartTime = performance.now();
         this.opStartValues = this.targets.map(item => item[1]);
   
-        this.doStep(pos);
         let loopSpeed = (pos == 16 || pos == 18) ? 350 : 50 ; // back/forward autrepeat slowly
         this.repeater.run(250, () => {
           let loop = () => {
@@ -2744,9 +2743,10 @@ class Pzr extends Surface {
           };
           loop();
         });
+        this.doStep(pos); // (after: a one-shot cancels the repeat)
       }
       listen(this.grid, "pointerup", () => {
-        target.classList.remove("Pz__control-active") ;
+        target?.classList.remove("Pz__control-active") ;
         this.repeater.cancel();
         _menu_.busy = false;
         _menu_.autoOff.run();
@@ -2973,6 +2973,99 @@ class Pz extends Pzr {
 
 }
 
+
+/**
+class CropPad
+  The detachable body of the CropPanel: the Edit panel's pad, cropping a page (see
+  Layout.cropTarget) instead: the current one, or the last one cropped. Its number is in the
+  center. Its arrows pan the crop and its wedges zoom it, about the frame's centre; back and
+  forward go to the previous and next page (turning to it only if it isn't shown: in Table,
+  they go to the previous and next card, as the layout does). A toggle (bottom left) turns the
+  crop on and off, showing which it is; Auto (top right) crops to the page's printed content;
+  and (Table's Marked) Every Other (bottom right) has them act on every other page of the
+  section.
+*/
+class CropPad extends Pzr {
+
+  slots = [2,4,10,11,13,14,16,18,20,22,24] ;
+  pn = null; // the page cropped (see update)
+
+  constructor(panel) {
+    super(panel);
+    this.cw.remove() ;
+    this.ccw.remove() ;
+    this.cutBtn.replaceWith(this.cropBtn = helm(`<svg viewBox="0 0 24 24" width="1.6em" height="1.6em"
+      style="grid-row:5;grid-column:1;stroke:none;fill:currentColor;"></svg>`));
+    this.grid.append(this.everyBtn = helm(iconSvg("Every Other Off", {class:"Pz__control", style:"grid-row:5;grid-column:5;fill:currentColor;stroke:none;"})));
+    this.grid.append(helm(iconSvg("Auto Crop", {class:"Pz__control", style:"grid-row:1;grid-column:5;"})));
+    this.iconSvg.replaceWith(this.pnElm = helm(`<div style="grid-row:3;grid-column:3;place-self:center;font-size:1.2em;pointer-events:none;position:relative;"></div>`));
+    this.update();
+  }
+
+  target() {
+    // the pg cropped: pg this.pn, if shown, else the current one (if shown). (It can be
+    // cropped once it's inflated.)
+    let layout = Layout.activeLayout;
+    return layout?.cropTarget(this.pn ?? undefined) ?? layout?.cropTarget() ?? null;
+  }
+
+  update(pg = this.target()) {
+    // Crop @pg from now on (by default, the one cropped), and show its number, its crop's
+    // state, and Every Other's (enabled iff Table's Marked)
+    if (!this.pnElm) return; // (not built yet)
+    let marked = Layout.activeLayout?.marked;
+    this.pn = pg ? pg.score.pnOf(pg) : null;
+    if (this.pn) pnToDiv(this.pn, this.pnElm, false);
+    else this.pnElm.textContent = "";
+    this.pnElm.style.top = this.pnElm.style.fontFamily == "Bravura" ? "-.33em" : 0; // (its digits sit low)
+    this.cropBtn.innerHTML = iconPaths[pg?.crop?.on ? "Crop On" : "Crop Off"]; // (a toggle: its state)
+    this.everyBtn.innerHTML = iconPaths[this.panel.cell.stash.everyOther ? "Every Other On" : "Every Other Off"];
+    this.everyBtn.classList.toggle("ButtonGroup__button-disabled", !marked);
+  }
+
+  doStep(pos) {
+    let layout = Layout.activeLayout, pg = this.target();
+    if (!pg?.inflated) return;
+    if (pos == 4 || pos == 20 || pos == 24) { // (one-shots: no autorepeat)
+      this.repeater.cancel();
+      if (pos == 4) return this.autoCrop(pg, layout.cropPgs(pg));
+      if (pos == 24 && layout.marked) this.panel.cell.stash.everyOther = !this.panel.cell.stash.everyOther;
+      if (pos == 20) {
+        let on = !pg.crop?.on;
+        pg.score.pgCrop(layout.cropPgs(pg), (p) => ({ ...(p.crop ?? p.fitWindow()), on }));
+      }
+      return this.update();
+    }
+    if (pos == 16 || pos == 18) return this.step(layout, pos == 16 ? -1 : 1);
+    let elapsed = performance.now() - this.opStartTime;
+    let a = (elapsed > 2000) ? { scale:0.10, translate:50} :
+            (elapsed > 1200) ? { scale:0.05, translate:20} :
+            (elapsed >  600) ? { scale:0.02, translate: 5} :
+                               { scale:0.01, translate: 1};
+    let box = getBox(pg.elm), [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    let [ratio, dx, dy] = { 11: [1 + a.scale, 0, 0], 13: [1 - a.scale, 0, 0], 2: [1, 0, -a.translate],
+      10: [1, -a.translate, 0], 14: [1, a.translate, 0], 22: [1, 0, a.translate] }[pos];
+    pg.cropBy(ratio, dx, dy, x, y);
+    this.update();
+  }
+
+  async step(layout, by) {
+    // Crop the page @by after the one cropped (see Layout.cropStep)
+    this.update(await layout.cropStep(this.pn, by));
+  }
+
+  async autoCrop(pg, pgs) {
+    // Crop @pgs to their printed content: their pages are drawn first, which takes a moment
+    _shade_.show("Cropping");
+    try { await pg.score.pgCropAuto(pgs); }
+    finally { _shade_.pop(); }
+    this.update();
+  }
+
+  getTargets() {
+    return !!this.target()?.inflated;
+  }
+}
 
 class SurfacePanel extends Panel {
 
@@ -3269,6 +3362,17 @@ class KeyboardPanel extends SurfacePanel {
   }
 }
 
+
+class CropPanel extends SurfacePanel {
+
+  surface = new CropPad(this);
+
+  show() {
+    super.show();
+    this.surface.update();
+    return this;
+  }
+}
 
 class ScreenPanel extends SurfacePanel {
 
@@ -3876,8 +3980,8 @@ class MagnifyPanel extends Panel {
       let srcH = pg.mozCanvas.height;
       let srcX = fracX * srcW;
       let srcY = fracY * srcH;
-      let sourceW = (destCSSW / zoom) * (srcW / pg.width);
-      let sourceH = (destCSSH / zoom) * (srcH / pg.height);
+      let sourceW = (destCSSW / zoom) * (srcW / pg.view.w);
+      let sourceH = (destCSSH / zoom) * (srcH / pg.view.h);
       ctx.drawImage(
         pg.mozCanvas,
         srcX - sourceW/2, srcY - sourceH/2,
@@ -3891,8 +3995,8 @@ class MagnifyPanel extends Panel {
     let fabH = canvas.lowerCanvasEl.height;
     let fabX = fracX * fabW;
     let fabY = fracY * fabH;
-    let fabSourceW = (destCSSW / zoom) * (fabW / pg.width);
-    let fabSourceH = (destCSSH / zoom) * (fabH / pg.height);
+    let fabSourceW = (destCSSW / zoom) * (fabW / pg.view.w);
+    let fabSourceH = (destCSSH / zoom) * (fabH / pg.view.h);
     ctx.drawImage(
       canvas.lowerCanvasEl,
       fabX - fabSourceW/2, fabY - fabSourceH/2,
@@ -4012,6 +4116,7 @@ let panels = window._panels_ = {
   BookPanel,
   ClockPanel,
   CopyPanel,
+  CropPanel,
   GuidePanel,
   DetailsPanel,
   GridPanel,

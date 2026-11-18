@@ -298,8 +298,27 @@ Local:
 "L-R":
   `<path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 12h21M8 8l-4 4l4 4M19 8l4 4l-4 4"/>`,
 
+// The Crop panel's Every Other toggle: three pages, the middle one blank when it's on
+"Every Other On":
+  `<path fill="currentColor" stroke="currentColor" stroke-width=".8" fill-rule="evenodd" d="M3.5 6h4.6v12H3.5zM9.7 6h4.6v12H9.7zM10.9 7.2v9.6h2.2V7.2zM15.9 6h4.6v12h-4.6z"/>`,
+
+"Every Other Off":
+  `<path fill="currentColor" stroke="currentColor" stroke-width=".8" d="M3.5 6h4.6v12H3.5zM9.7 6h4.6v12H9.7zM15.9 6h4.6v12h-4.6z"/>`,
+
 Crop:
   inPage(`<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 2v16h16M2 6h16v16"/>`),
+
+// The Crop panel's toggle: the Crop cell's crop marks, or without their handles, a plain frame
+"Crop Off":
+  `<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 6h12v12h-12Z"/>`,
+
+"Crop On":
+  `<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 2v16h16M2 6h16v16"/>`,
+
+"Auto Crop": // (Crop On, smaller, arrows closing in on it from the corners)
+  `<path fill="none" stroke="currentColor" stroke-width="3.2" transform="translate(12 12) scale(.5) translate(-12 -12)" d="M6 2v16h16M2 6h16v16"/>
+   <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"
+     d="M1.5 1.5l4 4M5.5 2.8v2.7h-2.7 M22.5 1.5l-4 4M18.5 2.8v2.7h2.7 M1.5 22.5l4-4M5.5 21.2v-2.7h-2.7 M22.5 22.5l-4-4M18.5 21.2v-2.7h2.7"/>`,
 
 Magnify:
   inPage(`<defs><mask id="glass">

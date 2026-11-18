@@ -434,6 +434,12 @@ function initFabric() {
       this.ptr = e.pointer;
       this.draw();
     },
+
+    _render: function () {
+      // fabric redraws the preview this way when the canvas is rendered mid-stroke (e.g. for a
+      // Table thumbnail): at the last pointer position, as onMouseMove drew it (LineBrush's too)
+      if (this.ptr) this.onMouseMove(this.ptr);
+    },
   
     draw: function () {
       let { canvas, gap, origin, ptr, style } = this;

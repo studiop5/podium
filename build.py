@@ -614,6 +614,7 @@ if args.guide:
         "E-reader": ["overture"],
         "Editions, comparing": ["howto-study"],
         "Equal temperament": ["more-piano"],
+        "Every Other": ["crop-sections"],
         "Expand mode": ["score-details"],
         "Export": ["page-export-import"],
         "File System Access API": ["score-open-save"],
