@@ -700,7 +700,7 @@ class Menu {
     });
 
     this.listen("page/undo/up", async () => {
-       _score_.pgUndo();
+       await _score_.pgUndo();
        await Layout.activeLayout.build(false);
     })
 

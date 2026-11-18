@@ -77,6 +77,7 @@ class Pg {
   static cropMax = 4;
   // Auto crop (see contentBox): the size its pages are drawn at to find their content (px, of
   // the longer side), and the margin it leaves around it (a share of the longer side)
+  static tiltMax = 45; // the most (degrees) a crop turns a page's printed content (see tiltBy): beyond, a quarter turn (see turnBy)
   static autoSize = 400;
   static autoMargin = .01;
 
@@ -95,7 +96,8 @@ class Pg {
     this.isCut = false; // marker for pgs that are "cut" in the gui
     this.bookmark = null; // Color string if this pg is bookmarked, else null
     this.box = null; // iff backed by a pdf page: its own box, [x0, y0, x1, y1] (see Pg.viewport)
-    this.crop = null; // { on, x, y, w, h }: the part of the page shown iff on, see cropBy(). Made when first needed.
+    this.crop = null; // { on, x, y, w, h, a }: the part of the page shown iff on, see cropBy(), its
+      // printed content turned by a (if any) to straighten it, see tiltBy(). Made when first needed.
     this.deferred = false; // true while pdf rendering deferred for non-blocking
     this.editable = false;
     this.elm = null; // shortcut for this.canvas.wrapperEl: the base element of the fabric canvas dom
@@ -113,6 +115,7 @@ class Pg {
     this.stretch = 1; // iff cropped, or score.pgFit == "Expand", stretches pg to fit the score's largest page (see fit)
     this.thumbUrl = null;
     this.thumbVersion = 0;
+    this.turn = 0; // quarter turns clockwise added to its pdf page's own rotation (see turnBy), until saved
     this.tempHolds = 0; // number of in-progress toPdf/getThumbElm calls using this pg
     this.suppressStateChange = false;
     this.width = width;
@@ -136,13 +139,13 @@ class Pg {
       throw new DOMException("Inflation aborted", "AbortError");
     let q = this.score.quality;
     let box = this.box ?? mozPg.view;
-    // Draw just this.view (all of the page, unless cropped), magnified by its res
+    // Draw just this.view (all of the page, unless cropped), magnified by its res, and turned (see tiltBy)
     let v = this.view, k = q * this.resOf(v), [emWidth, emHeight] = this.emSize();
-    let viewport = Pg.viewport(mozPg, box, { scale: k, offsetX: -v.x * k, offsetY: -v.y * k });
+    let viewport = Pg.viewport(mozPg, box, { scale: k, offsetX: -v.x * k, offsetY: -v.y * k }, this.turn);
     // (adopted: a canvas left in helm's template document draws no text, lacking the pdf's fonts)
     let mozCanvas = document.adoptNode(helm(`<canvas width="${Math.round(v.w * k)}" height="${Math.round(v.h * k)}"
       style="width:${emWidth};height:${emHeight};font-size:1em"></canvas>`));
-    mozCanvas.crop = v;
+    [mozCanvas.crop, mozCanvas.turn] = [v, this.turn];
     // (a re-render, e.g. of a new crop, swaps canvases only once drawn, so it doesn't flash)
     let old = this.mozCanvas;
     if (!old) canvas.wrapperEl.append(this.mozCanvas = mozCanvas);
@@ -151,6 +154,7 @@ class Pg {
       annotationMode: pdfjsLib.AnnotationMode.DISABLE,
       canvasContext: ctx,
       viewport: viewport,
+      transform: this.tilted(v, k),
     });
     try {
       await renderTask.promise;
@@ -586,8 +590,8 @@ class Pg {
     let task = mozPg.render({
       annotationMode: pdfjsLib.AnnotationMode.DISABLE,
       canvasContext: big.getContext("2d"),
-      viewport: Pg.viewport(mozPg, box, { scale: 1, offsetX: -v.x, offsetY: -v.y }),
-      transform: [big.width / v.w, 0, 0, big.height / v.h, 0, 0],
+      viewport: Pg.viewport(mozPg, box, { scale: 1, offsetX: -v.x, offsetY: -v.y }, this.turn),
+      transform: fabric.util.multiplyTransformMatrices([big.width / v.w, 0, 0, big.height / v.h, 0, 0], this.tilted(v)),
     });
     // Thumbnails rendering in parallel (see TableLayout.build) take turns, a step every other frame:
     // else their steps (e.g. drawing a large scan) run back to back, and those shown paint in bunches.
@@ -609,6 +613,7 @@ class Pg {
     let theClone = new Pg(this.score, this.width, this.height, this.toJson() || this.json, this.mozPn, null);
     theClone.crop = this.crop && { ...this.crop };
     theClone.box = this.box;
+    theClone.turn = this.turn;
     if (this.thumbElm) { 
       theClone.thumbElm = this.thumbElm.cloneNode();
     }
@@ -701,8 +706,9 @@ class Pg {
     // zoom it by @ratio about the client point @x,@y. The crop is a window on the page in the
     // shape of the score's largest page, the frame layouts give every page, and is stretched to
     // fill it (see fit). It's made from fitWindow(), so it starts as the page is shown, and runs
-    // from Pg.cropMin of the page to Pg.cropMax times the frame. Within the page on an axis where
-    // it's smaller, centered on it where it's larger. A crop that's off is turned on, as it was.
+    // from Pg.cropMin of the page to Pg.cropMax times the frame, placed as Pg.place says: on each
+    // axis, the smaller of it and the page (as turned: see tiltBy) stays within the larger.
+    // A crop that's off is turned on, as it was.
     if (!this.inflated) return;
     this.cropWas ??= [this.crop && { ...this.crop }]; // (for page undo: see Score.pgCrop)
     if (!this.crop?.on) this.setCrop({ ...(this.crop ?? this.fitWindow()), on: true });
@@ -714,27 +720,114 @@ class Pg {
     if (!(u > 0)) return; // (not displayed)
     let px = c.x + (x - r.left - this.elm.clientLeft * t) / u, py = c.y + (y - r.top - this.elm.clientTop * t) / u;
     let w = clamp(c.w / ratio, Math.min(this.width, this.height * W / H) * Pg.cropMin, W * Pg.cropMax), h = w * H / W;
-    let place = (p, cp, cw, d, win, size) => win > size ? (size - win) / 2 :
-      Math.min(size - win, Math.max(0, p - (p - cp + d / u) * win / cw));
-    this.crop = { on: true, x: place(px, c.x, c.w, dx, w, this.width), y: place(py, c.y, c.h, dy, h, this.height), w, h };
+    let b = Pg.bounds(this.width, this.height, c.a), at = (p, cp, cw, d, win) => p - (p - cp + d / u) * win / cw;
+    this.crop = { ...c, x: Pg.place(at(px, c.x, c.w, dx, w), w, b.x, b.w), y: Pg.place(at(py, c.y, c.h, dy, h), h, b.y, b.h), w, h };
     if (w != c.w || h != c.h) {
       this.fit();
       this.setZoom(this.zoom);
       this.pad();
     }
     else this.applyCrop();
-    // Once the gesture pauses or ends, draw the crop sharp, and give it to the pgs it acts on
+    this.cropPaused();
+  }
+
+  cropPaused() {
+    // Once a crop gesture (or the Crop panel's tilting) pauses or ends, draw the crop sharp, and
+    // give it to the pgs it acts on
     (this.cropSettle ??= new Schedule()).run(250, () => { this.renderCrop(); this.score.pgCropped(this); });
+  }
+
+  tiltBy(d) {
+    // Turn this pg's printed content @d degrees more, clockwise, about the page's centre, to
+    // straighten a scan: its crop's a, up to Pg.tiltMax either way. The ink and the crop's window
+    // stay as they are. A crop that's off is turned on, as cropBy does.
+    if (!this.inflated || !this.mozPn) return; // (only a pdf page has printed content)
+    this.cropWas ??= [this.crop && { ...this.crop }]; // (for page undo: see Score.pgCrop)
+    let on = this.crop?.on, c = { ...(this.crop ?? this.fitWindow()), on: true };
+    let a = Math.round(clamp((c.a ?? 0) + d, -Pg.tiltMax, Pg.tiltMax) * 100) / 100, b = Pg.bounds(this.width, this.height, a);
+    // (the window stays where it is, but within what the turned page now covers)
+    this.crop = { ...c, a, x: Pg.place(c.x, c.w, b.x, b.w), y: Pg.place(c.y, c.h, b.y, b.h) };
+    if (!on) {
+      this.fit();
+      this.setZoom(this.zoom);
+      this.pad();
+    }
+    else this.applyCrop();
+    this.cropPaused();
+  }
+
+  async turnBy(q) {
+    // Turn this page @q quarter turns clockwise: its pdf page (see Pg.viewport), and its ink and
+    // crop with it, its width and height swapping on an odd @q (a crop must then be reshaped to
+    // the frame: see Score.pgTurn). Its ink's own undo restarts from here.
+    q = ((q % 4) + 4) % 4;
+    if (!q) return;
+    let wasInflated = this.inflated;
+    ++this.tempHolds;
+    try {
+      if (!wasInflated) await this.inflate(false, false);
+      if (!this.inflated) return;
+      this.canvas.discardActiveObject();
+      for (let i = 0; i < q; i++) {
+        // A page point (x, y) goes to (height - y, x)
+        let H = this.height;
+        for (let obj of this.canvas.getObjects()) {
+          let c = obj.getCenterPoint();
+          obj.rotate((obj.angle + 90) % 360);
+          obj.setPositionByOrigin(new fabric.Point(H - c.y, c.x), "center", "center");
+          obj.setCoords();
+        }
+        if (this.crop) this.crop = { ...this.crop, x: H - this.crop.y - this.crop.h, y: this.crop.x, w: this.crop.h, h: this.crop.w };
+        [this.width, this.height] = [this.height, this.width];
+      }
+      if (this.mozPn) this.turn = (this.turn + q) % 4;
+      this.undoStack = [this.canvas.toDatalessObject(Pg.customProps)];
+    } finally {
+      --this.tempHolds;
+      if (!wasInflated) this.tempDeflate();
+    }
+  }
+
+  frameCrop(c) {
+    // Crop @c reshaped to the frame's shape (see cropBy): the smallest such window around it (see Pg.place)
+    let { maxWidth: W, maxHeight: H } = this.score, b = Pg.bounds(this.width, this.height, c.a);
+    let [w, h] = c.w / c.h > W / H ? [c.w, c.w * H / W] : [c.h * W / H, c.h];
+    return { ...c, x: Pg.place(c.x + (c.w - w) / 2, w, b.x, b.w), y: Pg.place(c.y + (c.h - h) / 2, h, b.y, b.h), w, h };
+  }
+
+  static bounds(width, height, a = 0) {
+    // The box around a @width x @height page turned @a degrees about its centre (see tiltBy): all
+    // that a crop's window can show of it
+    let t = a * Math.PI / 180, [c, s] = [Math.abs(Math.cos(t)), Math.abs(Math.sin(t))];
+    let [w, h] = [width * c + height * s, width * s + height * c];
+    return { x: (width - w) / 2, y: (height - h) / 2, w, h };
+  }
+
+  static place(x, win, lo, size) {
+    // Where a crop's window @win long goes on an axis, at @x if it can be: the smaller of it and
+    // the page (@lo..@lo + @size: see bounds) stays within the larger, i.e. zoomed in, the window
+    // pans within the page, and zoomed out, the page moves within the window
+    return clamp(x, Math.min(lo, lo + size - win), Math.max(lo, lo + size - win));
+  }
+
+  tilted(v, k = 1) {
+    // The transform that turns this pg's pdf by view @v's a (see tiltBy) about the page's centre,
+    // drawn at @k px per page unit from @v's corner (for pdf.js's render: applied after its viewport)
+    let t = (v.a ?? 0) * Math.PI / 180, [c, s] = [Math.cos(t), Math.sin(t)];
+    let [cx, cy] = [(this.width / 2 - v.x) * k, (this.height / 2 - v.y) * k];
+    return [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy];
   }
 
   async contentBox() {
     // The part of this pg's pdf page that's printed on, [x0, y0, x1, y1] in page units, or null
-    // if none (a blank page, or no pdf). It's drawn small (see Pg.autoSize): a row or column of
+    // if none (a blank page, or no pdf), as turned by its crop (see tiltBy). It's drawn small (see Pg.autoSize): a row or column of
     // it is printed on if it holds a few dark pixels (not a speck of dust), but not if it's in a
     // dark band at the page's edge, as scanners leave.
     if (!this.mozPn || !this.score.mozDoc) return null;
     let mozPg = await this.score.mozDoc.getPage(this.mozPn);
-    let k = Pg.autoSize / Math.max(this.width, this.height), [w, h] = [Math.ceil(this.width * k), Math.ceil(this.height * k)];
+    // (drawn turned, see tiltBy: all of what the turned page covers, see bounds)
+    let a = this.crop?.a ?? 0, B = Pg.bounds(this.width, this.height, a);
+    let k = Pg.autoSize / Math.max(B.w, B.h), [w, h] = [Math.ceil(B.w * k), Math.ceil(B.h * k)];
     let canvas = document.createElement("canvas");
     [canvas.width, canvas.height] = [w, h];
     try {
@@ -742,7 +835,8 @@ class Pg {
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, w, h);
       await mozPg.render({ annotationMode: pdfjsLib.AnnotationMode.DISABLE, canvasContext: ctx,
-        viewport: Pg.viewport(mozPg, this.box ?? mozPg.view, { scale: k }) }).promise;
+        viewport: Pg.viewport(mozPg, this.box ?? mozPg.view, { scale: k, offsetX: -B.x * k, offsetY: -B.y * k }, this.turn),
+        transform: this.tilted({ x: B.x, y: B.y, a }, k) }).promise;
       let d = ctx.getImageData(0, 0, w, h).data, dark = new Uint8Array(w * h);
       for (let i = 0, p = 0; i < d.length; i += 4, p++) dark[p] = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11 < 160;
       // The dark pixels per row and column, within [x0, x1) x [y0, y1)
@@ -763,7 +857,7 @@ class Pg {
       [rows, cols] = count(x0, x1, y0, y1);
       [x0, x1] = trim(cols, x0, x1, (c) => c < Math.max(2, (y1 - y0) * .003));
       [y0, y1] = trim(rows, y0, y1, (c) => c < Math.max(2, (x1 - x0) * .003));
-      return x0 < x1 && y0 < y1 ? [x0 / k, y0 / k, x1 / k, y1 / k] : null;
+      return x0 < x1 && y0 < y1 ? [B.x + x0 / k, B.y + y0 / k, B.x + x1 / k, B.y + y1 / k] : null;
     }
     finally { canvas.width = canvas.height = 0; }
   }
@@ -776,8 +870,8 @@ class Pg {
     let { maxWidth: W, maxHeight: H } = this.score, m = Pg.autoMargin * Math.max(this.width, this.height);
     let w = clamp(Math.max(b[2] - b[0] + 2 * m, (b[3] - b[1] + 2 * m) * W / H),
       Math.min(this.width, this.height * W / H) * Pg.cropMin, W * Pg.cropMax), h = w * H / W;
-    let place = (c, win, size) => win > size ? (size - win) / 2 : clamp(c - win / 2, 0, size - win);
-    return { on: true, x: place((b[0] + b[2]) / 2, w, this.width), y: place((b[1] + b[3]) / 2, h, this.height), w, h };
+    let a = this.crop?.a, B = Pg.bounds(this.width, this.height, a);
+    return { on: true, x: Pg.place((b[0] + b[2] - w) / 2, w, B.x, B.w), y: Pg.place((b[1] + b[3] - h) / 2, h, B.y, B.h), w, h, ...(a && { a }) };
   }
 
   setCrop(crop) {
@@ -797,11 +891,12 @@ class Pg {
     return Array.isArray(b) && b.length == 4 && b.every(Number.isFinite) && b[2] > b[0] && b[3] > b[1] ? [...b] : null;
   }
 
-  static viewport(mozPg, box, params) {
+  static viewport(mozPg, box, params, turn = 0) {
     // PDF.js's mozPg.getViewport(@params), but of @box, the pdf page's own box: a crop is
-    // saved as its CropBox (see toPdfAux), which PDF.js's own viewports would show instead
+    // saved as its CropBox (see toPdfAux), which PDF.js's own viewports would show instead.
+    // Turned @turn quarter turns more (see turnBy).
     return new (mozPg.getViewport({ scale: 1 }).constructor)(
-      { viewBox: box, userUnit: mozPg.userUnit, rotation: mozPg.rotate, ...params });
+      { viewBox: box, userUnit: mozPg.userUnit, rotation: (mozPg.rotate + 90 * turn) % 360, ...params });
   }
 
   static bookmarkOf(json) {
@@ -815,13 +910,15 @@ class Pg {
     // attachments are untrusted): a window as cropBy makes for a @width x @height page.
     let c = json?.crop;
     if (typeof c?.on != "boolean" || ![c.x, c.y, c.w, c.h].every(Number.isFinite) || c.w <= 0 || c.h <= 0) return null;
-    // Within the page where it's smaller, centered where it's larger; not too small (see cropMin)
-    // nor, as the frame isn't known yet, absurdly large
-    let ok = (v, win, size) => win <= size ? v >= 0 && v <= size - win :
-      win <= size * 1024 && Math.abs(v - (size - win) / 2) <= win * 1e-9;
+    if (c.a !== undefined && !(Number.isFinite(c.a) && Math.abs(c.a) <= Pg.tiltMax)) return null;
+    // Placed as Pg.place would; not too small (see cropMin) nor, as the frame isn't known yet,
+    // absurdly large
+    let b = Pg.bounds(width, height, c.a), e = 1e-9 * Math.max(width, height);
+    let ok = (v, win, lo, size) => win <= size * 1024 &&
+      v >= Math.min(lo, lo + size - win) - e && v <= Math.max(lo, lo + size - win) + e;
     let big = (win, size) => win >= size * Pg.cropMin * (1 - 1e-9);
-    return ok(c.x, c.w, width) && ok(c.y, c.h, height) && (big(c.w, width) || big(c.h, height)) ?
-      { on: c.on, x: c.x, y: c.y, w: c.w, h: c.h } : null;
+    return ok(c.x, c.w, b.x, b.w) && ok(c.y, c.h, b.y, b.h) && (big(c.w, width) || big(c.h, height)) ?
+      { on: c.on, x: c.x, y: c.y, w: c.w, h: c.h, ...(c.a && { a: c.a }) } : null;
   }
 
   setCropVpt(canvas = this.canvas, v = this.view) {
@@ -833,8 +930,8 @@ class Pg {
   }
 
   static same(a, b) {
-    // true iff views @a and @b are the same
-    return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h;
+    // true iff views @a and @b are the same, turned alike (see tiltBy)
+    return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h && (a.a ?? 0) == (b.a ?? 0);
   }
 
   renderCrop() {
@@ -847,7 +944,7 @@ class Pg {
     }
     this.cropRender = (this.cropRender ?? Promise.resolve()).then(() => {
       let r = this.mozCanvas?.crop;
-      if (this.inflated && r && !Pg.same(r, this.view)) return this.renderPdf(this.canvas);
+      if (this.inflated && r && (!Pg.same(r, this.view) || this.mozCanvas.turn != this.turn)) return this.renderPdf(this.canvas);
     }).catch(err => {
       if (err.name != "AbortError") console.warn(`Failed to render crop of page ${this.mozPn}:`, err);
     });
@@ -855,12 +952,17 @@ class Pg {
 
   applyCrop() {
     // Preview this.crop (see cropBy) on canvases drawn at another crop (the mozCanvas's,
-    // and fabric's viewport transform's) by a css transform, clipped to the pg's frame
+    // and fabric's viewport transform's) by a css transform, clipped to the pg's frame. The
+    // pdf's is turned too (see tiltBy), about the page's centre; the ink's never is.
     let c = this.view, v = this.canvas.viewportTransform;
-    let css = (r) => !r || Pg.same(r, c) ? "" :
-      `translate(${100 * (r.x - c.x) / c.w}%,${100 * (r.y - c.y) / c.h}%) scale(${r.w / c.w},${r.h / c.h})`;
+    let css = (r) => {
+      if (!r || Pg.same(r, c)) return "";
+      let t = `translate(${100 * (r.x - c.x) / c.w}%,${100 * (r.y - c.y) / c.h}%) scale(${r.w / c.w},${r.h / c.h})`;
+      let d = (c.a ?? 0) - (r.a ?? 0), [x, y] = [100 * (this.width / 2 - r.x) / r.w, 100 * (this.height / 2 - r.y) / r.h];
+      return d ? t + ` translate(${x}%,${y}%) rotate(${d}deg) translate(${-x}%,${-y}%)` : t;
+    };
     let moz = css(this.mozCanvas?.crop);
-    let ink = css({ x: -v[4] / v[0], y: -v[5] / v[0], w: this.canvas.getWidth() / v[0], h: this.canvas.getHeight() / v[0] });
+    let ink = css({ x: -v[4] / v[0], y: -v[5] / v[0], w: this.canvas.getWidth() / v[0], h: this.canvas.getHeight() / v[0], a: c.a });
     this.elm.style.overflow = this.crop?.on || moz || ink ? "hidden" : "";
     this.elm.style.background = this.crop?.on || moz || ink ? Pg.paddingColor : ""; // (not the layout's, while zooming out)
     // (a transform puts the mozCanvas, last in the dom, above fabric's canvases: keep it below)
@@ -965,11 +1067,25 @@ class Pg {
     for (let obj of canvas.getObjects()) if (obj.flatten) Pg.freeze(obj);
   }
 
+  tiltPdf(pLibPg) {
+    // Turn @pLibPg's content as this pg's crop turns it (see tiltBy), but not what's drawn on it
+    // later (its ink), about the page's centre. Saved, a crop isn't turned: only printed.
+    let [x0, y0, x1, y1] = this.box ?? [0, 0, this.width, this.height], [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+    let t = -this.crop.a * Math.PI / 180, [c, s] = [Math.cos(t), Math.sin(t)]; // (pdf space is y-up: clockwise is -)
+    let stream = (...ops) => pLibPg.doc.context.register(pLibPg.createContentStream(...ops));
+    pLibPg.node.normalize();
+    pLibPg.node.wrapContentStreams(
+      stream(PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy)),
+      stream(PDFLib.popGraphicsState()));
+  }
+
   async toPdf(ink, pLibPg, crop = true) {
     // Incorporate all fabricjs objects on this pg's fabricjs canvas into the given PDFLib page.
     // @ink determines "how" the objects will be incorprated, see objToPdf below for details.
     // @pLibPg the PDFLib page that will be modified.
-    // @crop if false, the page isn't cropped (see toPdfAux), as if this pg weren't.
+    // @crop if false, the page isn't cropped (see toPdfAux), as if this pg weren't; if "print", its
+    //   CropBox is all of the crop's window, past the page's edges where it's larger (zoomed out: its
+    //   ink may be there), not just the part on the page.
     // @return the json-serializion of the fabricjs canvas.
     let wasInflated = this.inflated;
     ++this.tempHolds;
@@ -1010,6 +1126,8 @@ class Pg {
     // unrotated page user space, so build the display-to-page mapping that
     // objToPdf will apply (an identity mapping for the typical unrotated,
     // zero-origin page).
+    // A turned pg's page is turned (see turnBy): it's drawn so, with the ink placed accordingly below
+    if (this.mozPn && this.turn) pLibPg.setRotation(PDFLib.degrees((pLibPg.getRotation().angle + 90 * this.turn) % 360));
     // A crop is saved as the page's CropBox (below), so first put back the page's own box
     // (a CropBox from an earlier save), which is the display space the ink is placed in.
     let [x0, y0, x1, y1] = this.box ?? [0, 0, this.width, this.height];
@@ -1242,7 +1360,7 @@ class Pg {
       // Save the crop as the CropBox: the part of the page it shows (see cropBy) in display
       // space, which is y-up and (for a /UserUnit) not quite in pg units, mapped to the page's
       let k = xform.width / this.width, { x, y, w, h } = this.crop;
-      [x, y, w, h] = [Math.max(0, x), Math.max(0, y), Math.min(this.width, x + w) - Math.max(0, x), Math.min(this.height, y + h) - Math.max(0, y)];
+      if (crop != "print") [x, y, w, h] = [Math.max(0, x), Math.max(0, y), Math.min(this.width, x + w) - Math.max(0, x), Math.min(this.height, y + h) - Math.max(0, y)];
       [w, h] = [w * k, h * k];
       let [l, b] = [x * k, xform.height - y * k - h];
       let [ma, mb, mc, md, me, mf] = xform.matrix;
@@ -1537,7 +1655,7 @@ class Score {
   maxWidth = -1; // maxWidth among all pg's in score
   pgs = []; // array of Pg instances for all pages in a score
   undoStack = []; // page operations to undo: {added: [pgs]} for pgAdd() or a merge (see bindScore), {cut: [pgs], pn} for pgCut(),
-  // {crops: [[pg, crop]], src} for pgCrop()
+  // {crops: [[pg, crop]], src} for pgCrop(), {turned: [pgs], q} for pgTurn()
   mozDoc = null; // reference to mozilla pdflib document, if available
   loadingTask = null;
   disposed = false;
@@ -1946,12 +2064,29 @@ class Score {
     if (!this.disposed) this.pgCrop(pgs, (pg) => crops.get(pg) ?? pg.crop);
   }
 
-  pgUndo() {
+  async pgTurn(pgs, q = 1, push = true) {
+    // Turn @pgs @q quarter turns clockwise (see Pg.turnBy), as a page undo entry. The frame (the
+    // largest page) can change: the turned pgs' crops are reshaped to it, and every shown pg refit.
+    for (let pg of pgs) await pg.turnBy(q);
+    if (this.disposed) return;
+    if (push) {
+      this.undoStack.push({ turned: pgs, q });
+      while(this.undoStack.length > this.maxUndo) this.undoStack.shift();
+    }
+    this.setDirty();
+    this.pgRefresh();
+    for (let pg of pgs) pg.crop &&= pg.frameCrop(pg.crop);
+    for (let pg of this.pgs) if (pg.inflated || pgs.includes(pg)) pg.setCrop(pg.crop);
+    await Layout.activeLayout?.build(false);
+  }
+
+  async pgUndo() {
     if(this.undoStack.length) {
       // (kept in the entry, not on its pgs: a cut pg may be pasted, i.e. added, too. And an added pg is cut
       // wherever it's been moved to, as moves aren't undone: e.g. a merge's pgs, all at once)
       let entry = this.undoStack.pop();
       if(entry.crops) entry.crops.forEach(([pg, crop]) => pg.setCrop(crop));
+      else if(entry.turned) await this.pgTurn(entry.turned, -entry.q, false);
       else if(entry.cut) this.pgAdd(entry.cut, entry.pn, false);
       else entry.added.forEach((pg) => this.pgCut(this.pnOf(pg), false));
     }
@@ -2130,13 +2265,15 @@ class Score {
           }
         }
         setTimeout(_voidFunc_, 0);
-        // add fabric objects to the page
-        let pgJson = await pg.toPdf(ink, pLibPg, print != "full");
+        // add fabric objects to the page (a print straightens a turned pg first: see Pg.tiltPdf)
+        if (print == "crop" && pg.mozPn && pg.crop?.on && pg.crop.a) pg.tiltPdf(pLibPg);
+        let pgJson = await pg.toPdf(ink, pLibPg, print == "crop" ? "print" : print != "full");
         attachment.pages[j+1] = pgJson;
         if (print == "crop" && pg.crop?.on) {
           // Its CropBox alone would print the crop at its original size, on a smaller page: instead,
-          // draw just the crop's area (ink and all: printed ink is baked in), scaled up to fit a
-          // page of the pg's own size, on a page of its shape (unrotated: the new page takes the pg's /Rotate)
+          // draw just the crop's area (ink and all, even past the page's edges: printed ink is baked
+          // in), scaled up to fit a page of the pg's own size, on a page of its shape (unrotated: the
+          // new page takes the pg's /Rotate)
           let crop = pLibPg.getCropBox(), [x0, y0, x1, y1] = pg.box ?? [0, 0, pg.width, pg.height];
           let k = Math.min((x1 - x0) / crop.width, (y1 - y0) / crop.height);
           let embedded = await dstPLibDoc.embedPage(pLibPg,

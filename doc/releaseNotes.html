@@ -253,7 +253,7 @@
     </div>
 
     <div class="entry">
-        <h3>Crop: Trim Page Margins</h3>
+        <h3>Crop: Trim, Straighten and Rotate Pages</h3>
         <p class="location">Page Ring &rarr; Crop</p>
         <p>A new Crop cell trims a page's margins, so its music fills more of the screen: useful
         for scans with wide borders, and for set lists built from different sources.</p>
@@ -263,21 +263,29 @@
             and Ctrl+drag moves. The page is redrawn sharp a moment after you stop.</li>
             <li><strong>Cropped pages fill the frame:</strong> whatever part of a page you choose is
             enlarged to fill the frame every page gets, so a page of another shape can lose its
-            margins on two sides alone. Page Sizing's Center and Expand now apply only to pages that
-            aren't cropped.</li>
+            margins on two sides alone. Zoom out past the whole page to shrink a page that's too large
+            beside its neighbors, and move it within its frame. Page Sizing's Center and Expand now
+            apply only to pages that aren't cropped.</li>
             <li><strong>The Crop panel:</strong> drag out from the cell for buttons that crop a step
             at a time, one that turns a page's crop off and on again (off, the crop is kept), and Auto,
-            which crops a page to its printed music.</li>
+            which crops a page to its printed music. Its runners step from page to page, moving the
+            layout as it usually moves.</li>
+            <li><strong>Straighten:</strong> the Crop panel turns a crooked scan's music, a twentieth
+            of a degree at a time, up to 45 degrees either way. Annotations stay upright.</li>
+            <li><strong>Rotate:</strong> turns a page scanned sideways or upside down a quarter turn,
+            with its annotations and crop. Other PDF readers show it rotated too.</li>
             <li><strong>Whole sections:</strong> in Table with Marked, a crop goes to every page of
             the section, or with Every Other, to every other page: a quick way to rough in the crops
             of a whole piece.</li>
             <li><strong>Per page, saved, and undoable:</strong> each page has its own crop, saved
-            with the score, kept by Cut, Copy, Paste and Merge, and undone by the Page Ring's Undo.
-            Annotations move and scale with it.</li>
+            with the score, kept by Cut, Copy, Paste and Merge, and undone by the Page Ring's Undo,
+            as are straightening and rotation. Annotations move and scale with the crop, and on a
+            page you've zoomed out, you can annotate the margin around it.</li>
             <li><strong>Nothing is lost:</strong> PODIUM keeps the whole page in the file, so a crop
-            can be changed or turned off later. Other PDF readers show just the cropped part.</li>
+            can be changed or turned off later. Other PDF readers show just the cropped part, without
+            its straightening or the annotations in its margin.</li>
             <li><strong>Printing:</strong> cropped pages print as PODIUM shows them, enlarged to fill
-            the page.</li>
+            the page, straightened, and with the annotations in their margins.</li>
         </ul>
         <p class="guidebook-link">
             See the Guidebook: <a href="Guidebook.html#page-crop">&sect;7.9 Crop</a>
@@ -345,7 +353,7 @@
             No Ink buttons. When active, your annotations are printed too, and it stays the way
             you leave it.</li>
             <li><strong>Crop:</strong> a new on/off button. When active, cropped pages print
-            enlarged, as PODIUM shows them; turn it off to print every page whole.</li>
+            enlarged and straightened, as PODIUM shows them; turn it off to print every page whole.</li>
             <li><strong>Turn pages while it's open:</strong> the panel can stay open while you
             look through the score for the pages to print.</li>
             <li><strong>Straight to the print dialog:</strong> on desktop, Print brings up the

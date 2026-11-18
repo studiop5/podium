@@ -315,6 +315,10 @@ Crop:
 "Crop On":
   `<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 2v16h16M2 6h16v16"/>`,
 
+"Quarter Turn": // (the Crop panel's Rotate: a portrait page over its quarter-turned, landscape self in grey)
+  `<path fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1.6" stroke-linejoin="round" d="M4 7h16v10h-16z"/>
+   <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M7 4h10v16h-10z"/>`,
+
 "Auto Crop": // (Crop On, smaller, arrows closing in on it from the corners)
   `<path fill="none" stroke="currentColor" stroke-width="3.2" transform="translate(12 12) scale(.5) translate(-12 -12)" d="M6 2v16h16M2 6h16v16"/>
    <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"

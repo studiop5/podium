@@ -2978,7 +2978,9 @@ class Pz extends Pzr {
 class CropPad
   The detachable body of the CropPanel: the Edit panel's pad, cropping a page (see
   Layout.cropTarget) instead: the current one, or the last one cropped. Its number is in the
-  center. Its arrows pan the crop and its wedges zoom it, about the frame's centre; back and
+  center. Its arrows pan the crop and its wedges zoom it, about the frame's centre; its rotate
+  buttons turn the page's printed content about the page's centre, to straighten a scan (see
+  Pg.tiltBy), and Quarter Turn (top left) turns the page itself (see Pg.turnBy); back and
   forward go to the previous and next page (turning to it only if it isn't shown: in Table,
   they go to the previous and next card, as the layout does). A toggle (bottom left) turns the
   crop on and off, showing which it is; Auto (top right) crops to the page's printed content;
@@ -2987,18 +2989,21 @@ class CropPad
 */
 class CropPad extends Pzr {
 
-  slots = [2,4,10,11,13,14,16,18,20,22,24] ;
+  slots = [0,2,4,6,8,10,11,13,14,16,18,20,22,24] ;
   pn = null; // the page cropped (see update)
 
   constructor(panel) {
     super(panel);
-    this.cw.remove() ;
-    this.ccw.remove() ;
     this.cutBtn.replaceWith(this.cropBtn = helm(`<svg viewBox="0 0 24 24" width="1.6em" height="1.6em"
       style="grid-row:5;grid-column:1;stroke:none;fill:currentColor;"></svg>`));
     this.grid.append(this.everyBtn = helm(iconSvg("Every Other Off", {class:"Pz__control", style:"grid-row:5;grid-column:5;fill:currentColor;stroke:none;"})));
     this.grid.append(helm(iconSvg("Auto Crop", {class:"Pz__control", style:"grid-row:1;grid-column:5;"})));
+    this.grid.append(helm(iconSvg("Quarter Turn", {class:"Pz__control", style:"grid-row:1;grid-column:1;"})));
     this.iconSvg.replaceWith(this.pnElm = helm(`<div style="grid-row:3;grid-column:3;place-self:center;font-size:1.2em;pointer-events:none;position:relative;"></div>`));
+    // A page number the user set (e.g. in the Numbers panel) is the page cropped; a page the layout
+    // turned to may be (see target); and the numbering (first, roman) changes how it's shown
+    panel.listeners.push(listen(_body_, "NUMBERS", (e) =>
+      this.update(e.detail.tag == "pn" ? _score_?.pgs[_score_.numbers.pn - 1] : undefined)));
     this.update();
   }
 
@@ -3009,9 +3014,10 @@ class CropPad extends Pzr {
     return layout?.cropTarget(this.pn ?? undefined) ?? layout?.cropTarget() ?? null;
   }
 
-  update(pg = this.target()) {
-    // Crop @pg from now on (by default, the one cropped), and show its number, its crop's
-    // state, and Every Other's (enabled iff Table's Marked)
+  update(pg = this.target() ?? _score_?.pgs[_score_.numbers.pn - 1]) {
+    // Crop @pg from now on (by default, the one cropped, or while none is shown, e.g. as a layout
+    // flies in, the current one), and show its number, its crop's state, and Every Other's
+    // (enabled iff Table's Marked)
     if (!this.pnElm) return; // (not built yet)
     let marked = Layout.activeLayout?.marked;
     this.pn = pg ? pg.score.pnOf(pg) : null;
@@ -3026,8 +3032,9 @@ class CropPad extends Pzr {
   doStep(pos) {
     let layout = Layout.activeLayout, pg = this.target();
     if (!pg?.inflated) return;
-    if (pos == 4 || pos == 20 || pos == 24) { // (one-shots: no autorepeat)
+    if (pos == 0 || pos == 4 || pos == 20 || pos == 24) { // (one-shots: no autorepeat)
       this.repeater.cancel();
+      if (pos == 0) return this.turnPgs(pg, layout.cropPgs(pg));
       if (pos == 4) return this.autoCrop(pg, layout.cropPgs(pg));
       if (pos == 24 && layout.marked) this.panel.cell.stash.everyOther = !this.panel.cell.stash.everyOther;
       if (pos == 20) {
@@ -3038,6 +3045,11 @@ class CropPad extends Pzr {
     }
     if (pos == 16 || pos == 18) return this.step(layout, pos == 16 ? -1 : 1);
     let elapsed = performance.now() - this.opStartTime;
+    if (pos == 6 || pos == 8) { // (degrees, accelerating: fine for a scan's skew, quick to 45)
+      let d = elapsed > 2000 ? 2 : elapsed > 1200 ? 1 : elapsed > 600 ? .25 : .05;
+      pg.tiltBy(pos == 8 ? d : -d);
+      return this.update();
+    }
     let a = (elapsed > 2000) ? { scale:0.10, translate:50} :
             (elapsed > 1200) ? { scale:0.05, translate:20} :
             (elapsed >  600) ? { scale:0.02, translate: 5} :
@@ -3052,6 +3064,14 @@ class CropPad extends Pzr {
   async step(layout, by) {
     // Crop the page @by after the one cropped (see Layout.cropStep)
     this.update(await layout.cropStep(this.pn, by));
+  }
+
+  async turnPgs(pg, pgs) {
+    // Turn @pgs a quarter turn clockwise (see Score.pgTurn): pages not shown are inflated to turn their ink
+    _shade_.show("Turning");
+    try { await pg.score.pgTurn(pgs); }
+    finally { _shade_.pop(); }
+    this.update();
   }
 
   async autoCrop(pg, pgs) {

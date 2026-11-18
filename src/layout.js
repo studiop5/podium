@@ -397,13 +397,12 @@ class Layout {
   }
 
   async cropStep(pn, by) {
-    // For the Crop panel: the pg @by pages from pg @pn, turned to if it isn't shown
+    // For the Crop panel: the pg @by pages from pg @pn, paged to as the layout pages (e.g. by its snap)
+    // if it isn't shown, or if that doesn't show it, gone to
     pn = clamp(pn + by, 1, this.score.pgs.length);
-    if (!this.cropTarget(pn)) {
-      await this.pgGoTo(pn);
-      // (Book's turn to it may still be animating)
-      for (let t = 0; t < 40 && !this.cropTarget(pn); t++) await new Promise((res) => delayMs(50, res));
-    }
+    let settled = async () => { for (let t = 0; t < 40 && this.inOp; t++) await new Promise((res) => delayMs(50, res)); };
+    if (!this.cropTarget(pn)) await this.pgOpen(by < 0 ? "prev" : "next").then(settled);
+    if (!this.cropTarget(pn)) await this.pgGoTo(pn).then(settled);
     return this.score.pgs[pn - 1];
   }
 
@@ -2005,6 +2004,15 @@ class ScrollLayout extends Layout {
     unlisten(this.navMv);
     this.navMv = null;
     this.pgSnapTo(0);
+  }
+
+  shows(pg) {
+    // true iff @pg is on screen: its frame clips the sash, and a sliver of a pg isn't shown. Most
+    // of it is in the frame, or (a pg larger than the frame) most of the frame is it.
+    if (!pg.elm?.isConnected) return false;
+    let r = getBox(pg.elm), f = getBox(this.frame);
+    let most = (lo, hi, flo, fhi) => Math.min(hi, fhi) - Math.max(lo, flo) >= .9 * Math.min(hi - lo, fhi - flo);
+    return r.width > 0 && most(r.left, r.right, f.left, f.right) && most(r.top, r.bottom, f.top, f.bottom);
   }
 
   async pgGoTo(pn, animated = true) {
