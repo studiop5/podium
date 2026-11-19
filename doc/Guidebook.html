@@ -2338,7 +2338,7 @@ function closeVideo(event, container) {
     <p>Trim a page's margins so the music fills more of the screen. Podium displays every page in a score at the same size, even when the PDF pages have different original sizes. Cropping lets you choose how much of the PDF page to show. It gives you more control over how each page fits than the score-wide <a href="#score-details" class="chapter-link"><strong>Center</strong> and <strong>Expand</strong></a> settings.</p>
 
     <figure>
-        <img src="assets/crop-page-sizes.jpg" alt="A smaller PDF page of Twinkle, Twinkle, Little Star sits inside a Podium page. The Podium page is as wide as the widest uncropped PDF page in the score, and as tall as the tallest. Cropping moves or scales the PDF page while the Podium page stays the same size.">
+        <img src="assets/crop-page-sizes.jpg" alt="A smaller PDF page of Twinkle, Twinkle, Little Star sits inside a Podium page. The Podium page is as wide as the widest uncropped PDF page in the score, and as tall as the tallest. Cropping moves or scales the PDF page within the Podium page.">
         <figcaption>A PDF page and the space it occupies in Podium</figcaption>
     </figure>
 
@@ -2350,9 +2350,9 @@ function closeVideo(event, container) {
 
     <p>While the Crop cell is active, these gestures move and scale the PDF page within the Podium page. The layout stays in place. To work on several pages without the Crop cell timing out, long-press it to lock it.</p>
 
-    <p>On a scan with wide margins, zoom in until the staves are easy to read, then center the music on the page. You can also zoom out to show the entire PDF page and leave extra space around it.</p>
+    <p>On a scan with wide margins, zoom in until the staves are easy to read, then center the music on the page.</p>
 
-    <p>Annotations move and scale with the music as you crop. If you zoom out to make room around the PDF page, you can put annotations in that space too. Zoom in and the annotations may slip out of sight. Zoom back out to see them again. Crops are saved with the score and travel with their pages when you <a href="#page-cut-copy-paste" class="chapter-link">cut, copy, or paste</a> them or <a href="#page-merge" class="chapter-link">merge</a> them into another score. Use the Page Ring's <a href="#page-undo" class="chapter-link">Undo</a> to reverse a crop.</p>
+    <p>Annotations move and scale with the music as you crop. Crops are saved with the score and travel with their pages when you <a href="#page-cut-copy-paste" class="chapter-link">cut, copy, or paste</a> them or <a href="#page-merge" class="chapter-link">merge</a> them into another score. Use the Page Ring's <a href="#page-undo" class="chapter-link">Undo</a> to reverse a crop.</p>
 
     <h4 id="crop-panel">Crop Panel</h4>
 
@@ -2380,7 +2380,7 @@ function closeVideo(event, container) {
 
     <p>Use the <strong>Straighten</strong> buttons when the staff lines in a scan are a little crooked. Each tap turns the printed music by a twentieth of a degree. Hold a button to turn faster, up to 45 degrees in either direction. Your annotations stay in place, so straighten the scan before you add them. Straightening switches the crop on. Switch the crop off to see the scan without the fine adjustment. If straightening leaves blank corners, use Auto or adjust the crop by hand.</p>
 
-    <p>Use <strong>Rotate</strong> for a sideways or upside-down page. Each tap turns the whole page clockwise by 90 degrees, including its crop and annotations. Tap twice for a half turn or three times for a quarter turn counterclockwise. Turning a PDF page can change the size at which Podium displays all pages in the score.</p>
+    <p>Use <strong>Rotate</strong> for a sideways or upside-down page. Each tap turns the whole page clockwise by 90 degrees, including its crop and annotations. Tap twice for a half turn or three times for a quarter turn counterclockwise. Rotating can change the size of every page in the score: see <a href="#crop-page-size" class="chapter-link">Page Size</a>, below.</p>
 
     <div class="note">The Page Ring's <a href="#page-undo" class="chapter-link">Undo</a> reverses straightening and rotation. Rotating a page starts a new <a href="#ink-undo" class="chapter-link">Ink Undo</a> history for that page.</div>
 
@@ -2400,6 +2400,14 @@ function closeVideo(event, container) {
         <li>Crop the newly bookmarked page. Podium applies that crop to it and every other page from there to the next bookmark or the end of the score.</li>
     </ol>
     <p>You can remove the extra bookmark afterward to put the section back together. Both sets of crops stay in place.</p>
+
+    <h4 id="crop-page-size">Page Size</h4>
+
+    <p>Podium shows a score as something that could exist on paper: a bound copy whose pages are all one size, as large as its largest page. Cropping doesn't change the paper. It moves and enlarges the printing on it. Many other readers fit each page to the screen on its own, so a page cropped tightly is shown larger than its neighbors, and the score is no longer one that could be printed and bound.</p>
+
+    <p>You can also zoom out until the whole PDF page shows with blank paper around it, which helps when one page is printed larger than its neighbors. You can put annotations in that space too. Zoom in and they may slip out of sight. Zoom back out to see them again.</p>
+
+    <p>Rotating is the one page operation that changes the paper. A sideways page turned upright has a new shape. If that changes the width of the widest page in the score, or the height of the tallest, every page changes size to match, and Podium lays out the score again.</p>
 
     <h4 id="crop-saving">Saving, Printing, and Sharing</h4>
 
@@ -2856,7 +2864,7 @@ function closeVideo(event, container) {
 
     <h4>Example</h4>
 
-    <p>Suppose you plan to open an upcoming performance with your own chart of a tune, a single-page PDF. Then come two standards from a fake book PDF, on its pages 45&ndash;46 and 112. The set closes with a lead sheet you've been learning in another Podium tab.</p>
+    <p>Suppose you plan to open an upcoming performance with your own chart of a tune, a three-page PDF. Then come two standards from a fake book PDF, on its pages 45&ndash;46 and 112. The set closes with a lead sheet you've been learning in another Podium tab.</p>
     <ol>
         <li><strong>Start with the first tune.</strong> Open your chart. Before changing anything, drag out from the Score Ring's Save cell to open the <a href="#score-open-save" class="chapter-link">Save Panel</a>, type a name for the set list (say, <em>Friday Gig</em>), and tap Upload. From now on, saving updates the set list, not your chart.</li>
         <li><strong>Bookmark it.</strong> Long-press the first page's number to <a href="#bookmarks" class="chapter-link">bookmark</a> it.</li>
@@ -2868,6 +2876,21 @@ function closeVideo(event, container) {
         <li><strong>Trim the margins</strong> (optional). Pages from different sources often have different margins. In <a href="#layout-table" class="chapter-link">Table</a> with Marked active, <a href="#crop-sections" class="chapter-link">crop</a> each piece's first page to rough in the crops of all its pages. Then switch to the layout you'll perform in (say, <a href="#layout-book" class="chapter-link">Book</a>), where pages are full size, and adjust any page whose music doesn't quite fit.</li>
         <li><strong>Save.</strong> Tap the Save cell.</li>
     </ol>
+
+    <figure>
+        <div class="video-container">
+            <img src="assets/setlist.jpg" alt="A set list in Table layout: four tunes, each starting at a bookmark">
+            <button type="button" class="play-overlay" aria-label="Play silent video: Create a set list" onclick="playVideo(this.parentElement)">Watch</button>
+            <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
+            <video aria-label="Create a set list (silent demonstration)" controls preload="none" tabindex="0">
+                <source src="assets/setlist.webm" type="video/webm">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+        <figcaption>Bookmark the first tune, merge two more from a fake book, import the closer, then reorder in Marked</figcaption>
+        <p class="video-status" role="status"></p>
+    </figure>
+
     <p>On stage, the bookmark tabs are the set list's index: press one to jump straight to that piece. To jump between pieces with a foot pedal instead, see <a href="#page-numbers" class="chapter-link">Numbers</a>. For the tablet you'll read it on, see <a href="#howto-tablet" class="chapter-link">Set Up a Tablet for Performance</a>.</p>
 
     <h3 id="howto-tablet">10.3 Set Up a Tablet for Performance</h3>
@@ -3076,6 +3099,7 @@ function closeVideo(event, container) {
         <dt>Page ordering</dt><dd> &mdash; <a href="#layout-table">5.4</a></dd>
         <dt>Page range</dt><dd> &mdash; <a href="#score-print">4.4</a></dd>
         <dt>Page Ring</dt><dd> &mdash; <a href="#page">Ch.7</a></dd>
+        <dt>Page Size</dt><dd> &mdash; <a href="#crop-page-size">7.9</a></dd>
         <dt>Page sizing</dt><dd> &mdash; <a href="#score-details">4.5</a></dd>
         <dt>Page Turning</dt><dd> &mdash; <a href="#turning-pages">Ch.5</a></dd>
         <dt>Pager</dt><dd> &mdash; <a href="#turning-pages">Ch.5</a></dd>
