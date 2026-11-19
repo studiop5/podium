@@ -3078,6 +3078,8 @@ class Pager {
     // dragPn: the page under the cursor, which is this pager's page number (not
     // necessarily the layout's pn: see toPn)
     let dragPn = clamp(this.pnFunc(_score_.numbers), 1, pgCount);
+    // (a long press that bookmarks, and leaves pn as it was, isn't also a page change: no page flip after it)
+    let pnWas = _score_.numbers.pn, marked = false;
     // display:block (overriding .floatingMsg's flex): the page number is drawn with
     // zero-advance Bravura time-sig glyphs whose ink overflows the box; iOS/WebKit
     // clips that overflow inside a flex item, so the readout shows blank. Block layout
@@ -3113,6 +3115,7 @@ class Pager {
     setCursor(e[CLIENTY], 0) ;
 
     this.bMarkTimer.run(_gs_, () => {
+      marked = true;
       let pg = _score_.pgs[dragPn - 1];
       if (pg.bookmark) {
         pg.bookmark = null;
@@ -3147,7 +3150,7 @@ class Pager {
         this.cursor.classList.remove("Pager__cursor-active");
         this.bMarkTimer.cancel();
         this.buildCursor();
-        _body_.dispatchEvent(new CustomEvent("NUMBERS", { detail: {sender:this, tag:"pn" }}));
+        if (!marked || _score_.numbers.pn != pnWas) _body_.dispatchEvent(new CustomEvent("NUMBERS", { detail: {sender:this, tag:"pn" }}));
       },
       { once: true }
     );
