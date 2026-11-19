@@ -762,7 +762,7 @@ if args.guide:
             continue
         if text.startswith('Recommended '):
             continue
-        for sub in [t.strip() for t in text.split(',')]:
+        for sub in [_re.sub(r'^and ', '', t.strip()) for t in text.split(',')]: # "A, B, and C"
             if len(sub) >= 2:
                 heading_terms.setdefault(sub, set()).add(aid)
 

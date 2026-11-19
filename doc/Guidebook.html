@@ -2335,52 +2335,77 @@ function closeVideo(event, container) {
 
     <h3 id="page-crop">7.9 Page Ring: Crop<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-crop"/></svg></h3>
 
-    <p>Trim a page's margins, so its music fills more of the screen.</p>
+    <p>Trim a page's margins so the music fills more of the screen. Podium displays every page in a score at the same size, even when the PDF pages have different original sizes. Cropping lets you choose how much of the PDF page to show. It gives you more control over how each page fits than the score-wide <a href="#score-details" class="chapter-link"><strong>Center</strong> and <strong>Expand</strong></a> settings.</p>
 
-    <p>Activate the Crop cell, then pinch on a page, with both fingers on the same page: spread them to zoom into the page, and move them to choose the part that shows. With a mouse, hold Ctrl and turn the wheel over a page to zoom, or hold Ctrl and drag on a page to move. While the cell is active, these gestures crop pages and nothing else: the layout doesn't zoom or move, and a pinch or Ctrl-drag that isn't on a single page is ignored. A moment after you stop, the page is redrawn sharp. To crop several pages without the cell timing out, long-press it to lock it.</p>
+    <figure>
+        <img src="assets/crop-page-sizes.jpg" alt="A smaller PDF page of Twinkle, Twinkle, Little Star sits inside a Podium page. The Podium page is as wide as the widest uncropped PDF page in the score, and as tall as the tallest. Cropping moves or scales the PDF page while the Podium page stays the same size.">
+        <figcaption>A PDF page and the space it occupies in Podium</figcaption>
+    </figure>
 
-    <p>Every page in a layout gets the same frame, the size of the score's largest page. A crop starts out as the page is shown in that frame, and whatever part of the page you choose is enlarged to fill the frame. That's true whichever Page Sizing the <a href="#score-details" class="chapter-link">Details Panel</a> has: Center and Expand only say how a page that isn't cropped is shown. So a page whose shape differs from the frame's, such as a narrow page in a score of wide ones, can lose the margins on its long sides, and its music grows until it fills the frame one way or the other. You can zoom in until a sixty-fourth of the page's width or height fills the frame, and move to any part of the page, but not past its edges. You can also zoom out, past the whole page, until the frame is four times as wide as what it shows: useful for a page that's too large beside its neighbors. Zoomed out, the page is smaller than its frame, and you can move it anywhere within the frame.</p>
+    <p>Activate the Crop cell, then adjust the page you want to crop.</p>
+    <ul>
+        <li><strong>On a touchscreen</strong> — place both fingers on the same page. Spread them apart to zoom in, pinch them together to zoom out, or slide both fingers in the same direction to move the music within the page.</li>
+        <li><strong>With a mouse</strong> — hold Ctrl and turn the wheel over the page to zoom. Hold Ctrl and drag to move the music within the page.</li>
+    </ul>
 
-    <p>Each page has its own crop, saved with the score. Annotations stay with the music: they move and scale with the crop, and you can annotate a cropped page as usual. On a page you've zoomed out, you can annotate the margin around it too: those annotations belong to the page, hidden while you're zoomed in past them and back when you zoom out. <a href="#page-cut-copy-paste" class="chapter-link">Cut, Copy, Paste</a> and <a href="#page-merge" class="chapter-link">Merge</a> keep a page's crop. Each crop is a page operation that <a href="#page-undo" class="chapter-link">Undo</a> can reverse.</p>
+    <p>While the Crop cell is active, these gestures move and scale the PDF page within the Podium page. The layout stays in place. To work on several pages without the Crop cell timing out, long-press it to lock it.</p>
+
+    <p>On a scan with wide margins, zoom in until the staves are easy to read, then center the music on the page. You can also zoom out to show the entire PDF page and leave extra space around it.</p>
+
+    <p>Annotations move and scale with the music as you crop. If you zoom out to make room around the PDF page, you can put annotations in that space too. Zoom in and the annotations may slip out of sight. Zoom back out to see them again. Crops are saved with the score and travel with their pages when you <a href="#page-cut-copy-paste" class="chapter-link">cut, copy, or paste</a> them or <a href="#page-merge" class="chapter-link">merge</a> them into another score. Use the Page Ring's <a href="#page-undo" class="chapter-link">Undo</a> to reverse a crop.</p>
 
     <h4 id="crop-panel">Crop Panel</h4>
 
-    <p>Drag out from the Crop cell to open the Crop panel. It crops a page a step at a time, the way the <a href="#ink-edit" class="chapter-link">Edit panel</a> edits an annotation, so you needn't pinch, and it straightens and rotates pages:</p>
+    <p>Drag out from the Crop cell to open the Crop panel. The panel's controls can be <a href="#detached-panels" class="chapter-link">detached</a>, which often makes them easier to use because they take up less space and have a transparent background. Use the buttons to adjust the crop in small steps, fit it to the music automatically, or change the page's orientation.</p>
+
+    <p>Tap the <strong>Crop toggle</strong> at the bottom left to turn your crop on or off. With the crop on, Podium uses the zoom and position you chose for that page. The button shows crop marks when the crop is on and a plain rectangle when it's off. With the crop off, Podium fits the entire PDF page using the <strong>Center</strong> or <strong>Expand</strong> setting in the <a href="#score-details" class="chapter-link">Details panel</a>. Podium remembers your crop. If you start cropping the page again, Podium turns the crop back on and picks up where you left off.</p>
 
     <figure>
         <img src="assets/pagecrop.jpg" alt="Crop panel">
-        <figcaption>Crop panel, the page's crop on</figcaption>
+        <figcaption>Crop panel with the crop on</figcaption>
     </figure>
 
     <ul>
-        <li><strong>Arrow buttons</strong> — move the page's music left, right, up, or down.</li>
-        <li><strong>Crescendo button</strong> — zooms in.</li>
-        <li><strong>Decrescendo button</strong> — zooms out.</li>
-        <li><strong>Straighten buttons</strong> (the curved arrows) — turn the page's printed music counterclockwise or clockwise, a little at a time: see <a href="#crop-straighten" class="chapter-link">Straightening and Rotating</a>, below.</li>
-        <li><strong>Rotate button</strong> (top left) — turns the page a quarter turn clockwise: see below.</li>
-        <li><strong>Auto button</strong> (top right) — crops the page to its printed music, with a narrow margin, ignoring the dark edges a scanner can leave. Adjust the result with the other buttons if it isn't quite right. A blank page keeps its crop.</li>
-        <li><strong>Crop toggle</strong> (bottom left) — shows whether the page's crop is on: crop marks when it is, a plain frame when it isn't. Tap it to turn the crop off or on. Off, the page is shown whole, as Page Sizing says, but its crop is kept: turn it on again, or crop the page, and it's back as it was.</li>
-        <li><strong>Every Other toggle</strong> (bottom right) — see <a href="#crop-sections" class="chapter-link">Cropping a Whole Section</a>, below. It shows three pages, the middle one blank while it's on.</li>
-        <li><strong>Runner buttons</strong> — go to the next or previous page. If that page isn't on screen, the layout moves to it as it usually does: Book turns a spread, Horizontal and Vertical move by their Snap setting, and Table goes to the next card.</li>
+        <li><strong>Arrow buttons</strong> — move the music left, right, up, or down.</li>
+        <li><strong>Crescendo and Decrescendo buttons</strong> — zoom in and out.</li>
+        <li><strong>Straighten buttons</strong> (curved arrows) — turn the printed music a little at a time in either direction.</li>
+        <li><strong>Rotate button</strong> (top left) — turn the whole page a quarter turn clockwise.</li>
+        <li><strong>Auto button</strong> (top right) — let Podium take a first pass at cropping the page. It attempts to remove empty margins around the printed music. Fine-tune the result with the arrow and zoom buttons. Auto ignores dark bands at the edges of a scan and leaves blank pages alone.</li>
+        <li><strong>Runner buttons</strong> — move to the previous or next page. If the page is offscreen, the layout moves to bring it into view. In Table, the runners move from thumbnail to thumbnail.</li>
     </ul>
 
-    <p>The number in the middle is the page the panel crops: the current page when the panel opens, or whenever you change the page number, and otherwise the page it last cropped, as long as that page is on screen. Drag the panel from there to move it.</p>
+    <p>The number in the middle tells you which page the buttons will affect. When you open the panel or go to a different page, the buttons act on the current page. If you crop another visible page with a gesture, the number changes to that page and the buttons act on it while it stays on screen. Drag from the number to move the panel.</p>
 
     <h4 id="crop-straighten">Straightening and Rotating</h4>
 
-    <p>Scanned pages are often a little crooked. The Straighten buttons turn a page's printed music about the page's center: a twentieth of a degree each tap, and faster as you hold one, up to 45 degrees either way. The page's annotations don't turn, so straighten a page before you annotate it. Straightening turns the page's crop on, if it's off; turned off, the crop shows the page as it was scanned. Turning the music uncovers blank corners: crop them away. Auto crops the page as it's straightened, so straighten first.</p>
+    <p>Use the <strong>Straighten</strong> buttons when the staff lines in a scan are a little crooked. Each tap turns the printed music by a twentieth of a degree. Hold a button to turn faster, up to 45 degrees in either direction. Your annotations stay in place, so straighten the scan before you add them. Straightening switches the crop on. Switch the crop off to see the scan without the fine adjustment. If straightening leaves blank corners, use Auto or adjust the crop by hand.</p>
 
-    <p>A page scanned sideways or upside down needs the Rotate button instead. Each tap turns the whole page a quarter turn clockwise, with its annotations and crop, so three taps turn it a quarter turn counterclockwise. A page that turns from portrait to landscape changes shape, and if that makes it the score's widest or tallest page, every page's frame grows to match. Each straightening and each rotation is a page operation that <a href="#page-undo" class="chapter-link">Undo</a> can reverse. (A rotated page's annotations start a new <a href="#ink-undo" class="chapter-link">Ink Undo</a> history: undo the rotation to go back further.)</p>
+    <p>Use <strong>Rotate</strong> for a sideways or upside-down page. Each tap turns the whole page clockwise by 90 degrees, including its crop and annotations. Tap twice for a half turn or three times for a quarter turn counterclockwise. Turning a PDF page can change the size at which Podium displays all pages in the score.</p>
+
+    <div class="note">The Page Ring's <a href="#page-undo" class="chapter-link">Undo</a> reverses straightening and rotation. Rotating a page starts a new <a href="#ink-undo" class="chapter-link">Ink Undo</a> history for that page.</div>
 
     <h4 id="crop-sections">Cropping a Whole Section</h4>
 
-    <p>In <a href="#layout-table" class="chapter-link">Table</a> layout with <a href="#table-marked" class="chapter-link">Marked</a> active, cropping a page crops its whole section: a moment after you stop, every page of the section gets the same crop. The Crop panel's Crop toggle, and its Auto, Straighten and Rotate buttons, likewise act on the whole section. It's a quick way to rough in the crops of many pages at once, to adjust page by page later in another layout. (Make Table's pages larger to see better: show fewer of them per row, or pinch to zoom the layout.)</p>
+    <p>In <a href="#layout-table" class="chapter-link">Table</a> layout with <a href="#table-marked" class="chapter-link">Marked</a> on, each thumbnail represents a section and shows its first page. Adjust the crop on that page, and Podium applies it to the rest of the section. Straighten, Rotate, and the Crop toggle also work across the section. Auto finds a crop for each page individually. Once you have the crops roughly where you want them, switch out of Marked to fine-tune individual pages.</p>
 
-    <p>Scanned pages often have different margins on left-hand and right-hand pages. Activate the Crop panel's <strong>Every Other</strong> button, and a crop goes to every other page of the section instead, counting from the page you cropped. It works only in Table with Marked: elsewhere, it's grayed out. It turns itself off whenever Marked is turned on or off, and isn't saved.</p>
+    <p>Left- and right-hand pages often have different margins. Auto cropping can be a good choice here, but it keeps printed page numbers. Depending on where they appear, you may need to crop manually. In many cases, you can use one crop for all the left-hand pages in a section and another for all the right-hand pages.</p>
 
-    <div class="note">Podium keeps the whole page in the saved file, so a crop can be changed, or turned off, later. Other PDF readers show only a cropped page's cropped part, at its original size, so it appears as a smaller page; a page whose crop is off, they show whole. They show a rotated page rotated, but not a page's straightening, nor annotations in the margin around a page. When Podium <a href="#score-print" class="chapter-link">prints</a> a cropped page, it enlarges it to fill the page, as Podium shows it: straightened, with any annotations in its margin.</div>
+    <p>Tap <strong>Every Other</strong> at the bottom right of the Crop panel to apply changes to alternating pages, starting with the page you crop. The middle page in the icon goes blank when Every Other is on. This setting is available in Table with Marked on. Turning Marked on or off, or leaving Table, resets Every Other. Podium doesn't save this setting.</p>
 
-    <div class="note"><strong>Sharing a cropped score:</strong> To give someone a copy whose pages look as they do in Podium, full size with their music enlarged, print it with Crop active, and in the browser's print dialog choose <strong>Save as PDF</strong> as the destination. (On a phone or tablet, the PDF that Print opens in a new tab is such a copy: save or share it from there.) That copy is for reading and printing elsewhere: its annotations are part of its pages, and opened in Podium, it has no Ink or crops to change. Keep the original for your own use.</div>
+    <p>If the section starts on a left-hand page, your first pass with Every Other crops the left-hand pages. Make a second pass for the right-hand pages.</p>
+    <ol>
+        <li>Turn <strong>Marked</strong> off to see all the page thumbnails.</li>
+        <li>Add a <a href="#bookmarks" class="chapter-link">bookmark</a> to the thumbnail immediately after the page you cropped. This makes the first right-hand page the start of a new section.</li>
+        <li>Turn <strong>Marked</strong> back on, then turn <strong>Every Other</strong> back on.</li>
+        <li>Crop the newly bookmarked page. Podium applies that crop to it and every other page from there to the next bookmark or the end of the score.</li>
+    </ol>
+    <p>You can remove the extra bookmark afterward to put the section back together. Both sets of crops stay in place.</p>
+
+    <h4 id="crop-saving">Saving, Printing, and Sharing</h4>
+
+    <p>Podium saves the entire PDF page along with its crop, so you can adjust the crop or turn it off later. The crop and its position carry over to other PDF readers, which show the cropped area at its original scale. Quarter-turn rotations also carry over. Other PDF readers omit the fine rotation from Straighten and any space you added around the PDF page by zooming out, including annotations in that space.</p>
+
+    <div class="note"><strong>Sharing a cropped score:</strong> If the recipient uses Podium, send them the saved score. It opens with your crops and straightening, and they can still adjust the crops. To preserve the score's appearance in another PDF reader, open <a href="#score-print" class="chapter-link">Print</a> with <strong>Crop</strong> on and choose <strong>Save as PDF</strong> in the browser's print dialog. Leave <strong>Ink</strong> on to include annotations, even in the space around the page. On a phone or tablet, you can save or share the PDF that Print opens in a new tab. Keep the original score so you can edit the crops and annotations later.</div>
 
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 </section>
@@ -3070,6 +3095,7 @@ function closeVideo(event, container) {
         <dt>Practice with Podium</dt><dd> &mdash; <a href="#howto-practice">10.1</a></dd>
         <dt>Precision sliders</dt><dd> &mdash; <a href="#ink-edit">6.8</a></dd>
         <dt>Print<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-print"/></svg></dt><dd> &mdash; <a href="#score-print">4.4</a></dd>
+        <dt>Printing</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Privacy</dt><dd> &mdash; <a href="#page-export-import">7.5</a>, <a href="#app-storage">8.4</a></dd>
         <dt>Progressive Web App (PWA)</dt><dd> &mdash; <a href="#pwa">2.2</a>, <a href="#running">Ch.2</a></dd>
     </dl>
@@ -3095,6 +3121,7 @@ function closeVideo(event, container) {
     <dl>
         <dt>Salamander Grand Piano</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Save<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-open"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-save"/></svg></dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
+        <dt>Saving</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Score Ring</dt><dd> &mdash; <a href="#score">Ch.4</a></dd>
         <dt>Screen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-full-screen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-normal-screen"/></svg></dt><dd> &mdash; <a href="#app-screen">8.7</a></dd>
         <dt>Scrubber</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
@@ -3102,6 +3129,7 @@ function closeVideo(event, container) {
         <dt>Set lists</dt><dd> &mdash; <a href="#howto-setlists">10.2</a>, <a href="#page-merge">7.6</a></dd>
         <dt>Set Up a Tablet for Performance</dt><dd> &mdash; <a href="#howto-tablet">10.3</a></dd>
         <dt>Shared buffer</dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
+        <dt>Sharing</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Sliders</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>SMuFL</dt><dd> &mdash; <a href="#ink-symbols">6.4</a></dd>
         <dt>Snap scrolling</dt><dd> &mdash; <a href="#layout-horizontal">5.2</a>, <a href="#layout-vertical">5.3</a></dd>
