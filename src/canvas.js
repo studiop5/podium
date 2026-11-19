@@ -36,6 +36,12 @@ Fabric.js customizations
 **/
 
 function initFabric() {
+  // Fabric loads images (and patterns) only from data and blob urls, all PODIUM makes: page json
+  // from a pdf is untrusted, and a remote one would tell its host when the score was opened
+  let loadImage = fabric.util.loadImage;
+  // (another fails, with an empty image: an image is dropped, and a pattern draws nothing)
+  fabric.util.loadImage = (url, callback, context, crossOrigin) => !url || /^(data|blob):/.test(url) ?
+    loadImage(url, callback, context, crossOrigin) : callback?.call(context, fabric.util.createImage(), true);
   // Suppress "willReadFrequently" warning: Fabric's hit-test cache canvas calls
   // getImageData frequently, so opt in to the GPU-bypass hint.
   fabric.Canvas.prototype._createCacheCanvas = function() {

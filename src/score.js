@@ -1655,7 +1655,7 @@ class Score {
   maxWidth = -1; // maxWidth among all pg's in score
   pgs = []; // array of Pg instances for all pages in a score
   undoStack = []; // page operations to undo: {added: [pgs]} for pgAdd() or a merge (see bindScore), {cut: [pgs], pn} for pgCut(),
-  // {crops: [[pg, crop]], src} for pgCrop(), {turned: [pgs], q} for pgTurn()
+  // {crops: [[pg, crop]], src} for pgCrop(), {turned: [pgs], q, crops: [their crops before]} for pgTurn()
   mozDoc = null; // reference to mozilla pdflib document, if available
   loadingTask = null;
   disposed = false;
@@ -1870,8 +1870,9 @@ class Score {
     if(_score_ === this) _score_ = null;
     if(EditPanel.pzrTarget?.canvas?.pg?.score === this) EditPanel.update(null); // (else it keeps this score alive)
     let paste = _menu_.rings.page.cells.paste;
-    if(paste.pgs?.[0]?.score === this) paste.pgs = null;
-    let pages = new Set([...this.pgs, ...this.undoStack.flatMap((entry) => entry.added ?? entry.cut ?? [])]);
+    let pasted = paste.pgs?.[0]?.score === this ? paste.pgs : [];
+    if(pasted.length) paste.pgs = null;
+    let pages = new Set([...this.pgs, ...pasted, ...this.undoStack.flatMap((entry) => entry.added ?? entry.cut ?? [])]);
     for(let pg of pages) pg.deflate(true);
     await Promise.allSettled([...this.pendingInflates]);
     for(let pg of pages) pg.clearThumb();
@@ -1976,7 +1977,7 @@ class Score {
     this.setDirty();
     if(push) {
       this.undoStack.push({ added: pgs });
-      while(this.undoStack.length > this.maxUndo) this.undoStack.shift();
+      this.trimUndo();
     }
     this.pgRefresh();
     return pg;
@@ -1991,7 +1992,7 @@ class Score {
     this.setDirty();
     if(push) {
       this.undoStack.push({ cut: cutPgs, pn });
-      while(this.undoStack.length > this.maxUndo) this.undoStack.shift();
+      this.trimUndo();
       _menu_.enableCells("page/undo");
     }
     return cutPgs;
@@ -2050,9 +2051,10 @@ class Score {
     let top = this.undoStack.at(-1);
     if (!(src && top?.src === src && top.crops.length == pgs.length && top.crops.every(([pg], i) => pg === pgs[i]))) {
       this.undoStack.push({ crops: pgs.map((pg) => [pg, pg === src ? was : pg.crop && { ...pg.crop }]), src });
-      while(this.undoStack.length > this.maxUndo) this.undoStack.shift();
+      this.trimUndo();
       _menu_.enableCells("page/undo", true);
     }
+    this.setDirty();
     for (let pg of pgs) if (pg !== src) pg.setCrop(cropOf(pg));
   }
 
@@ -2064,20 +2066,30 @@ class Score {
     if (!this.disposed) this.pgCrop(pgs, (pg) => crops.get(pg) ?? pg.crop);
   }
 
-  async pgTurn(pgs, q = 1, push = true) {
-    // Turn @pgs @q quarter turns clockwise (see Pg.turnBy), as a page undo entry. The frame (the
-    // largest page) can change: the turned pgs' crops are reshaped to it, and every shown pg refit.
+  async pgTurn(pgs, q = 1, was = null) {
+    // Turn @pgs @q quarter turns clockwise (see Pg.turnBy), as a page undo entry (unless an undo,
+    // with @was, their crops before). The frame (the largest page) can change: the turned pgs'
+    // crops are reshaped to it (the entry keeps them as they were), and every shown pg refit.
+    let crops = pgs.map((pg) => pg.crop && { ...pg.crop });
     for (let pg of pgs) await pg.turnBy(q);
     if (this.disposed) return;
-    if (push) {
-      this.undoStack.push({ turned: pgs, q });
-      while(this.undoStack.length > this.maxUndo) this.undoStack.shift();
+    if (!was) {
+      this.undoStack.push({ turned: pgs, q, crops });
+      this.trimUndo();
     }
     this.setDirty();
     this.pgRefresh();
-    for (let pg of pgs) pg.crop &&= pg.frameCrop(pg.crop);
+    pgs.forEach((pg, i) => pg.crop = was ? was[i] : pg.crop && pg.frameCrop(pg.crop));
     for (let pg of this.pgs) if (pg.inflated || pgs.includes(pg)) pg.setCrop(pg.crop);
     await Layout.activeLayout?.build(false);
+  }
+
+  trimUndo() {
+    // Keep the last maxUndo page undo entries: a pg that only a dropped one held (cut, and not
+    // pasted back or in the Paste cell) is released
+    while (this.undoStack.length > this.maxUndo)
+      for (let pg of this.undoStack.shift().cut ?? [])
+        if (!this.pgs.includes(pg) && !_menu_.rings.page.cells.paste.pgs?.includes(pg)) pg.deflate(true);
   }
 
   async pgUndo() {
@@ -2085,8 +2097,9 @@ class Score {
       // (kept in the entry, not on its pgs: a cut pg may be pasted, i.e. added, too. And an added pg is cut
       // wherever it's been moved to, as moves aren't undone: e.g. a merge's pgs, all at once)
       let entry = this.undoStack.pop();
-      if(entry.crops) entry.crops.forEach(([pg, crop]) => pg.setCrop(crop));
-      else if(entry.turned) await this.pgTurn(entry.turned, -entry.q, false);
+      this.setDirty();
+      if(entry.turned) await this.pgTurn(entry.turned, -entry.q, entry.crops);
+      else if(entry.crops) entry.crops.forEach(([pg, crop]) => pg.setCrop(crop));
       else if(entry.cut) this.pgAdd(entry.cut, entry.pn, false);
       else entry.added.forEach((pg) => this.pgCut(this.pnOf(pg), false));
     }
@@ -2288,9 +2301,9 @@ class Score {
         if(window.gc) window.gc();
       }
 
-      // Add the pdf attachment
-      let jsonString = JSON.stringify(attachment);
-      await dstPLibDoc.attach(new TextEncoder().encode(jsonString), "podium", {
+      // Add the pdf attachment, but not to a print: it's just its pages (and with Ink off, it
+      // mustn't carry the ink)
+      if (!print) await dstPLibDoc.attach(new TextEncoder().encode(JSON.stringify(attachment)), "podium", {
         mimeType: "application/json",
         description: "podium json metadata",
         creationDate: now,
