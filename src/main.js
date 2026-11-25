@@ -466,6 +466,8 @@ async function main() {
       stasher.cancel();
       stasher.run(3500, () => localStorage.setItem("menu", _menu_.stashToJson("local"))) ;;
     })
+    // (the stasher's Schedule runs on animation frames, which stop while the page is hidden: stash as it hides)
+    listen(document, "visibilitychange", () => document.hidden && localStorage.setItem("menu", _menu_.stashToJson("local")));
   }
 
   {

@@ -159,7 +159,7 @@ let panSvgDark =
             </feMerge>
           </filter>
         </defs>
-        <rect width='100%' height='100%' fill='rgba(255,255,255,0.02)' filter='url(#glowFilter)'/>
+        <rect width='100%' height='100%' fill='#ffffff05' filter='url(#glowFilter)'/>
         <rect width='100%' height='100%' filter='url(#noiseFilterDark)'/>
       </svg>`) +
   "')";
@@ -209,7 +209,7 @@ css( // common css declarations.
     /* Light theme colors */
     --body-bg: #b8b8b8;
     --pan-texture: ${panSvgCool};
-    --body-vignette: radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(0,0,0,0.13) 100%);
+    --body-vignette: radial-gradient(ellipse at 50% 45%, transparent 30%, #00000021 100%);
 
     /* Typography */
     --body-font-family: Inter, sans-serif;
@@ -224,10 +224,10 @@ css( // common css declarations.
     --layout-shadow: .25em .25em 1.5em #888;
 
     /* Menu colors */
-    --menu-cell-bg: radial-gradient(rgba(210,215,225,0.88) 0%, rgba(195,205,220,0.80) 50%, rgba(170,178,195,0.78) 100%);
-    --menu-cell-selected-bg: radial-gradient(rgba(235,238,245,0.92) 0%, rgba(210,218,232,0.88) 100%);
-    --menu-cell-active-bg: radial-gradient(rgba(250,252,255,0.95) 0%, rgba(225,232,245,0.90) 100%);
-    --menu-disk-bg: radial-gradient(rgba(205,212,225,0.85) 0%, rgba(190,200,218,0.78) 60%, rgba(165,175,195,0.75) 100%);
+    --menu-cell-bg: radial-gradient(#d2d7e1e0 0%, #c3cddccc 50%, #aab2c3c7 100%);
+    --menu-cell-selected-bg: radial-gradient(#ebeef5eb 0%, #d2dae8e0 100%);
+    --menu-cell-active-bg: radial-gradient(#fafcfff2 0%, #e1e8f5e6 100%);
+    --menu-disk-bg: radial-gradient(#cdd4e1d9 0%, #bec8dac7 60%, #a5afc3bf 100%);
     --menu-grip-bg: #b8b8b8;
     --menu-grip-selected-bg: #b0b0b0;
     --menu-panel-indicator: #a8a8a8;
@@ -236,7 +236,7 @@ css( // common css declarations.
     --menu-icon-color: #333;
     --menu-drawer-front: #e8e8e8;
     --menu-cell-box-shadow: none;
-    --menu-grip-shadow: drop-shadow(-0.08em -0.1em 0.15em rgba(255,255,255,0.4))
+    --menu-grip-shadow: drop-shadow(-0.08em -0.1em 0.15em #fff6)
                         drop-shadow(0.1em 0.12em 0.2em #8884);
     --menu-grip-box-shadow: -0.2em -0.2em 0.4em #888c inset,
                             0.2em 0.2em 0.4em #aaa4 inset;
@@ -245,11 +245,11 @@ css( // common css declarations.
     --link-color: blue;
 
     /* Panel colors */
-    --panel-bg: rgba(200, 208, 222, 0.93);
+    --panel-bg: #c8d0deed;
     --panel-header-bg: #b8b8b8;
     --panel-header-selected-bg: #b0b0b0;
-    --panel-inset-shadow: 0.15em 0.15em 0.35em rgba(255,255,255,0.55) inset,
-                          -0.15em -0.15em 0.35em rgba(0,0,0,0.14) inset;
+    --panel-inset-shadow: 0.15em 0.15em 0.35em #ffffff8c inset,
+                          -0.15em -0.15em 0.35em #00000024 inset;
 
     /* Slider colors */
     --slider-indicator: #666;
@@ -267,8 +267,8 @@ css( // common css declarations.
 
     /* ButtonGroup buttons: tiles like the menu's cells; "on" is lit like a selected cell.
        (Backgrounds are always images, s.t. a toggle button can layer its arrows on top.) */
-    --button-bg: radial-gradient(rgba(220,226,236,.95) 0%, rgba(200,209,224,.9) 60%, rgba(178,187,204,.9) 100%);
-    --button-on-bg: radial-gradient(rgba(252,253,255,.98) 0%, rgba(228,234,246,.95) 100%);
+    --button-bg: radial-gradient(#dce2ecf2 0%, #c8d1e0e6 60%, #b2bbcce6 100%);
+    --button-on-bg: radial-gradient(#fcfdfffa 0%, #e4eaf6f2 100%);
     --button-shadow: 0 .05em .1em #0002, inset 0 .05em 0 #fff8;
     --button-on-shadow: inset 0 .05em .15em #0003;
     --slider-knob-bg: #b8b8b8;
@@ -282,7 +282,7 @@ css( // common css declarations.
     --select-option-text: #333;
 
     /* Text shadow for contrast */
-    --text-shadow-contrast: 0 0 0.2em rgba(255, 255, 255, 0.5), 1px 1px 1px rgba(255, 255, 255, 0.3);
+    --text-shadow-contrast: 0 0 0.2em #ffffff80, 1px 1px 1px #ffffff4c;
 
     /* Color palette */
     --color-primary: #4a90e2;
@@ -295,9 +295,9 @@ css( // common css declarations.
     --color-text-muted: #999999;
     --color-border: #dddddd;
     --color-border-light: #eeeeee;
-    --color-shadow: rgba(0, 0, 0, 0.1);
-    --color-shadow-strong: rgba(0, 0, 0, 0.2);
-    --color-background-overlay: rgba(255, 255, 255, 0.9);
+    --color-shadow: #0000001a;
+    --color-shadow-strong: #0003;
+    --color-background-overlay: #ffffffe6;
 
     /* Spacing system */
     --spacing-xs: 0.25em;
@@ -343,10 +343,10 @@ css( // common css declarations.
 
   /* Dark theme */
   [data-theme="Dark"] {
-    --body-bg: #242424;
+    --body-bg: #1a1a1a;
     --pan-texture: ${panSvgDark};
     --link-color: #6fa8ff; /* blue is unreadable on dark grey */
-    --body-vignette: radial-gradient(ellipse at 50% 45%, transparent 20%, rgba(0,0,0,0.45) 100%);
+    --body-vignette: radial-gradient(ellipse at 50% 45%, transparent 20%, #00000073 100%);
 
     /* Typography - dark theme */
     --body-font-family: Inter, sans-serif;
@@ -363,9 +363,9 @@ css( // common css declarations.
     --color-accent: #b8a890;
     --color-border: #404040;
     --color-border-light: #353535;
-    --color-shadow: rgba(0, 0, 0, 0.3);
-    --color-shadow-strong: rgba(0, 0, 0, 0.5);
-    --color-background-overlay: rgba(0, 0, 0, 0.7);
+    --color-shadow: #0000004c;
+    --color-shadow-strong: #00000080;
+    --color-background-overlay: #000000b2;
     --body-shadow: drop-shadow(.1em .125em .2em #000a);
     --panel-shadow: drop-shadow(.08em .1em .2em #000c);
     --layout-shadow: .25em .25em 1.5em #000;
@@ -373,7 +373,7 @@ css( // common css declarations.
     /* Menu colors - dark theme */
     --menu-cell-bg: linear-gradient(135deg, #383838 0%, #2e2e2e 100%);
     --menu-cell-selected-bg: #404040;
-    --menu-cell-active-bg: #484848;
+    --menu-cell-active-bg: #888;
     --menu-disk-bg: linear-gradient(135deg, #3a3a3a 0%, #303030 100%);
     --menu-grip-bg: #2e2e2e;
     --menu-grip-selected-bg: #404040;
@@ -384,14 +384,14 @@ css( // common css declarations.
     --menu-drawer-front: #404040;
     --menu-cell-box-shadow: -0.15em -0.15em 0.3em #0004 inset,
                             0.15em 0.15em 0.3em #fff1 inset,
-                            2px 2px 3px rgba(255,255,255,0.06),
-                            -3px -3px 6px rgba(0,0,0,0.65);
-    --menu-grip-shadow: drop-shadow(3px 3px 4px rgba(255,255,255,0.08))
-                        drop-shadow(-4px -4px 8px rgba(0,0,0,0.7));
+                            2px 2px 3px #ffffff0f,
+                            -3px -3px 6px #000000a6;
+    --menu-grip-shadow: drop-shadow(3px 3px 4px #ffffff14)
+                        drop-shadow(-4px -4px 8px #000000b2);
     --menu-grip-box-shadow: -0.2em -0.2em 0.4em #0005 inset,
                             0.2em 0.2em 0.4em #fff2 inset;
-    --menu-disk-shadow: drop-shadow(2px 2px 3px rgba(255,255,255,0.06))
-                        drop-shadow(-3px -3px 6px rgba(0,0,0,0.65));
+    --menu-disk-shadow: drop-shadow(2px 2px 3px #ffffff0f)
+                        drop-shadow(-3px -3px 6px #000000a6);
 
     /* Panel colors - dark theme */
     --panel-bg: #2e2e2e;
@@ -425,7 +425,7 @@ css( // common css declarations.
     --select-option-text: #e5e5e5;
 
     /* Text shadow for contrast - dark theme */
-    --text-shadow-contrast: 0 0 0.3em rgba(0, 0, 0, 0.8);
+    --text-shadow-contrast: 0 0 0.3em #000c;
   }
 
 
@@ -440,7 +440,7 @@ css( // common css declarations.
     --menu-cell-active-bg: radial-gradient(#fff 64%, #ccc 73%);
     --menu-disk-bg: radial-gradient(#888, #c9c9c9 25%, #ccc 58%, #b4b4b4 75%);
     --menu-cell-box-shadow: none;
-    --menu-grip-shadow: drop-shadow(-0.08em -0.1em 0.15em rgba(255,255,255,0.4))
+    --menu-grip-shadow: drop-shadow(-0.08em -0.1em 0.15em #fff6)
                         drop-shadow(0.1em 0.12em 0.2em #8884);
     --menu-grip-box-shadow: -0.2em -0.2em 0.4em #888c inset,
                             0.2em 0.2em 0.4em #aaa4 inset;
@@ -1949,6 +1949,9 @@ class Surface {
     let longPresser = new Schedule();
 
     panel.listeners.push(listen(surface, "pointerdown", (e) => {
+      // (detached, it has no header: a double tap on it, not on one of its controls, does what one on
+      // the header does, but not for a cell whose tap only opens its panel: see Menu's cell.panelOnly)
+      if (!e.taken && surface.parentElement == _body_ && !panel.cell.panelOnly) panel.cellTaps(_body_);
       e.taken = true;
       // set z-index to bring surface on top (note: Curtain class manages its own z-index)
       if(this.constructor.name != "Curtain" && surface.parentElement == _body_) surface.style.zIndex = ++_zTop_;

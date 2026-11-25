@@ -194,6 +194,13 @@ class Menu {
       // Unlocking while active - restart autoOff
       this.autoOff.run();
     }
+    this.mirrorCells();
+  }
+
+  mirrorCells() {
+    // Show each open panel's cell's state on it (see Panel.mirrorCell). (_panels_ holds the panel
+    // classes, and the panels made from them.)
+    for (let panel of Object.values(window._panels_ ?? {})) panel?.mirrorCell?.();
   }
 
 
@@ -505,7 +512,7 @@ class Menu {
       cells: {
         book: {
           name: "Book", gb: "layout-book",
-          storage: "score", // layout settings (incl. pz pan-zoom) persist per-score, not as a global localStorage default
+          storage: "score", // layout settings (incl. pz pan-zoom) persist per-score; the last used (less pz) are also stashed locally (see stashToJsonObj)
           stash: {
             fit: "Auto", // "Auto","Width","Height","None",
             pnShow: true, // page numbers (and the pager) shown
@@ -673,7 +680,7 @@ class Menu {
         merge: { name: "Merge", gb: "page-merge", svgPath: iconPaths["Merge"], stash: { mark: true, ink: true }, storage: "local" },
         flatten: { name: "Flatten", gb: "page-flatten", svgPath: iconPaths["Flatten"] },
         magnify: { name: "Magnify", gb: "page-magnify", svgPath: iconPaths["Magnify"], stash: { zoom: 2 } },
-        crop: { name: "Crop", gb: "page-crop", svgPath: iconPaths["Crop"], stash: { everyOther: false }, storage: "session" }, // (saved nowhere: see Layout.markedChanged)
+        crop: { name: "Crop", gb: "page-crop", svgPath: iconPaths["Crop"] },
       },
       name: "Page", gb: "page",
       stash: {},
@@ -683,7 +690,7 @@ class Menu {
     // actions:
 
     this.listen("page/up", () => this.activateRing(rings.page));
-    paths = Object.keys(rings.page.cells).map((path) => `page/${path}/`);
+    paths = Object.keys(rings.page.cells).filter((key) => key != "numbers").map((path) => `page/${path}/`); // (Numbers: a tap opens its panel, below)
     this.listen(paths.map((path) => path + "up"), (cell) => this.activateCell(rings.page.activeCell === cell ? null :cell, rings.page));
     this.listen(paths.map((path) => path + "long"), (cell) => this.toggleLock(cell));
     this.listen(["page/numbers/","page/import/","page/add/","page/magnify/","page/merge/","page/crop/"].map((path) => path + "out"), (cell) =>  this.openPanel(cell));
@@ -847,6 +854,7 @@ class Menu {
        let path = `${ringKey}/${cellKey}/up`;
        let panelClass = panels[cell.name + "Panel"];
        if (panelClass && !this.listeners[path]) {
+         cell.panelOnly = true;
          this.listen(path, (cell) => panelClass.get(cell).show().setPosition(this.grip));
        }
      }
@@ -1307,10 +1315,11 @@ class Menu {
       ring.activeCell = cell;
       ring.stash.active = cell.key;
 
-      if((ring.key == "page" && cell.key != "numbers") || ring.key == "ink")
+      if(ring.key == "page" || ring.key == "ink")
          this.autoOff.run();
 
     } else ring.activeCell = null;
+    this.mirrorCells();
 
     if(_score_ && ring.key == "ink") {
       // Score is editable iff ink is activeRing, and it has an activeCell
@@ -1341,6 +1350,7 @@ class Menu {
     let classList = cellKey ? cell.elm.classList : cell.cellElm.classList;
     enable ? classList.remove("Menu__cell-disabled") : classList.add("Menu__cell-disabled");
     cell.enabled = enable;
+    window._panels_?.edit?.surface.syncCells(); // (its Paste and Undo)
   }
 
   closePanels(except = ["app", "more"]) {
@@ -1441,7 +1451,7 @@ class Menu {
           if(!Object.hasOwn(ring.cells, cellKey) || !isObject(cellStash)) continue;
           let cell = ring.cells[cellKey];
           if (!cell) continue;
-          if (source && cell.storage && cell.storage != source) continue;
+          if (source && cell.storage && cell.storage != source && !(source == "local" && ringKey == "layout")) continue;
           cell.stash = cell.stash ?? {};
           if (source === 'score' &&
               cellStash.recent !== undefined && typeof cellStash.recent === 'object' &&
@@ -1469,9 +1479,12 @@ class Menu {
       for (let [ringKey, ring] of Object.entries(this.rings)) {
         stash[ringKey] = {};
         let cells = {};
+        // (layouts are also stashed locally, less their pan-zoom: the last used, for scores that don't carry their own)
+        let alsoLocal = source == "local" && ringKey == "layout";
         for (let [cellKey, cell] of Object.entries(ring.cells)) {
           if (cell.stash && (!source || !cell.storage || cell.storage == source))
             cells[cellKey] = cell.stash;
+          else if (cell.stash && alsoLocal) cells[cellKey] = { ...cell.stash, pz: undefined };
         }
         stash[ringKey].stash = ring.stash;
         stash[ringKey].cells = cells;
@@ -1745,53 +1758,60 @@ class Menu {
         return;
       }
 
-      case "paste": {
-        if (this.pasteObj) {
-          this.pasteObj.clone((clone) => {
-            let {x,y} = opts.absolutePointer;
-            if(clone.type == "activeSelection") {
-              clone._objects.forEach(obj => {
-              obj.set({ left: obj.left+x, top:obj.top+y});
-              canvas.add(obj);
-            });
-            let actSel = new fabric.ActiveSelection(clone._objects, { canvas: canvas, hasControls: false});
-            canvas.setActiveObject(actSel);
-            actSel.clampToPage();
-            canvas._target = this.newlyCreated = actSel;
-            }
-            else {
-              clone.set({ left:x, top: y});
-              addObj(clone);
-              canvas.requestRenderAll();
-
-              if(clone.type == "image") {
-                // images need special race condition workaround:
-                canvas.selection = false;
-                let onMove = (opt) => {
-                  clone.set({ left: opt.pointer.x, top: opt.pointer.y });
-                  clone.clampToPage(); // placed wholly on the page, see canvas.js
-                  canvas.requestRenderAll();
-                };
-                let onUp = () => {
-                  canvas.selection = true;
-                  canvas.off('mouse:move', onMove);
-                  canvas.off('mouse:up', onUp);
-                  canvas.remove(clone);
-                  delay(1, () => { 
-                    canvas.add(clone);
-                    clone.set({ hasControls: true});
-                  }); 
-                };
-                canvas.on('mouse:move', onMove);
-                canvas.on('mouse:up', onUp);
-              }
-            }
-        }, Pg.customProps); // (the copy keeps Podium's custom properties)
-      }
-      return;
-     }
+      case "paste":
+        return this.pasteAt(canvas, opts.absolutePointer, addObj);
 
     }
+  }
+
+  pasteAt(canvas, at = null, addObj = null) {
+    // Paste the ink last cut or copied onto @canvas: at @at, a point on its page (a tap, see pgEvent,
+    // with its @addObj, which leaves it to be dragged), or, from the Edit panel's pad, a step from
+    // where it was copied, and selected
+    if (!this.pasteObj) return;
+    addObj ??= (obj) => { canvas.add(obj); obj.clampToPage(); canvas.setActiveObject(obj); return obj; };
+    this.pasteObj.clone((clone) => {
+      let step = 20, c = clone.getCenterPoint();
+      let {x,y} = at ?? (clone.type == "activeSelection" ? { x: c.x + step, y: c.y + step } : { x: clone.left + step, y: clone.top + step });
+      if(clone.type == "activeSelection") {
+        clone._objects.forEach(obj => {
+          obj.set({ left: obj.left+x, top:obj.top+y});
+          canvas.add(obj);
+        });
+        let actSel = new fabric.ActiveSelection(clone._objects, { canvas: canvas, hasControls: false});
+        canvas.setActiveObject(actSel);
+        actSel.clampToPage();
+        this.newlyCreated = actSel;
+        if (at) canvas._target = actSel;
+      }
+      else {
+        clone.set({ left:x, top: y});
+        addObj(clone);
+        canvas.requestRenderAll();
+
+        if(clone.type == "image" && at) {
+          // images need special race condition workaround:
+          canvas.selection = false;
+          let onMove = (opt) => {
+            clone.set({ left: opt.pointer.x, top: opt.pointer.y });
+            clone.clampToPage(); // placed wholly on the page, see canvas.js
+            canvas.requestRenderAll();
+          };
+          let onUp = () => {
+            canvas.selection = true;
+            canvas.off('mouse:move', onMove);
+            canvas.off('mouse:up', onUp);
+            canvas.remove(clone);
+            delay(1, () => { 
+              canvas.add(clone);
+              clone.set({ hasControls: true});
+            }); 
+          };
+          canvas.on('mouse:move', onMove);
+          canvas.on('mouse:up', onUp);
+        }
+      }
+    }, Pg.customProps); // (the copy keeps Podium's custom properties)
   }
 
   cutCopyObject(obj, canvas, isCut, at = null) {

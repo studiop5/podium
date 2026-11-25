@@ -175,7 +175,6 @@ class Layout {
   static borderSize = 0.1; // in em's
   static margin = 1.5 / _dvPxRt_; // default margin between layout and viewport
   static activeLayout = null;
-  static marked = false; // (see markedChanged)
 
   // Guard: true while a cut/copy has mutated the score model but the DOM has not
   // yet been rebuilt (the rebuild happens in build() after the move animation).
@@ -372,11 +371,6 @@ class Layout {
   }
 
   markedChanged() {
-    // The Crop cell's Every Other is off whenever Table's Marked starts or ends (in it, or by
-    // switching layouts); the Crop panel shows it
-    let marked = !!this.marked;
-    if (marked != Layout.marked) _menu_.rings.page.cells.crop.stash.everyOther = false;
-    Layout.marked = marked;
     _panels_.crop?.surface.update();
   }
 
@@ -398,7 +392,8 @@ class Layout {
 
   async cropStep(pn, by) {
     // For the Crop panel: the pg @by pages from pg @pn, paged to as the layout pages (e.g. by its snap)
-    // if it isn't shown, or if that doesn't show it, gone to
+    // if it isn't shown, or if that doesn't show it, gone to. (Past either end: the layout's alert)
+    if (pn + by < 1 || pn + by > this.score.pgs.length) Layout.pgAlert(by < 0 ? "start" : "end");
     pn = clamp(pn + by, 1, this.score.pgs.length);
     let settled = async () => { for (let t = 0; t < 40 && this.inOp; t++) await new Promise((res) => delayMs(50, res)); };
     if (!this.cropTarget(pn)) await this.pgOpen(by < 0 ? "prev" : "next").then(settled);
@@ -575,7 +570,7 @@ class Layout {
       let srcBox = layoutKey == "table" ? (pg.thumbElm ? getBox(pg.thumbElm) : null)
          : pg.elm ? getBox(pg.elm) : null ; 
       pn = score.pnOf(pg);
-      // the pgs acted on: pg, or (Table's Marked) its card's whole section, and inserts go before or after it
+      // the pgs acted on: pg, or (Table's Marked) its whole section, and inserts go before or after it
       let count = this.sectionCount(pn), section = score.pgs.slice(pn - 1, pn - 1 + count);
       if (["add", "paste", "import", "merge"].includes(pageKey)) {
         let box = getBox(e.target);
@@ -1212,7 +1207,9 @@ class BookLayout extends Layout {
         let y = eup.clientY - spineBox.y;
         let flipping = (advancing && x <= 0) || (!advancing && x > 0);
         drag.up(eup) ;
-        if(drag.jab || drag.vX) flipping = true ;
+        // (a jab flips; a fling flips or flops by its direction: leftward turns the right page, rightward the left)
+        if(drag.jab) flipping = true ;
+        else if(drag.vX) flipping = advancing == (drag.vX < 0) ;
         if(drag.vX) drag.boost(1.5, 2) ;
         let toX = flipping ? (advancing ? -pgWidth : pgWidth) : advancing ? pgWidth : -pgWidth;
         // animate the flip (or flop)
@@ -1317,7 +1314,7 @@ class BookLayout extends Layout {
       let leader = this.slots[3];
       let follower = this.slots[4];
       follower.style.zIndex = 2;
-      shadow.style.background = "radial-gradient(ellipse at right, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.1) 50%, transparent 70%)";
+      shadow.style.background = "radial-gradient(ellipse at right, #0000004c 0%, #0000001a 50%, transparent 70%)";
       let xFactor = (x + pgWidth) / (pgWidth + pgWidth); // x contrib to rotation, decreases right to left
       let yFactor = (y / pgHeight - 0.5) * 2; // [-1,1];  // y contrib to rotation, 0 at middle, max at top/bottom
       let pullingAngle = (Math.PI / 2) * xFactor * yFactor; // angle of pull relative to spine: positive means clockwise
@@ -1393,7 +1390,7 @@ class BookLayout extends Layout {
       let leader = this.slots[2];
       let follower = this.slots[1];
       follower.style.zIndex = 1;
-      shadow.style.background = "radial-gradient(ellipse at left, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.05) 50%, transparent 70%)";
+      shadow.style.background = "radial-gradient(ellipse at left, #0000001a 0%, #0000000d 50%, transparent 70%)";
       let xFactor = 1 - (x + pgWidth) / (pgWidth + pgWidth); // x contrib to rotation, decreases left to right
       let yFactor = (y / pgHeight - 0.5) * 2; // [-1,1];
       let pullingAngle = -(Math.PI / 2) * xFactor * yFactor;
@@ -2270,7 +2267,7 @@ class TableLayout extends Layout {
           pointer-events: none;
           z-index: 2;
         }
-        /* (Marked) the number of pages in a card's section, across from its page number */
+        /* (Marked) the number of pages in a thumbnail's section, across from its page number */
         .TableLayout__count {
           position: absolute;
           right: .3em;
@@ -2482,22 +2479,25 @@ class TableLayout extends Layout {
   }
 
   cropTarget() {
-    // the active card's pg (Marked: its section's first), whatever pn the Crop panel asks for
+    // the active thumbnail's pg (Marked: its section's first), whatever pn the Crop panel asks for
     let pg = this.active?.pg;
     return pg?.elm?.isConnected ? pg : null;
   }
 
   async cropStep(pn, by) {
-    // the Crop panel steps from card to card, as the layout does
-    await this.pgOpen(by < 0 ? "prev" : "next");
+    // the Crop panel steps from thumbnail to thumbnail, as the layout does (see pgOpen), past either end
+    // showing the alert the other layouts do
+    let shown = this.gridCoords.map((c) => c.pn), i = shown.indexOf(this.section(_score_.numbers.pn)) + by;
+    if (i < 0 || i >= shown.length) Layout.pgAlert(by < 0 ? "start" : "end");
+    else await this.pgOpen(by < 0 ? "prev" : "next");
     return this.cropTarget();
   }
 
   cropPgs(pg) {
-    // Marked: @pg's section's pgs, or (the Crop cell's Every Other) every other one, counting from pg
-    let pn = this.score.pnOf(pg), first = this.section(pn), everyOther = _menu_.rings.page.cells.crop.stash.everyOther;
+    // Marked: @pg's section's pgs
     if (!this.marked) return [pg];
-    return this.score.pgs.slice(first - 1, first - 1 + this.sectionCount(first)).filter((_pg, i) => !everyOther || (first + i - pn) % 2 == 0);
+    let first = this.section(this.score.pnOf(pg));
+    return this.score.pgs.slice(first - 1, first - 1 + this.sectionCount(first));
   }
 
   async buildPg(pn, thumb)
@@ -2528,7 +2528,7 @@ class TableLayout extends Layout {
     }
     else
       clearChildren(elm);
-    // (Marked) the number of pgs in the card's section
+    // (Marked) the number of pgs in the thumbnail's section
     let countElm = elm.querySelector(".TableLayout__count");
     if (this.marked) {
       let count = this.sectionCount(pn);
@@ -2703,7 +2703,7 @@ class TableLayout extends Layout {
     }
 
     async upMarked() {
-      // Marked: the dragged card's whole section is cut (dropped off the table) or moved (to
+      // Marked: the dragged thumbnail's whole section is cut (dropped off the table) or moved (to
       // the gap between two others), then the layout is rebuilt
       let { layout, active } = this, score = layout.score, from = active.pn, count = layout.sectionCount(from);
       Object.assign(active.style, { pointerEvents: "auto", opacity: "1", zIndex: 2, fontSize: ""});
@@ -2722,7 +2722,7 @@ class TableLayout extends Layout {
           () => layout.build(false));  // build() wrapper clears layout.pasting
         return;
       }
-      // the gap: after the section of the card left of it (toPn), or at the start (toPn 0)
+      // the gap: after the section of the thumbnail left of it (toPn), or at the start (toPn 0)
       let gap = this.toPn == 0 ? 1 : this.toPn + layout.sectionCount(this.toPn), first = gap > from ? gap - count : gap;
       if (this.toPn != from && first != from) {
         score.pgMv(from, first, count);

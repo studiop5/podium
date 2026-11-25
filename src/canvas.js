@@ -136,6 +136,7 @@ function initFabric() {
 
   let performTransformAction = fabric.Canvas.prototype._performTransformAction;
   fabric.Canvas.prototype._performTransformAction = function (e, transform, pointer) {
+    if (!transform.target?.canvas) return; // (its object was taken off the canvas mid-gesture)
     if (transform.action == "drag" && !transform.pastThreshold && transform.downX !== undefined) {
       let pt = clientPt(e);
       if (Math.hypot(pt.clientX - transform.downX, pt.clientY - transform.downY) < transform.dragThreshold) return;
@@ -653,7 +654,7 @@ class Grid {
 
     if(this.numbers) {
       // put a small circle at the origin (0,0) grid point
-      this.origin = helm(`<div style="position:absolute;width:.5em;height:.5em;border:1px solid rgb(100,150,255);border-radius:100%;pointer-events:none;"></div>`);
+      this.origin = helm(`<div style="position:absolute;width:.5em;height:.5em;border:1px solid #6496ff;border-radius:100%;pointer-events:none;"></div>`);
       pg.canvas.wrapperEl.append(this.origin);
     }
 
@@ -775,7 +776,7 @@ class Grid {
     // - Vertical numbers: before (left) when cursor in right half, after (right) otherwise
     // Labels are clamped to stay within canvas bounds when origin is off-page
     if (this.numbers) {
-      ctx.fillStyle = "rgb(100,150,255)";
+      ctx.fillStyle = "#6496ff";
       // Use originPosY/X for label positioning (always set), clamped to canvas bounds
       let xLabelY = clamp(this.cursorInBottomHalf ? this.originPosY - 2 : this.originPosY + 12, 12, height - 2);
       for (let { label, x } of xLabels) {

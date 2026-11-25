@@ -298,13 +298,6 @@ Local:
 "L-R":
   `<path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 12h21M8 8l-4 4l4 4M19 8l4 4l-4 4"/>`,
 
-// The Crop panel's Every Other toggle: three pages, the middle one blank when it's on
-"Every Other On":
-  `<path fill="currentColor" stroke="currentColor" stroke-width=".8" fill-rule="evenodd" d="M3.5 6h4.6v12H3.5zM9.7 6h4.6v12H9.7zM10.9 7.2v9.6h2.2V7.2zM15.9 6h4.6v12h-4.6z"/>`,
-
-"Every Other Off":
-  `<path fill="currentColor" stroke="currentColor" stroke-width=".8" d="M3.5 6h4.6v12H3.5zM9.7 6h4.6v12H9.7zM15.9 6h4.6v12h-4.6z"/>`,
-
 Crop:
   inPage(`<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 2v16h16M2 6h16v16"/>`),
 
@@ -315,9 +308,11 @@ Crop:
 "Crop On":
   `<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 2v16h16M2 6h16v16"/>`,
 
-"Quarter Turn": // (the Crop panel's Rotate: a portrait page over its quarter-turned, landscape self in grey)
-  `<path fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1.6" stroke-linejoin="round" d="M4 7h16v10h-16z"/>
-   <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M7 4h10v16h-10z"/>`,
+"Quarter Turn": // (the Crop panel's: its Rotate clockwise, radius 38, around a portrait page over its quarter-turned, landscape self, faint)
+  `<g transform="scale(.24)">
+   <path transform="translate(100,0) scale(-1,1)" d="M50 12A38 38 0 1 1 23.1 77.1M50 4L50 20L34 12Z"/>
+   <path stroke-opacity=".6" stroke-width="6" d="M27.6 38h44.8v28h-44.8z"/>
+   <path stroke-width="6" d="M36 29.6h28v44.8h-28z"/></g>`,
 
 "Auto Crop": // (Crop On, smaller, arrows closing in on it from the corners)
   `<path fill="none" stroke="currentColor" stroke-width="3.2" transform="translate(12 12) scale(.5) translate(-12 -12)" d="M6 2v16h16M2 6h16v16"/>

@@ -396,7 +396,7 @@ class Panel {
       position: fixed;
       overflow: hidden;
       border-radius: var(--border-radius);
-      border: 0.05em solid rgba(100,115,148,0.22);
+      border: 0.05em solid #64739438;
       /* No drop-shadow filter on panels: a filter promotes a GPU compositing
          layer whose blurred drop-shadow leaves trails when a panel is dragged on
          iOS/iPad (the compositor fails to invalidate the shadow overhang). Border
@@ -429,6 +429,26 @@ class Panel {
       pointer-events: none;
       transform: translateZ(0); /* fix for iOS partial-path SVG rendering glitch */
       will-change: transform;
+    }
+    /* (its cell active, and locked: see mirrorCell) */
+    .Panel-cellActive .Panel__icon {
+      background: var(--menu-cell-active-bg);
+      border-radius: var(--border-radius);
+    }
+    [data-theme="Dark"] .Panel-cellActive .Panel__icon { /* (the textured header is too close to the cell's grey) */
+      background: #e5e5e5;
+      color: #2c2c2c;
+    }
+    .Panel-cellLocked .Panel__header::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      width: 0.6em;
+      height: 0.6em;
+      border: 0.1em solid var(--menu-panel-indicator);
+      border-radius: 50%;
+      left: calc(var(--spacing-sm) + 1em - 0.4em);
+      top: 0.1em;
     }
     .Panel__title {
       position: absolute;
@@ -535,14 +555,7 @@ class Panel {
     this.listeners.push(
       listen(this.header, "pointerdown", (e) => {
         e.taken = true;
-        let now = performance.now();
-        if (now - this.lastTapTime < 300) {
-          let path = this.cell.ring?.key + "/" + this.cell.key;
-          _menu_.notify(path + "/up");
-          let longPressTimer = setTimeout(() => _menu_.notify(path + "/long"), 500);
-          listen(this.header, "pointerup", () => clearTimeout(longPressTimer), { once: true });
-        }
-        this.lastTapTime = now;
+        this.cellTaps(this.header);
         let drag = new Drag(e) ;
         let { header, elm } = this;
         if(!(this instanceof CurtainPanel)) // CurtainPanel uniquely manages its own z-index
@@ -584,6 +597,19 @@ class Panel {
         if (this.elm.style.visibility == "visible") this.resized();
       })));
     delay(1, () => this.elm.owner = this) ;
+  }
+
+  cellTaps(upElm) {
+    // A pointerdown on the header (or a detached surface: see Surface): a second tap within 300 ms
+    // is a tap on the panel's cell, and held, a long press on it too. @upElm gets the pointerup.
+    let now = performance.now();
+    if (now - this.lastTapTime < 300) {
+      let path = this.cell.ring?.key + "/" + this.cell.key;
+      _menu_.notify(path + "/up");
+      let longPressTimer = setTimeout(() => _menu_.notify(path + "/long"), 500);
+      listen(upElm, "pointerup", () => clearTimeout(longPressTimer), { once: true });
+    }
+    this.lastTapTime = now;
   }
 
   hidden() { 
@@ -638,6 +664,12 @@ class Panel {
    return ;
   }
 
+  mirrorCell() {
+    // Show on the icon whether this panel's cell is active and locked, as the cell itself does
+    this.elm.classList.toggle("Panel-cellActive", this.cell.ring?.activeCell === this.cell);
+    this.elm.classList.toggle("Panel-cellLocked", !!this.cell.locked);
+  }
+
   setIcon(svgPath) {
     let newIcon = helm(svgWrap(svgPath, { tag: "icon", class: "Panel__icon" }));
     this.icon.replaceWith(newIcon);
@@ -655,6 +687,7 @@ class Panel {
     //   Currently, only ImportPanel's show(....) method
     //   popuplates this.
     ScreenPanel.update(this.elm) ;
+    this.mirrorCell();
     let elm = this.elm;
     this.setIcon(this.cell.svgPath);
     this.setTitle(this.cell.name);
@@ -2650,12 +2683,50 @@ class Pzr extends Surface {
        height: 1.6em;
        fill: none;
        stroke: #444;
+       color: #444; /* (for icons drawn in currentColor) */
        stroke-width: 8;
        stroke-linecap: round;
        stroke-linejoin: round;
      }
      [data-theme="Dark"] .Pz__control {
-       stroke: #888 ;
+       stroke: #fff ;
+       color: #fff ;
+     }
+     /* (detached, see Surface: just an outline, as thick as the controls' lines, shows where to
+        drag and fling it, and a halo (in Dark, a shadow) keeps it and them clear on a page or off it) */
+     .pz > .Pz {
+       background: transparent;
+       border: .128em solid #4448;
+       filter: drop-shadow(0 0 .08em #fff);
+     }
+     [data-theme="Dark"] .pz > .Pz {
+       border-color: #fff8;
+       filter: drop-shadow(.04em .05em .03em #000);
+     }
+     .Pz .Pz__control.ButtonGroup__button-disabled { stroke: var(--color-text-muted); color: var(--color-text-muted); }
+     /* (the less obvious buttons' names, laid out as the pad is, behind it: see addLabels) */
+     .Pz__labels {
+       position:absolute;
+       z-index:-1;
+       pointer-events:none;
+       display:grid;
+       grid-template-columns:repeat(5, 1.6em);
+       grid-template-rows:repeat(5, 1.6em);
+       justify-items:center;
+       width:10em;
+       height:10em;
+       padding:1em;
+       border:1px solid transparent;
+       box-sizing:border-box;
+       color:#444;
+     }
+     [data-theme="Dark"] .Pz__labels { color:#fff; }
+     .Pz__labels div {
+       align-self:start;
+       transform:translateY(-100%);
+       font-size:.55em;
+       line-height:1.1;
+       white-space:nowrap;
      }
      .Pz__control-active:not(.ButtonGroup__button-disabled) {
        transform: scale(1.2);
@@ -2696,13 +2767,18 @@ class Pzr extends Surface {
           <!-- active object, pos 12 -->
           ${iconSvg("Void", {class:"Pz__control", style:"grid-row:3;grid-column:3;pointer-events:none;opacity:0.5;"})}
 
-          <!-- cut, pos 4 -->
-          ${iconSvg("Cut", {class:"Pz__control", style:"transform:translateY(-3px);grid-row:1;grid-column:5;fill:currentColor;stroke:none;", tag:"cutBtn"})}
+          <!-- cut, copy, paste, undo: pos 0, 4, 20, 24 -->
+          ${iconSvg("Cut", {class:"Pz__control", style:"transform:translateY(-3px);grid-row:1;grid-column:1;fill:currentColor;stroke:none;", tag:"cutBtn"})}
+          ${iconSvg("Copy", {class:"Pz__control", style:"grid-row:1;grid-column:5;fill:currentColor;stroke:none;", tag:"copyBtn"})}
+          ${iconSvg("Paste", {class:"Pz__control", style:"grid-row:5;grid-column:1;fill:currentColor;stroke:none;", tag:"pasteBtn"})}
+          ${iconSvg("Undo", {class:"Pz__control", style:"grid-row:5;grid-column:5;stroke-width:1;", tag:"undoBtn"})}
         </div>
     `);
 
-  slots = [2,4,6,8,10,11,12,13,14,16,18,22] ;
+  slots = [0,2,4,6,8,10,11,12,13,14,16,18,20,22,24] ;
+  free = [20, 24]; // (Paste and Undo: they need no selected ink, see doStep)
   targets = [] ;
+  labels = null; // see addLabels
 
   constructor(panel) {
     super(panel, ScreenPanel);
@@ -2727,7 +2803,7 @@ class Pzr extends Surface {
       _menu_.busy = true ;
       // add active marker. Note: can't add style to <path.../>, must be parent <svg.../>
       let target = e.target.closest("svg"); // (none in a gap between controls)
-      if(this.getTargets()) {
+      if(this.getTargets() || this.free.includes(pos)) {
         target?.classList.add("Pz__control-active") ;
         e.stopPropagation();
         e.target.setPointerCapture(e.pointerId);
@@ -2748,6 +2824,10 @@ class Pzr extends Surface {
       listen(this.grid, "pointerup", () => {
         target?.classList.remove("Pz__control-active") ;
         this.repeater.cancel();
+        // (ink the pad changed is an undo entry, as one a pointer changes is: after a cut has removed it)
+        let pg = this.changed;
+        this.changed = null;
+        if (pg) delay(2, () => pg.pushState());
         _menu_.busy = false;
         _menu_.autoOff.run();
       }, { once: true });
@@ -2755,6 +2835,7 @@ class Pzr extends Surface {
   }
  
   update() {
+    this.syncCells();
     let getIconPath = () => {
       let type = EditPanel.pzrTarget?.podiumType || EditPanel.pzrTarget?.type ;
       this.grid.classList.remove("Pz__noTarget") ;
@@ -2778,12 +2859,21 @@ class Pzr extends Surface {
 
   doStep(pos) {
     let obj = EditPanel.pzrTarget;
+    if (pos == 20 || pos == 24) { // paste, undo: on the selected ink's page, or else the current one
+      this.repeater.cancel();
+      let pg = obj?.canvas.pg ?? _score_?.pgs[_score_.numbers.pn - 1];
+      if (!pg?.canvas || (pos == 20 ? this.pasteBtn : this.undoBtn).classList.contains("ButtonGroup__button-disabled")) return;
+      if (pos == 24) return pg.undo();
+      this.changed = pg;
+      return _menu_.pasteAt(pg.canvas);
+    }
     if(!obj) return;
+    if (pos != 4 && pos != 16 && pos != 18) this.changed = obj.canvas.pg; // (an undo entry once let go: see the constructor)
     let elapsed = performance.now() - this.opStartTime;
 
-    if (pos == 4) {
+    if (pos == 0 || pos == 4) { // cut, copy
       this.repeater.cancel();
-      _menu_.cutCopyObject(obj, obj.canvas, true);
+      _menu_.cutCopyObject(obj, obj.canvas, pos == 0);
       return;
     }
 
@@ -2847,6 +2937,28 @@ class Pzr extends Surface {
    _menu_.magnifier?.panel?.updateMagnifier();
   }
 
+  syncCells() {
+    // Paste and Undo are disabled as their Ink cells are (see Menu.enableCells)
+    for (let [btn, key] of [[this.pasteBtn, "paste"], [this.undoBtn, "undo"]])
+      btn?.classList.toggle("ButtonGroup__button-disabled", _menu_.rings.ink.cells[key].elm.classList.contains("Menu__cell-disabled"));
+  }
+
+  addLabels(labels) {
+    // Name some buttons (@labels: [row, column, name] each) on the panel behind the pad: seen
+    // through it, but not once it's detached
+    this.labels = helm(`<div class="Pz__labels">${labels.map(([row, col, name]) =>
+      `<div style="grid-row:${row};grid-column:${col};">${name}</div>`).join("")}</div>`);
+    this.panel.body.append(this.labels);
+    Object.assign(this.panel.body.style, { position: "relative", isolation: "isolate" }); // (the labels' frame, and under the pad)
+  }
+
+  placeLabels() {
+    // Put the labels where the pad is: in em, as the panel scales by its font size
+    if (!this.labels) return;
+    let em = parseFloat(getComputedStyle(this.panel.body).fontSize);
+    Object.assign(this.labels.style, { left: this.grid.offsetLeft / em + "em", top: this.grid.offsetTop / em + "em" });
+  }
+
   getTargets() 
   { // For class Pzr, always 0 or 1 targets, but for subclass Pz there can be
     // many, so for "regularity", this.targets is always an array.
@@ -2877,7 +2989,7 @@ class Pz extends Pzr {
     // modify the grid, replacing the central icon and removing clockwise and counter-clockwise svg's
     this.cw.remove() ;
     this.ccw.remove() ;
-    this.cutBtn.remove() ;
+    for (let btn of [this.cutBtn, this.copyBtn, this.pasteBtn, this.undoBtn]) btn.remove() ;
     this.update();
   }
 
@@ -2982,28 +3094,28 @@ class CropPad
   buttons turn the page's printed content about the page's centre, to straighten a scan (see
   Pg.tiltBy), and Quarter Turn (top left) turns the page itself (see Pg.turnBy); back and
   forward go to the previous and next page (turning to it only if it isn't shown: in Table,
-  they go to the previous and next card, as the layout does). A toggle (bottom left) turns the
-  crop on and off, showing which it is; Auto (top right) crops to the page's printed content;
-  and (Table's Marked) Every Other (bottom right) has them act on every other page of the
-  section.
+  they go to the previous and next thumbnail, as the layout does). A toggle (bottom left) turns the
+  crop on and off, showing which it is; and Auto (top right) crops to the page's printed content.
 */
 class CropPad extends Pzr {
-
-  slots = [0,2,4,6,8,10,11,13,14,16,18,20,22,24] ;
+  slots = [0,2,4,6,8,10,11,13,14,16,18,20,22] ;
   pn = null; // the page cropped (see update)
 
   constructor(panel) {
     super(panel);
-    this.cutBtn.replaceWith(this.cropBtn = helm(`<svg viewBox="0 0 24 24" width="1.6em" height="1.6em"
+    this.cutBtn.replaceWith(this.cropBtn = helm(`<svg class="Pz__control" viewBox="0 0 24 24" width="1.6em" height="1.6em"
       style="grid-row:5;grid-column:1;stroke:none;fill:currentColor;"></svg>`));
-    this.grid.append(this.everyBtn = helm(iconSvg("Every Other Off", {class:"Pz__control", style:"grid-row:5;grid-column:5;fill:currentColor;stroke:none;"})));
     this.grid.append(helm(iconSvg("Auto Crop", {class:"Pz__control", style:"grid-row:1;grid-column:5;"})));
     this.grid.append(helm(iconSvg("Quarter Turn", {class:"Pz__control", style:"grid-row:1;grid-column:1;"})));
+    for (let btn of [this.copyBtn, this.pasteBtn, this.undoBtn]) btn.remove();
+    this.addLabels([[1, 1, "¼ Turn"], [1, 5, "Auto"], [5, 1, "Crop"]]);
     this.iconSvg.replaceWith(this.pnElm = helm(`<div style="grid-row:3;grid-column:3;place-self:center;font-size:1.2em;pointer-events:none;position:relative;"></div>`));
     // A page number the user set (e.g. in the Numbers panel) is the page cropped; a page the layout
     // turned to may be (see target); and the numbering (first, roman) changes how it's shown
     panel.listeners.push(listen(_body_, "NUMBERS", (e) =>
       this.update(e.detail.tag == "pn" ? _score_?.pgs[_score_.numbers.pn - 1] : undefined)));
+    // (and ink drawn, erased or flattened meanwhile enables or disables Rotate: see inked)
+    panel.listeners.push(listen(_body_, "pointerup", () => this.update()));
     this.update();
   }
 
@@ -3016,27 +3128,28 @@ class CropPad extends Pzr {
 
   update(pg = this.target() ?? _score_?.pgs[_score_.numbers.pn - 1]) {
     // Crop @pg from now on (by default, the one cropped, or while none is shown, e.g. as a layout
-    // flies in, the current one), and show its number, its crop's state, and Every Other's
-    // (enabled iff Table's Marked)
+    // flies in, the current one), and show its number and its crop's state
     if (!this.pnElm) return; // (not built yet)
-    let marked = Layout.activeLayout?.marked;
     this.pn = pg ? pg.score.pnOf(pg) : null;
     if (this.pn) pnToDiv(this.pn, this.pnElm, false);
     else this.pnElm.textContent = "";
     this.pnElm.style.top = this.pnElm.style.fontFamily == "Bravura" ? "-.33em" : 0; // (its digits sit low)
     this.cropBtn.innerHTML = iconPaths[pg?.crop?.on ? "Crop On" : "Crop Off"]; // (a toggle: its state)
-    this.everyBtn.innerHTML = iconPaths[this.panel.cell.stash.everyOther ? "Every Other On" : "Every Other Off"];
-    this.everyBtn.classList.toggle("ButtonGroup__button-disabled", !marked);
+    for (let b of [this.ccw, this.cw]) b.classList.toggle("ButtonGroup__button-disabled", !!pg && this.inked(pg));
+  }
+
+  inked(pg) {
+    // true iff a pg a tilt of @pg acts on has ink: its tilt leaves the ink where it is, so it's for a page without
+    return (Layout.activeLayout?.cropPgs(pg) ?? [pg]).some((p) => p.inflated ? p.canvas.getObjects().length : p.json?.objects?.length);
   }
 
   doStep(pos) {
     let layout = Layout.activeLayout, pg = this.target();
     if (!pg?.inflated) return;
-    if (pos == 0 || pos == 4 || pos == 20 || pos == 24) { // (one-shots: no autorepeat)
+    if (pos == 0 || pos == 4 || pos == 20) { // (one-shots: no autorepeat)
       this.repeater.cancel();
       if (pos == 0) return this.turnPgs(pg, layout.cropPgs(pg));
       if (pos == 4) return this.autoCrop(pg, layout.cropPgs(pg));
-      if (pos == 24 && layout.marked) this.panel.cell.stash.everyOther = !this.panel.cell.stash.everyOther;
       if (pos == 20) {
         let on = !pg.crop?.on;
         pg.score.pgCrop(layout.cropPgs(pg), (p) => ({ ...(p.crop ?? p.fitWindow()), on }));
@@ -3046,6 +3159,7 @@ class CropPad extends Pzr {
     if (pos == 16 || pos == 18) return this.step(layout, pos == 16 ? -1 : 1);
     let elapsed = performance.now() - this.opStartTime;
     if (pos == 6 || pos == 8) { // (degrees, accelerating: fine for a scan's skew, quick to 45)
+      if (this.inked(pg)) return this.repeater.cancel(), toast("Can't rotate an annotated page.");
       let d = elapsed > 2000 ? 2 : elapsed > 1200 ? 1 : elapsed > 600 ? .25 : .05;
       pg.tiltBy(pos == 8 ? d : -d);
       return this.update();
@@ -3103,6 +3217,7 @@ class SurfacePanel extends Panel {
   show() {
     super.show();
     this.surface?.show();
+    this.surface?.placeLabels?.();
     return this;
   }
 
@@ -3133,6 +3248,11 @@ class EditPanel extends SurfacePanel {
   }
 
   surface = new Pzr(this);
+
+  constructor(cell) {
+    super(cell);
+    this.surface.addLabels([[1, 1, "Cut"], [1, 5, "Copy"], [5, 1, "Paste"], [5, 5, "Undo"]]);
+  }
 }
 
 
@@ -4033,7 +4153,7 @@ class MagnifyPanel extends Panel {
     );
 
     // Draw touch point indicator (crosshair at center of panel)
-    ctx.strokeStyle = "rgba(255, 0, 0, 0.5)";
+    ctx.strokeStyle = "#ff000080";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(destW / 2 - 10, destH / 2);

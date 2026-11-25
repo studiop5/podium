@@ -79,7 +79,7 @@ class Pg {
   // the longer side), and the margin it leaves around it (a share of the longer side)
   static tiltMax = 45; // the most (degrees) a crop turns a page's printed content (see tiltBy): beyond, a quarter turn (see turnBy)
   static autoSize = 400;
-  static autoMargin = .01;
+  static autoMargin = .004;
 
   constructor(score, width, height, json, mozPn = null, background = null) {
     //  @score: reference to Score instance this Pg is part of
@@ -837,12 +837,16 @@ class Pg {
       await mozPg.render({ annotationMode: pdfjsLib.AnnotationMode.DISABLE, canvasContext: ctx,
         viewport: Pg.viewport(mozPg, this.box ?? mozPg.view, { scale: k, offsetX: -B.x * k, offsetY: -B.y * k }, this.turn),
         transform: this.tilted({ x: B.x, y: B.y, a }, k) }).promise;
-      let d = ctx.getImageData(0, 0, w, h).data, dark = new Uint8Array(w * h);
-      for (let i = 0, p = 0; i < d.length; i += 4, p++) dark[p] = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11 < 160;
-      // The dark pixels per row and column, within [x0, x1) x [y0, y1)
-      let count = (x0, x1, y0, y1) => {
+      let d = ctx.getImageData(0, 0, w, h).data, dark = new Uint8Array(w * h), inked = new Uint8Array(w * h);
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        let v = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+        dark[p] = v < 160;
+        inked[p] = v < 200; // (at this size, a small printed number is mostly grey)
+      }
+      // The pixels of @on per row and column, within [x0, x1) x [y0, y1)
+      let count = (x0, x1, y0, y1, on = dark) => {
         let rows = new Uint32Array(h), cols = new Uint32Array(w);
-        for (let y = y0; y < y1; y++) for (let x = x0, p = y * w + x0; x < x1; x++, p++) if (dark[p]) { rows[y]++; cols[x]++; }
+        for (let y = y0; y < y1; y++) for (let x = x0, p = y * w + x0; x < x1; x++, p++) if (on[p]) { rows[y]++; cols[x]++; }
         return [rows, cols];
       };
       // [lo, hi): @counts' lines (of @len px) less those from either end that @skip
@@ -854,9 +858,30 @@ class Pg {
       // First the dark bands at the edges, then (counting within them) the blank lines
       let [rows, cols] = count(0, w, 0, h);
       let [x0, x1] = trim(cols, 0, w, (c) => c > h / 2), [y0, y1] = trim(rows, 0, h, (c) => c > w / 2);
-      [rows, cols] = count(x0, x1, y0, y1);
-      [x0, x1] = trim(cols, x0, x1, (c) => c < Math.max(2, (y1 - y0) * .003));
-      [y0, y1] = trim(rows, y0, y1, (c) => c < Math.max(2, (x1 - x0) * .003));
+      let fit = () => {
+        [rows, cols] = count(x0, x1, y0, y1);
+        [x0, x1] = trim(cols, x0, x1, (c) => c < Math.max(2, (y1 - y0) * .003));
+        [y0, y1] = trim(rows, y0, y1, (c) => c < Math.max(2, (x1 - x0) * .003));
+      };
+      fit();
+      // Then a page number or the like: the top or bottom block of ink, if small and clear of the next
+      let blocks = [], least = Math.max(2, (x1 - x0) * .003), inkRows = count(x0, x1, y0, y1, inked)[0];
+      for (let y = y0; y < y1; y++) if (inkRows[y] >= least) {
+        if (blocks.length && y - blocks.at(-1)[1] <= 2) blocks.at(-1)[1] = y + 1;
+        else blocks.push([y, y + 1]);
+      }
+      let small = (b, next) => {
+        if (b[1] - b[0] > h * .025 || Math.max(next[0] - b[1], b[0] - next[1]) < 3) return false;
+        let [lo, hi] = trim(count(x0, x1, b[0], b[1], inked)[1], x0, x1, (c) => !c);
+        return hi - lo <= (x1 - x0) * .15;
+      };
+      let n = blocks.length;
+      if (blocks.length > 1 && small(blocks[0], blocks[1])) blocks.shift();
+      if (blocks.length > 1 && small(blocks.at(-1), blocks.at(-2))) blocks.pop();
+      if (blocks.length < n) {
+        [y0, y1] = [blocks[0][0], blocks.at(-1)[1]];
+        fit();
+      }
       return x0 < x1 && y0 < y1 ? [B.x + x0 / k, B.y + y0 / k, B.x + x1 / k, B.y + y1 / k] : null;
     }
     finally { canvas.width = canvas.height = 0; }
@@ -1144,6 +1169,15 @@ class Pg {
         : [1, 0, 0, 1, box.x, box.y],
       identity: rot == 0 && box.x == 0 && box.y == 0,
     };
+    // A straightened pg's ink is drawn on its turned pdf: where that isn't turned (saved, or printed whole), it's turned back too
+    if (this.mozPn && this.crop?.a && !(crop == "print" && this.crop.on)) {
+      let t = this.crop.a * Math.PI / 180, [c, s] = [Math.cos(t), Math.sin(t)], [cx, cy] = [xform.width / 2, xform.height / 2]; // (y-up: anticlockwise is +)
+      xform.matrix = fabric.util.multiplyTransformMatrices(xform.matrix, [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy]);
+      xform.identity = false;
+      // (and a stamp's Rect is all the turned ink covers: a viewer fits its appearance to its Rect)
+      let [ma, mb, mc, md, me, mf] = xform.matrix, ps = [[0, 0], [xform.width, 0], [0, xform.height], [xform.width, xform.height]].map(([x, y]) => [ma * x + mc * y + me, mb * x + md * y + mf]);
+      xform.rect = [Math.min(...ps.map((p) => p[0])), Math.min(...ps.map((p) => p[1])), Math.max(...ps.map((p) => p[0])), Math.max(...ps.map((p) => p[1]))];
+    }
     let pageHeight = xform.height;
 
     // Delete stamp annotations from previous saves, together with their
