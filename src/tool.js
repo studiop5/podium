@@ -136,11 +136,11 @@ class Piano {
       touch-action: manipulation; /* removes 300ms delay  browsers add for touch interactions (waiting to see if it's a double-tap) */
     }
     /* while the pitch detector is on, each C is labeled with its octave, so you know where you are */
-    .Piano__key-white[data-name] {
+    .Piano__key-white[data-c-spn] {
       position:relative;
     }
-    .Panel:has(.Piano__button-active[data-tag="pitch"]) .Piano__key-white[data-name]::after {
-      content:attr(data-name);
+    .Panel:has(.Piano__button-active[data-tag="pitch"]) .Piano__key-white[data-c-spn]::after {
+      content:attr(data-c-spn);
       position:absolute;
       bottom:.6em;
       width:100%;
@@ -688,8 +688,9 @@ class Piano {
       let clazz = noteName.includes("s") ? "Piano__key-black" : "Piano__key-white" + " " + noteName;
       let realMidiNumber = midiTable[midi0][0] + octave;
       let midiOffset = realMidiNumber + "/" + midiTable[midi0][1];
-      let name = noteName == "c" ? ` data-name="C${octave / 12 - 1}"` : ""; // (shown while tuning: see css)
-      keyHtml += `<div data-sample="${midiOffset}" data-midi=${"" + midi}${name} class="${clazz}"></div>\n`;
+      // a C's name in scientific pitch notation (Spn: the octave number follows the letter, middle C is C4), shown on its key while tuning (see css)
+      let cSpn = noteName == "c" ? "C" + (octave / 12 - 1) : "";
+      keyHtml += `<div data-sample="${midiOffset}" data-midi=${"" + midi}${cSpn && ` data-c-spn="${cSpn}"`} class="${clazz}"></div>\n`;
     }
     // last high f taken from lower d2 + 200 cents
     keyHtml += `<div data-sample="87/200" data-midi="89" class="Piano__key-white f"></div>`;
