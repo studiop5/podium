@@ -122,7 +122,7 @@ class Piano {
       border-left:.06em solid #bbb;
       border-bottom:.06em solid #bbb;
       border-radius:0 0 .3em .3em;
-      box-shadow:-.06em 0 0 rgba(255,255,255,0.8) inset,0 0 .3em #ccc inset,0 0 .18em rgba(0,0,0,0.2);
+      box-shadow:-.06em 0 0 #fffc inset,0 0 .3em #ccc inset,0 0 .18em #0003;
       background:linear-gradient(to bottom,#eee 0%,#fff 100%);
       touch-action: manipulation; 
       user-select: none;
@@ -131,7 +131,7 @@ class Piano {
       border-top:.06em solid #777;
       border-left:.06em solid #999;
       border-bottom:.06em solid #999;
-      box-shadow:.18em 0 .18em rgba(0,0,0,0.1) inset,-.3em .3em 1.2em rgba(0,0,0,0.2) inset,0 0 .18em rgba(0,0,0,0.2);
+      box-shadow:.18em 0 .18em #0000001a inset,-.3em .3em 1.2em #0003 inset,0 0 .18em #0003;
       background:linear-gradient(to bottom,#fff 0%,#e9e9e9 100%); 
       touch-action: manipulation; /* removes 300ms delay  browsers add for touch interactions (waiting to see if it's a double-tap) */
     }
@@ -158,13 +158,13 @@ class Piano {
       box-sizing: border-box;
       border:.06em solid #000;
       border-radius:0 0 .18em .18em;
-      box-shadow:-.06em -.06em .18em rgba(255,255,255,0.2) inset,0 -.3em .18em 3px rgba(0,0,0,0.6) inset,0 .18em .24em rgba(0,0,0,0.5);
+      box-shadow:-.06em -.06em .18em #fff3 inset,0 -.3em .18em 3px #0009 inset,0 .18em .24em #00000080;
       background:linear-gradient(45deg,#222 0%,#555 100%);
       touch-action: manipulation;
       user-select: none;
     }
     .Piano__key-black:active, .Piano__key-black.pressed {
-      box-shadow:-.06em -.06em .18em rgba(255,255,255,0.2) inset,0 -.18em .18em 3px rgba(0,0,0,0.6) inset,0 .06em .18em rgba(0,0,0,0.5);
+      box-shadow:-.06em -.06em .18em #fff3 inset,0 -.18em .18em 3px #0009 inset,0 .06em .18em #00000080;
       background:linear-gradient(to right,#444 0%,#222 100%);
       touch-action: manipulation;
     }
@@ -1076,7 +1076,7 @@ class Clock extends Surface {
     // transform:translateZ(0) forces compositing...overcomes iOS rendering wierdness
     let clock = helm(`
       <svg data-tag="clock"
-        style="position:relative;width:100%;height:100%;pointer-events:none;transform:translateZ(0);filter:drop-shadow(0 0.2em 0.5em rgba(0,0,0,0.22))"
+        style="position:relative;width:100%;height:100%;pointer-events:none;transform:translateZ(0);filter:drop-shadow(0 0.2em 0.5em #00000038)"
         viewBox="0 0 1200 1200">
         <defs>
           <path id="face" d="M 600,250 A 350,350 0 0 1 600 950 A 350,350 0 1 1 600,250"/>
@@ -1192,7 +1192,7 @@ class Stopwatch extends Surface {
 
     let watch = helm(`
        <svg data-tag="watch"
-           style="position:relative;width:100%;height:100%;transform:translateZ(0);filter:drop-shadow(0 0.2em 0.5em rgba(0,0,0,0.22))"
+           style="position:relative;width:100%;height:100%;transform:translateZ(0);filter:drop-shadow(0 0.2em 0.5em #00000038)"
            viewBox="0 0 1200 1200">
           <defs>
             <path id="hourPointer" d="M585,640 L600,210 L615,640,Z"/>

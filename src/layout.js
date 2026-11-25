@@ -366,12 +366,46 @@ class Layout {
       if (!(err instanceof LayoutDestroyed)) throw err;
     } finally {
       this.pasting = false;
+      if (!this.destroyed) this.markedChanged();
     }
+  }
+
+  markedChanged() {
+    _panels_.crop?.surface.update();
   }
 
   sectionCount(pn) {
     // the number of pgs a page ring cell acts on at @pn (see TableLayout: its Marked sections)
     return 1;
+  }
+
+  cropPgs(pg) {
+    // the pgs a crop of @pg acts on (see TableLayout: its Marked sections)
+    return [pg];
+  }
+
+  cropTarget(pn = _score_.numbers.pn) {
+    // pg @pn (by default, the current one), for the Crop panel to crop, if it's shown
+    let pg = this.score.pgs[pn - 1];
+    return pg && this.shows(pg) ? pg : null;
+  }
+
+  async cropStep(pn, by) {
+    // For the Crop panel: the pg @by pages from pg @pn, paged to as the layout pages (e.g. by its snap)
+    // if it isn't shown, or if that doesn't show it, gone to. (Past either end: the layout's alert)
+    if (pn + by < 1 || pn + by > this.score.pgs.length) Layout.pgAlert(by < 0 ? "start" : "end");
+    pn = clamp(pn + by, 1, this.score.pgs.length);
+    let settled = async () => { for (let t = 0; t < 40 && this.inOp; t++) await new Promise((res) => delayMs(50, res)); };
+    if (!this.cropTarget(pn)) await this.pgOpen(by < 0 ? "prev" : "next").then(settled);
+    if (!this.cropTarget(pn)) await this.pgGoTo(pn).then(settled);
+    return this.score.pgs[pn - 1];
+  }
+
+  shows(pg) {
+    // true iff @pg is on screen
+    if (!pg.elm?.isConnected) return false;
+    let r = getBox(pg.elm);
+    return r.width > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
   }
 
   markInserted(score, pn, count, force) {
@@ -536,7 +570,7 @@ class Layout {
       let srcBox = layoutKey == "table" ? (pg.thumbElm ? getBox(pg.thumbElm) : null)
          : pg.elm ? getBox(pg.elm) : null ; 
       pn = score.pnOf(pg);
-      // the pgs acted on: pg, or (Table's Marked) its card's whole section, and inserts go before or after it
+      // the pgs acted on: pg, or (Table's Marked) its whole section, and inserts go before or after it
       let count = this.sectionCount(pn), section = score.pgs.slice(pn - 1, pn - 1 + count);
       if (["add", "paste", "import", "merge"].includes(pageKey)) {
         let box = getBox(e.target);
@@ -751,21 +785,10 @@ class Layout {
   }
 
   pgPad(pg) {
-    // Individual pages can be smaller than their scores largest page, but
-    // layouts require all pages to be the same size. When a page as shorter and/or narrower
-    // than the score's max height/width, add a border to pad it out.
+    // Pad pg out to the score's largest page (see Pg.pad), once it's inflated
     if(pg.deferred) // reschedule the padding...
       return delay(5, () => this.pgPad(pg));
-    if (!pg.inflated || (pg.width == this.score.maxWidth && pg.height == this.score.maxHeight)) return;
-    // Math.max(0, ...) prevents floating-point rounding from producing tiny
-    // negative values whose scientific notation (e.g. -1e-15em) breaks CSS.
-    let horz = Math.max(0, ((this.score.maxHeight - pg.height * pg.stretch) * pg.zoom) / 2);
-    let vert = Math.max(0, ((this.score.maxWidth - pg.width * pg.stretch) * pg.zoom) / 2);
-    Object.assign(pg.elm.style, {
-      borderWidth: toEm(horz) + " " + toEm(vert),
-      borderStyle: "solid",
-      borderColor: Pg.paddingColor,
-    });
+    if (pg.inflated) pg.pad();
   }
 
   pgGoTo(pn) {
@@ -1184,7 +1207,9 @@ class BookLayout extends Layout {
         let y = eup.clientY - spineBox.y;
         let flipping = (advancing && x <= 0) || (!advancing && x > 0);
         drag.up(eup) ;
-        if(drag.jab || drag.vX) flipping = true ;
+        // (a jab flips; a fling flips or flops by its direction: leftward turns the right page, rightward the left)
+        if(drag.jab) flipping = true ;
+        else if(drag.vX) flipping = advancing == (drag.vX < 0) ;
         if(drag.vX) drag.boost(1.5, 2) ;
         let toX = flipping ? (advancing ? -pgWidth : pgWidth) : advancing ? pgWidth : -pgWidth;
         // animate the flip (or flop)
@@ -1289,7 +1314,7 @@ class BookLayout extends Layout {
       let leader = this.slots[3];
       let follower = this.slots[4];
       follower.style.zIndex = 2;
-      shadow.style.background = "radial-gradient(ellipse at right, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.1) 50%, transparent 70%)";
+      shadow.style.background = "radial-gradient(ellipse at right, #0000004c 0%, #0000001a 50%, transparent 70%)";
       let xFactor = (x + pgWidth) / (pgWidth + pgWidth); // x contrib to rotation, decreases right to left
       let yFactor = (y / pgHeight - 0.5) * 2; // [-1,1];  // y contrib to rotation, 0 at middle, max at top/bottom
       let pullingAngle = (Math.PI / 2) * xFactor * yFactor; // angle of pull relative to spine: positive means clockwise
@@ -1365,7 +1390,7 @@ class BookLayout extends Layout {
       let leader = this.slots[2];
       let follower = this.slots[1];
       follower.style.zIndex = 1;
-      shadow.style.background = "radial-gradient(ellipse at left, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.05) 50%, transparent 70%)";
+      shadow.style.background = "radial-gradient(ellipse at left, #0000001a 0%, #0000000d 50%, transparent 70%)";
       let xFactor = 1 - (x + pgWidth) / (pgWidth + pgWidth); // x contrib to rotation, decreases left to right
       let yFactor = (y / pgHeight - 0.5) * 2; // [-1,1];
       let pullingAngle = -(Math.PI / 2) * xFactor * yFactor;
@@ -1495,6 +1520,11 @@ class BookLayout extends Layout {
     }
     this.layoutSlots();
     if (post) this.pnPost(Math.min(this.pn0 + 3, this.score.pgs.length));
+  }
+
+  shows(pg) {
+    // true iff @pg is on the open spread (the other slots hold the pgs either side of it)
+    return !!pg.elm && (this.slots[2].contains(pg.elm) || this.slots[3].contains(pg.elm));
   }
 
   async pgGoTo(pn, animated = true) {
@@ -1973,6 +2003,15 @@ class ScrollLayout extends Layout {
     this.pgSnapTo(0);
   }
 
+  shows(pg) {
+    // true iff @pg is on screen: its frame clips the sash, and a sliver of a pg isn't shown. Most
+    // of it is in the frame, or (a pg larger than the frame) most of the frame is it.
+    if (!pg.elm?.isConnected) return false;
+    let r = getBox(pg.elm), f = getBox(this.frame);
+    let most = (lo, hi, flo, fhi) => Math.min(hi, fhi) - Math.max(lo, flo) >= .9 * Math.min(hi - lo, fhi - flo);
+    return r.width > 0 && most(r.left, r.right, f.left, f.right) && most(r.top, r.bottom, f.top, f.bottom);
+  }
+
   async pgGoTo(pn, animated = true) {
     pn = parseInt(pn);
     let { pg, gap, sashLimit } = this.cell.geo;
@@ -2228,7 +2267,7 @@ class TableLayout extends Layout {
           pointer-events: none;
           z-index: 2;
         }
-        /* (Marked) the number of pages in a card's section, across from its page number */
+        /* (Marked) the number of pages in a thumbnail's section, across from its page number */
         .TableLayout__count {
           position: absolute;
           right: .3em;
@@ -2439,6 +2478,28 @@ class TableLayout extends Layout {
     return this.gridCoords.findLast((c) => c.pn <= pn)?.pn ?? 1;
   }
 
+  cropTarget() {
+    // the active thumbnail's pg (Marked: its section's first), whatever pn the Crop panel asks for
+    let pg = this.active?.pg;
+    return pg?.elm?.isConnected ? pg : null;
+  }
+
+  async cropStep(pn, by) {
+    // the Crop panel steps from thumbnail to thumbnail, as the layout does (see pgOpen), past either end
+    // showing the alert the other layouts do
+    let shown = this.gridCoords.map((c) => c.pn), i = shown.indexOf(this.section(_score_.numbers.pn)) + by;
+    if (i < 0 || i >= shown.length) Layout.pgAlert(by < 0 ? "start" : "end");
+    else await this.pgOpen(by < 0 ? "prev" : "next");
+    return this.cropTarget();
+  }
+
+  cropPgs(pg) {
+    // Marked: @pg's section's pgs
+    if (!this.marked) return [pg];
+    let first = this.section(this.score.pnOf(pg));
+    return this.score.pgs.slice(first - 1, first - 1 + this.sectionCount(first));
+  }
+
   async buildPg(pn, thumb)
   {  // build elm to hold thumbnail (@thumb: pg's getThumbElm() already in flight, if any)
     let {left, top} = this.coords(pn);
@@ -2467,7 +2528,7 @@ class TableLayout extends Layout {
     }
     else
       clearChildren(elm);
-    // (Marked) the number of pgs in the card's section
+    // (Marked) the number of pgs in the thumbnail's section
     let countElm = elm.querySelector(".TableLayout__count");
     if (this.marked) {
       let count = this.sectionCount(pn);
@@ -2509,12 +2570,14 @@ class TableLayout extends Layout {
       this.active.replaceWith(inactive);
     }
     // Now build the new active pg:
-    let pg = elm.pg = await this.whileAlive(this.score.pgUse(pn, false));
+    let pg = await this.whileAlive(this.score.pgUse(pn, false));
     // A null elm means this foreground inflate was aborted — i.e. a newer build
     // superseded this one (rapid layout switching). Bail the stale build; the
     // newer one will mount the active page. (Non-abort inflate errors re-throw,
     // so elm===null here can only be the supersede signal, not a silent failure.)
+    // elm keeps its pg (see buildPg) until then: a null one would break the next switch.
     if (!pg || !pg.elm) return;
+    elm.pg = pg;
     elm.pn = pn;
     pg.elm.style.display = "block";
     // increase zoom to help distinguish active pg
@@ -2640,7 +2703,7 @@ class TableLayout extends Layout {
     }
 
     async upMarked() {
-      // Marked: the dragged card's whole section is cut (dropped off the table) or moved (to
+      // Marked: the dragged thumbnail's whole section is cut (dropped off the table) or moved (to
       // the gap between two others), then the layout is rebuilt
       let { layout, active } = this, score = layout.score, from = active.pn, count = layout.sectionCount(from);
       Object.assign(active.style, { pointerEvents: "auto", opacity: "1", zIndex: 2, fontSize: ""});
@@ -2659,7 +2722,7 @@ class TableLayout extends Layout {
           () => layout.build(false));  // build() wrapper clears layout.pasting
         return;
       }
-      // the gap: after the section of the card left of it (toPn), or at the start (toPn 0)
+      // the gap: after the section of the thumbnail left of it (toPn), or at the start (toPn 0)
       let gap = this.toPn == 0 ? 1 : this.toPn + layout.sectionCount(this.toPn), first = gap > from ? gap - count : gap;
       if (this.toPn != from && first != from) {
         score.pgMv(from, first, count);
@@ -3015,6 +3078,8 @@ class Pager {
     // dragPn: the page under the cursor, which is this pager's page number (not
     // necessarily the layout's pn: see toPn)
     let dragPn = clamp(this.pnFunc(_score_.numbers), 1, pgCount);
+    // (a long press that bookmarks, and leaves pn as it was, isn't also a page change: no page flip after it)
+    let pnWas = _score_.numbers.pn, marked = false;
     // display:block (overriding .floatingMsg's flex): the page number is drawn with
     // zero-advance Bravura time-sig glyphs whose ink overflows the box; iOS/WebKit
     // clips that overflow inside a flex item, so the readout shows blank. Block layout
@@ -3050,6 +3115,7 @@ class Pager {
     setCursor(e[CLIENTY], 0) ;
 
     this.bMarkTimer.run(_gs_, () => {
+      marked = true;
       let pg = _score_.pgs[dragPn - 1];
       if (pg.bookmark) {
         pg.bookmark = null;
@@ -3084,7 +3150,7 @@ class Pager {
         this.cursor.classList.remove("Pager__cursor-active");
         this.bMarkTimer.cancel();
         this.buildCursor();
-        _body_.dispatchEvent(new CustomEvent("NUMBERS", { detail: {sender:this, tag:"pn" }}));
+        if (!marked || _score_.numbers.pn != pnWas) _body_.dispatchEvent(new CustomEvent("NUMBERS", { detail: {sender:this, tag:"pn" }}));
       },
       { once: true }
     );

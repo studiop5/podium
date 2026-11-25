@@ -36,6 +36,12 @@ Fabric.js customizations
 **/
 
 function initFabric() {
+  // Fabric loads images (and patterns) only from data and blob urls, all PODIUM makes: page json
+  // from a pdf is untrusted, and a remote one would tell its host when the score was opened
+  let loadImage = fabric.util.loadImage;
+  // (another fails, with an empty image: an image is dropped, and a pattern draws nothing)
+  fabric.util.loadImage = (url, callback, context, crossOrigin) => !url || /^(data|blob):/.test(url) ?
+    loadImage(url, callback, context, crossOrigin) : callback?.call(context, fabric.util.createImage(), true);
   // Suppress "willReadFrequently" warning: Fabric's hit-test cache canvas calls
   // getImageData frequently, so opt in to the GPU-bypass hint.
   fabric.Canvas.prototype._createCacheCanvas = function() {
@@ -130,6 +136,7 @@ function initFabric() {
 
   let performTransformAction = fabric.Canvas.prototype._performTransformAction;
   fabric.Canvas.prototype._performTransformAction = function (e, transform, pointer) {
+    if (!transform.target?.canvas) return; // (its object was taken off the canvas mid-gesture)
     if (transform.action == "drag" && !transform.pastThreshold && transform.downX !== undefined) {
       let pt = clientPt(e);
       if (Math.hypot(pt.clientX - transform.downX, pt.clientY - transform.downY) < transform.dragThreshold) return;
@@ -434,6 +441,12 @@ function initFabric() {
       this.ptr = e.pointer;
       this.draw();
     },
+
+    _render: function () {
+      // fabric redraws the preview this way when the canvas is rendered mid-stroke (e.g. for a
+      // Table thumbnail): at the last pointer position, as onMouseMove drew it (LineBrush's too)
+      if (this.ptr) this.onMouseMove(this.ptr);
+    },
   
     draw: function () {
       let { canvas, gap, origin, ptr, style } = this;
@@ -641,7 +654,7 @@ class Grid {
 
     if(this.numbers) {
       // put a small circle at the origin (0,0) grid point
-      this.origin = helm(`<div style="position:absolute;width:.5em;height:.5em;border:1px solid rgb(100,150,255);border-radius:100%;pointer-events:none;"></div>`);
+      this.origin = helm(`<div style="position:absolute;width:.5em;height:.5em;border:1px solid #6496ff;border-radius:100%;pointer-events:none;"></div>`);
       pg.canvas.wrapperEl.append(this.origin);
     }
 
@@ -763,7 +776,7 @@ class Grid {
     // - Vertical numbers: before (left) when cursor in right half, after (right) otherwise
     // Labels are clamped to stay within canvas bounds when origin is off-page
     if (this.numbers) {
-      ctx.fillStyle = "rgb(100,150,255)";
+      ctx.fillStyle = "#6496ff";
       // Use originPosY/X for label positioning (always set), clamped to canvas bounds
       let xLabelY = clamp(this.cursorInBottomHalf ? this.originPosY - 2 : this.originPosY + 12, 12, height - 2);
       for (let { label, x } of xLabels) {

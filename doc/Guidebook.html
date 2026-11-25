@@ -829,7 +829,7 @@ function closeVideo(event, container) {
                 <li><a href="#page-merge">7.6 Merge</a> — <span style="color:#666">Merge another PDF into the current score</span></li>
                 <li><a href="#page-flatten">7.7 Flatten</a> — <span style="color:#666">Merge Ink annotations into the PDF</span></li>
                 <li><a href="#page-magnify">7.8 Magnify</a> — <span style="color:#666">Magnify a portion of a page</span></li>
-                <li><a href="#page-crop">7.9 Crop</a> — <span style="color:#666">Trim a page's margins so its music fills more of the screen</span></li>
+                <li><a href="#page-crop">7.9 Crop</a> — <span style="color:#666">Trim a page's margins so its music fills more of the screen, and straighten it or give it a quarter turn</span></li>
             </ul>
         </li>
         <li><a href="#app">Chapter 8: App Ring</a> — <span style="color:#666">Application information and display settings</span>
@@ -1057,7 +1057,7 @@ function closeVideo(event, container) {
         <li><strong>Merge:</strong> Merge another score into the current score</li>
         <li><strong>Flatten:</strong> Convert annotations into permanent PDF content</li>
         <li><strong>Magnify:</strong> Zoom in on page details</li>
-        <li><strong>Crop:</strong> Trim page margins</li>
+        <li><strong>Crop:</strong> Trim page margins, straighten pages, and give them quarter turns</li>
     </ul>
     <p><strong>Note:</strong> Like Ink tools, Page tools auto-deactivate after a few seconds of inactivity.</p>
 
@@ -1337,7 +1337,7 @@ function closeVideo(event, container) {
 
     <h4 id="cell-locking">Cell Locking</h4>
 
-    <p>To prevent a cell from auto-deactivating, long-press it. A locked cell displays a circle around its outer edge and remains active indefinitely. Long-press the cell again, or select a different cell, to unlock it. Cell locking is supported by all Ink Ring cells and most Page Ring cells.</p>
+    <p>To prevent a cell from auto-deactivating, long-press it. A locked cell displays a circle around its outer edge and remains active indefinitely. Long-press the cell again, or select a different cell, to unlock it. If the cell's panel is open, the circle also appears above the icon in the panel's header. Cell locking is supported by all Ink Ring cells and most Page Ring cells.</p>
 
     <figure>
         <img src="assets/interfacelocking.jpg" alt="Locked cell showing circle indicator around outer edge">
@@ -1371,7 +1371,7 @@ function closeVideo(event, container) {
 
     <div class="note">Most panels work the same whether closed or hidden. However, panels that run continuously (Metronome, Stopwatch, Clock, Review) will keep running in the background when hidden. For example, a hidden Metronome keeps ticking, but a closed one stops completely.</div>
 
-    <p><strong>Double-tap to activate:</strong> Double-tapping any panel's textured header activates its corresponding menu cell&mdash;exactly as if you had tapped the cell in the ring. If the second tap is a long press (held for about half a second), the cell is also locked. This is a convenient shortcut for activating or deactivating a tool from its open panel, without reaching for the menu.</p>
+    <p><strong>Double-tap to activate:</strong> Double-tapping any panel's textured header activates its corresponding menu cell&mdash;exactly as if you had tapped the cell in the ring. If the second tap is a long press (held for about half a second), the cell is also locked. The icon at the left of the header shows the cell's state: while the cell is active, the icon is active too, set on a light background like an active cell's, and while the cell is locked, the cell's lock circle appears above the icon. This is a convenient shortcut for activating or deactivating a tool from its open panel, without reaching for the menu. A detached Edit, Crop, Screen, or Curtain panel has no header: double-tap an empty part of it, away from its buttons and sliders, instead.</p>
 
     <h3>Buttons</h3>
 
@@ -1552,7 +1552,7 @@ function closeVideo(event, container) {
     <ul>
         <li><strong>From</strong> and <strong>To:</strong> the range of pages to print: all of them, at first</li>
         <li><strong>Ink:</strong> when active (the default), the annotations are printed too; tap it to print the original PDF only. It stays the way you leave it.</li>
-        <li><strong>Crop:</strong> when active (the default), <a href="#page-crop" class="chapter-link">cropped</a> pages print as Podium shows them, enlarged to fill the page; tap it to print every page whole, as if it weren't cropped. It stays the way you leave it.</li>
+        <li><strong>Crop:</strong> when active (the default), <a href="#page-crop" class="chapter-link">cropped</a> pages print as Podium shows them, enlarged to fill the page, straightened, and with any annotations in the margin around them; tap it to print every page whole, as if it weren't cropped. It stays the way you leave it.</li>
         <li><strong>Print</strong> brings up the browser's print dialog (or, if the browser can't print it that way, opens the PDF in a new tab to print from there), and <strong>Cancel</strong> closes the panel</li>
     </ul>
 
@@ -1582,7 +1582,7 @@ function closeVideo(event, container) {
         <li><strong>Center:</strong> (Default) Smaller pages are centered within the uniform page size</li>
         <li><strong>Expand:</strong> Smaller pages are resized so their largest dimension—height or width—fills the uniform page size, and the other dimension is centered</li>
     </ul>
-    <p>Expand is the better choice for <a href="#page-crop" class="chapter-link">cropped</a> pages: see Crop.</p>
+    <p>Page Sizing applies only to pages that aren't <a href="#page-crop" class="chapter-link">cropped</a>: a cropped page always fills the uniform page size.</p>
 
     <p><strong>Display Quality:</strong> The panel allows you to configure display quality. Higher quality uses more memory but provides sharper rendering.</p>
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
@@ -1799,7 +1799,7 @@ function closeVideo(event, container) {
         <li><strong>Quick navigation:</strong> each page shows, in its top right corner, how many pages its section holds. Tap a page to make it current. Page Down, the arrow keys, and a <a href="#foot-pedal" class="chapter-link">foot pedal</a> step from one section to the next. Switch to another layout, and it will open at the current page.</li>
         <li><strong>Reorder:</strong> drag a page to a new place to move its whole section there. Pages split apart only between sections, so a section is never broken up.</li>
         <li><strong>Remove:</strong> drag a page off the table to cut its whole section. One Undo brings it all back. Note: the last section left can't be cut, because Podium enforces that every score must have at least one page.</li>
-        <li><strong>Use the Page Ring:</strong> its <a href="#page" class="chapter-link">cells</a> act on sections. Cut, Copy, Export and Flatten take the whole section, while Add, Paste, Import and Merge put their pages before or after it.</li>
+        <li><strong>Use the Page Ring:</strong> its <a href="#page" class="chapter-link">cells</a> act on sections. Cut, Copy, Export and Flatten take the whole section, while Add, Paste, Import and Merge put their pages before or after it. <a href="#crop-sections" class="chapter-link">Crop</a> crops the whole section.</li>
         <li><strong>Join sections:</strong> long-press a page to remove its bookmark: its section joins the one before it. To split a section, turn <strong>Marked</strong> off, and bookmark the page where the new section should start.</li>
     </ul>
 
@@ -2051,10 +2051,15 @@ function closeVideo(event, container) {
         <li><strong>Decrescendo button</strong> — shrinks the target.</li>
         <li><strong>Rotation buttons</strong> — rotate the target clockwise or counterclockwise.</li>
         <li><strong>Runner buttons</strong> — target the next or previous annotation on the page.</li>
-        <li><strong>Scissors button</strong> — cuts the target annotation, placing it in the paste buffer. The next annotation in stacking order automatically becomes the new target.</li>
+        <li><strong>Cut button</strong> (top left) — cuts the target annotation, placing it in the paste buffer. The next annotation in stacking order automatically becomes the new target.</li>
+        <li><strong>Copy button</strong> (top right) — copies the target annotation into the paste buffer.</li>
+        <li><strong>Paste button</strong> (bottom left) — pastes the annotation in the paste buffer a little below and to the right of where it was cut or copied, and makes it the new target, ready to move into place. It works on the target's page, or on the current page when there is no target, and is unavailable until you've cut or copied something.</li>
+        <li><strong>Undo button</strong> (bottom right) — undoes the last change to the annotations on the target's page, or on the current page when there is no target, like the Ink Ring's <a href="#ink-undo" class="chapter-link">Undo</a> cell. Each tap or hold of a button that changes an annotation is one change to undo.</li>
     </ul>
 
-    <p><strong>Keyboard shortcut:</strong> When an annotation is selected, pressing <kbd>Delete</kbd> or <kbd>Backspace</kbd> cuts it&mdash;equivalent to tapping the scissors button.</p>
+    <p>Small labels behind the panel's controls name the Cut, Copy, Paste, and Undo buttons. You can read them through the controls while the panel is open; detached controls don't show them.</p>
+
+    <p><strong>Keyboard shortcut:</strong> When an annotation is selected, pressing <kbd>Delete</kbd> or <kbd>Backspace</kbd> cuts it&mdash;equivalent to tapping the Cut button.</p>
 
     <h3>Annotations and Workflow Tips</h3>
 
@@ -2105,7 +2110,7 @@ function closeVideo(event, container) {
 
     <p><strong>Magnify:</strong> Drag out to reveal a magnifier panel that shows a zoomed-in view of the score at the touch point.</p>
 
-    <p><strong>Crop:</strong> Zoom into a page and choose the part of it that shows, trimming its margins.</p>
+    <p><strong>Crop:</strong> Zoom into a page and choose the part of it that shows, trimming its margins; straighten a page or give it a quarter turn.</p>
 
     <h3 id="page-numbers">7.1 Page Ring: Numbers<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-numbers"/></svg></h3>
 
@@ -2200,7 +2205,7 @@ function closeVideo(event, container) {
 
     <p>Undo the last page operation.</p>
 
-    <p>To undo a page operation (add, cut, paste, import, merge), activate the Undo cell. The most recent operation will be immediately reversed. The Page Ring maintains an undo history of the last 10 operations.</p>
+    <p>To undo a page operation (add, cut, paste, import, merge, crop, rotate, quarter turn), activate the Undo cell. The most recent operation will be immediately reversed. The Page Ring maintains an undo history of the last 10 operations. Cropping a page is one operation, however many pinches or turns of the wheel it takes, until you do something else.</p>
 
     <div class="note">The <strong>Import</strong> and <strong>Merge</strong> operations restart the score's undo history: what you did before them can't be undone. The import or merge itself can be, all of its pages at once. Because of this, you'll be prompted to confirm these operations before they are performed.</div>
 
@@ -2335,19 +2340,77 @@ function closeVideo(event, container) {
 
     <h3 id="page-crop">7.9 Page Ring: Crop<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-crop"/></svg></h3>
 
-    <p>Trim a page's margins, so its music fills more of the screen.</p>
+    <p>Trim a page's margins so the music fills more of the screen. Podium displays every page in a score at the same size, even when the PDF pages have different original sizes. Cropping lets you choose how much of the PDF page to show. It gives you more control over how each page fits than the score-wide <a href="#score-details" class="chapter-link"><strong>Center</strong> and <strong>Expand</strong></a> settings.</p>
 
-    <p>Activate the Crop cell, then pinch on a page, with both fingers on the same page: spread them to zoom into the page, and move them to choose the part that shows. With a mouse, hold Ctrl and turn the wheel over a page to zoom, or hold Ctrl and drag on a page to move. While the cell is active, these gestures crop pages and nothing else: the layout doesn't zoom or move, and a pinch or Ctrl-drag that isn't on a single page is ignored. A moment after you stop, the page is redrawn sharp.</p>
+    <figure>
+        <div style="position:relative; width:90%; max-width:1536px; margin:0 auto;">
+            <img src="assets/crop-page-sizes.jpg" width="1536" height="1024" style="display:block; width:100%; max-width:100%;" alt="A smaller PDF page of I'm a Little Teapot sits inside a Podium page. The Podium page is as wide as the widest uncropped PDF page in the score, and as tall as the tallest. Cropping moves or scales the PDF page within the Podium page.">
+            <img src="assets/crop-teapot-page.png" alt="" style="position:absolute; left:10.42%; top:15.82%; width:35.22%; height:68.46%; object-fit:contain; background:white;">
+        </div>
+        <figcaption>A PDF page and the space it occupies in Podium</figcaption>
+    </figure>
 
-    <p>A cropped page keeps its size: cropping enlarges what's inside it, and trims whatever no longer fits. You can zoom in up to 8 times, and move to any part of the page, but not past its edges. To remove a crop, pinch the page back out until it's whole again. To crop several pages without the cell timing out, long-press it to lock it.</p>
+    <p>Activate the Crop cell, then adjust the page you want to crop.</p>
+    <ul>
+        <li><strong>On a touchscreen</strong> — place both fingers on the same page. Spread them apart to zoom in, pinch them together to zoom out, or slide both fingers in the same direction to move the music within the page.</li>
+        <li><strong>With a mouse</strong> — hold Ctrl and turn the wheel over the page to zoom. Hold Ctrl and drag to move the music within the page.</li>
+    </ul>
 
-    <p>Each page has its own crop, saved with the score. Annotations stay with the music: they move and scale with the crop, and you can annotate a cropped page as usual. <a href="#page-cut-copy-paste" class="chapter-link">Cut, Copy, Paste</a> and <a href="#page-merge" class="chapter-link">Merge</a> keep a page's crop.</p>
+    <p>While the Crop cell is active, these gestures move and scale the PDF page within the Podium page. The layout stays in place. To work on several pages without the Crop cell timing out, long-press it to lock it.</p>
 
-    <div class="note">Crop works best with the <a href="#score-details" class="chapter-link">Details Panel</a>'s Page Sizing set to <strong>Expand</strong>, where every page fills the same frame before it's cropped, so cropping makes its music as large as it can be. With <strong>Center</strong>, a page smaller than the score's largest keeps its smaller frame, and cropping can't use the space around it.</div>
+    <p>On a scan with wide margins, zoom in until the staves are easy to read, then center the music on the page.</p>
 
-    <div class="note">Podium keeps the whole page in the saved file, so a crop can be changed or removed later. Other PDF readers show only a cropped page's cropped part, at its original size, so it appears as a smaller page. When Podium <a href="#score-print" class="chapter-link">prints</a> a cropped page, it enlarges it to fill the page, as Podium shows it.</div>
+    <p>Annotations move and scale with the music as you crop. Crops are saved with the score and travel with their pages when you <a href="#page-cut-copy-paste" class="chapter-link">cut, copy, or paste</a> them or <a href="#page-merge" class="chapter-link">merge</a> them into another score. Use the Page Ring's <a href="#page-undo" class="chapter-link">Undo</a> to reverse a crop.</p>
 
-    <div class="note"><strong>Sharing a cropped score:</strong> To give someone a copy whose pages look as they do in Podium, full size with their music enlarged, print it with Crop active, and in the browser's print dialog choose <strong>Save as PDF</strong> as the destination. (On a phone or tablet, the PDF that Print opens in a new tab is such a copy: save or share it from there.) That copy is for reading and printing elsewhere: its annotations are part of its pages, and opened in Podium, it has no Ink or crops to change. Keep the original for your own use.</div>
+    <h4 id="crop-panel">Crop Panel</h4>
+
+    <p>Drag out from the Crop cell to open the Crop panel. The panel's controls can be <a href="#detached-panels" class="chapter-link">detached</a>, which often makes them easier to use because they take up less space and have a transparent background. Use the buttons to adjust the crop in small steps, fit it to the music automatically, or change the page's orientation.</p>
+
+    <p>Tap the <strong>Crop toggle</strong> at the bottom left to turn your crop on or off. With the crop on, Podium uses the zoom and position you chose for that page. The button shows crop marks when the crop is on and a plain rectangle when it's off. With the crop off, Podium fits the entire PDF page using the <strong>Center</strong> or <strong>Expand</strong> setting in the <a href="#score-details" class="chapter-link">Details panel</a>. Podium remembers your crop. If you start cropping the page again, Podium turns the crop back on and picks up where you left off.</p>
+
+    <figure>
+        <img src="assets/pagecrop.jpg" alt="Crop panel">
+        <figcaption>Crop panel with the crop on</figcaption>
+    </figure>
+
+    <ul>
+        <li><strong>Arrow buttons</strong> — move the music left, right, up, or down.</li>
+        <li><strong>Crescendo and Decrescendo buttons</strong> — zoom in and out.</li>
+        <li><strong>Rotate buttons</strong> (curved arrows) — turn the printed music a little at a time in either direction, to straighten a crooked scan.</li>
+        <li><strong>Quarter Turn button</strong> (top left) — turn the whole page a quarter turn clockwise.</li>
+        <li><strong>Auto button</strong> (top right) — let Podium take a first pass at cropping the page. It attempts to remove empty margins around the printed music, along with most page numbers and other small items set apart above or below it, such as a title or a publisher's plate number. It can occasionally take off a small marking too, so check the result, and fine-tune it with the arrow and zoom buttons. Auto ignores dark bands at the edges of a scan and leaves blank pages alone.</li>
+        <li><strong>Runner buttons</strong> — move to the previous or next page. If the page is offscreen, the layout moves to bring it into view. In Table, the runners move from thumbnail to thumbnail.</li>
+    </ul>
+
+    <p>Small labels behind the panel's controls name the Quarter Turn, Auto, and Crop buttons (¼ Turn, Auto, Crop). You can read them through the controls while the panel is open; detached controls don't show them.</p>
+
+    <p>The number in the middle tells you which page the buttons will affect. When you open the panel or go to a different page, the buttons act on the current page. If you crop another visible page with a gesture, the number changes to that page and the buttons act on it while it stays on screen. Drag from the number to move the panel.</p>
+
+    <h4 id="crop-straighten">Straightening and Quarter Turns</h4>
+
+    <p>Use the <strong>Rotate</strong> buttons when the staff lines in a scan are a little crooked. Each tap turns the printed music by a twentieth of a degree. Hold a button to turn faster, up to 45 degrees in either direction. Rotate works only on a page with no annotations, so straighten the scan before you annotate it. In Table with Marked on, that's every page of the section. To straighten a page you've already annotated, <a href="#page-flatten" class="chapter-link">flatten</a> its annotations, then save and reopen the score. The annotations become part of the page and turn with the music, but you can no longer edit them. Straightening switches the crop on. Switch the crop off to see the scan without the fine adjustment. If straightening leaves blank corners, use Auto or adjust the crop by hand.</p>
+
+    <p>Use <strong>Quarter Turn</strong> for a sideways or upside-down page. Each tap turns the whole page clockwise by 90 degrees, including its crop and annotations. Tap twice for a half turn or three times for a quarter turn counterclockwise. A quarter turn can change the size of every page in the score: see <a href="#crop-page-size" class="chapter-link">Page Size</a>, below.</p>
+
+    <div class="note">The Page Ring's <a href="#page-undo" class="chapter-link">Undo</a> reverses straightening and quarter turns. A quarter turn starts a new <a href="#ink-undo" class="chapter-link">Ink Undo</a> history for that page.</div>
+
+    <h4 id="crop-sections">Cropping a Whole Section</h4>
+
+    <p>In <a href="#layout-table" class="chapter-link">Table</a> layout with <a href="#table-marked" class="chapter-link">Marked</a> on, each thumbnail represents a section and shows its first page. Adjust the crop on that page, and Podium applies it to the rest of the section. Rotate, Quarter Turn, and the Crop toggle also work across the section. Auto finds a crop for each page individually, so it allows for left- and right-hand pages with different margins. Once you have the crops roughly where you want them, switch out of Marked to fine-tune individual pages.</p>
+
+    <h4 id="crop-page-size">Page Size</h4>
+
+    <p>Podium shows a score as something that could exist on paper: a bound copy whose pages are all one size, as large as its largest page. Cropping a page doesn't change the paper. When you zoom in, it  enlarges the PDF page within the Podium page, effectively reducing the margins around the music. When the PDF page is larger than the Podium page, its margins are effectively reduced.<p>
+
+    <p>You can also zoom out to shrink the PDF page, increasing the margins around around the Podium page. You can put annotations in that space too...zoom in and they slip out of sight, then zoom back out to see them again.</p>
+
+    <p>A Quarter Turn is the one page operation that changes the paper. A sideways page turned upright has a new shape. If that changes the width of the widest page in the score, or the height of the tallest, every page changes size to match, and Podium lays out the score again.</p>
+
+    <h4 id="crop-saving">Saving, Printing, and Sharing</h4>
+
+    <p>Podium saves the entire PDF page along with its crop, so you can adjust the crop or turn it off later. The crop and its position carry over to other PDF readers, which show the cropped area at its original scale. Quarter turns also carry over. Other PDF readers omit the fine rotation from Rotate and any space you added around the PDF page by zooming out, including annotations in that space.</p>
+
+    <div class="note"><strong>Sharing a cropped score:</strong> If the recipient uses Podium, send them the saved score. It opens with your crops and straightening, and they can still adjust the crops. To preserve the score's appearance in another PDF reader, open <a href="#score-print" class="chapter-link">Print</a> with <strong>Crop</strong> on and choose <strong>Save as PDF</strong> in the browser's print dialog. Leave <strong>Ink</strong> on to include annotations, even in the space around the page. On a phone or tablet, you can save or share the PDF that Print opens in a new tab. Keep the original score so you can edit the crops and annotations later.</div>
 
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 </section>
@@ -2798,7 +2861,7 @@ function closeVideo(event, container) {
 
     <h4>Example</h4>
 
-    <p>Suppose you plan to open an upcoming performance with your own chart of a tune, a single-page PDF. Then come two standards from a fake book PDF, on its pages 45&ndash;46 and 112. The set closes with a lead sheet you've been learning in another Podium tab.</p>
+    <p>Suppose you plan to open an upcoming performance with your own chart of a tune, a three-page PDF. Then come two standards from a fake book PDF, on its pages 45&ndash;46 and 112. The set closes with a lead sheet you've been learning in another Podium tab.</p>
     <ol>
         <li><strong>Start with the first tune.</strong> Open your chart. Before changing anything, drag out from the Score Ring's Save cell to open the <a href="#score-open-save" class="chapter-link">Save Panel</a>, type a name for the set list (say, <em>Friday Gig</em>), and tap Upload. From now on, saving updates the set list, not your chart.</li>
         <li><strong>Bookmark it.</strong> Long-press the first page's number to <a href="#bookmarks" class="chapter-link">bookmark</a> it.</li>
@@ -2807,9 +2870,24 @@ function closeVideo(event, container) {
         <li><strong>Collect the closer.</strong> In the other tab, tap the Page Ring's <a href="#page-export-import" class="chapter-link">Export</a> cell, then the lead sheet's page. (If the shared buffer already holds pages from earlier, first clear it in the Import Panel: Import inserts everything in the buffer.)</li>
         <li><strong>Import the closer.</strong> Back in the set list's tab, tap the Import cell, then the right half of the last page. Leave Mark active, as it is unless you've turned it off, and confirm: the new page gets its own bookmark too.</li>
         <li><strong>Check the order.</strong> Activate <a href="#table-marked" class="chapter-link">Marked</a> in Table's panel: each tune shows only its first page, with its number of pages. Drag that page to move the whole tune, or drag it off the table to remove it.</li>
-        <li><strong>Trim the margins</strong> (optional). Pages from different sources often have different margins. Switch to the layout you'll perform in (say, <a href="#layout-book" class="chapter-link">Book</a>), where pages are full size. In the <a href="#score-details" class="chapter-link">Details Panel</a>, set Page Sizing to Expand, then use <a href="#page-crop" class="chapter-link">Crop</a> to zoom each page until its music just fits.</li>
+        <li><strong>Trim the margins</strong> (optional). Pages from different sources often have different margins. In <a href="#layout-table" class="chapter-link">Table</a> with Marked active, <a href="#crop-sections" class="chapter-link">crop</a> each piece's first page to rough in the crops of all its pages. Then switch to the layout you'll perform in (say, <a href="#layout-book" class="chapter-link">Book</a>), where pages are full size, and adjust any page whose music doesn't quite fit.</li>
         <li><strong>Save.</strong> Tap the Save cell.</li>
     </ol>
+
+    <figure>
+        <div class="video-container">
+            <img src="assets/setlist.jpg" alt="A set list in Table layout: four tunes, each starting at a bookmark">
+            <button type="button" class="play-overlay" aria-label="Play silent video: Create a set list" onclick="playVideo(this.parentElement)">Watch</button>
+            <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
+            <video aria-label="Create a set list (silent demonstration)" controls preload="none" tabindex="0">
+                <source src="assets/setlist.webm" type="video/webm">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+        <figcaption>Bookmark the first tune, merge two more from a fake book, import the closer, then reorder in Marked</figcaption>
+        <p class="video-status" role="status"></p>
+    </figure>
+
     <p>On stage, the bookmark tabs are the set list's index: press one to jump straight to that piece. To jump between pieces with a foot pedal instead, see <a href="#page-numbers" class="chapter-link">Numbers</a>. For the tablet you'll read it on, see <a href="#howto-tablet" class="chapter-link">Set Up a Tablet for Performance</a>.</p>
 
     <h3 id="howto-tablet">10.3 Set Up a Tablet for Performance</h3>
@@ -2906,6 +2984,8 @@ function closeVideo(event, container) {
         <dt>Copy</dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#page-cut-copy-paste">7.3</a></dd>
         <dt>Create a Set List</dt><dd> &mdash; <a href="#howto-setlists">10.2</a></dd>
         <dt>Crop<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-crop"/></svg></dt><dd> &mdash; <a href="#page-crop">7.9</a></dd>
+        <dt>Crop Panel</dt><dd> &mdash; <a href="#crop-panel">7.9</a></dd>
+        <dt>Cropping a Whole Section</dt><dd> &mdash; <a href="#crop-sections">7.9</a></dd>
         <dt>Cross-instance sharing</dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
         <dt>CSS pixels</dt><dd> &mdash; <a href="#layout-book">5.1</a>, <a href="#layout-horizontal">5.2</a></dd>
         <dt>Curtain<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-curtain"/></svg></dt><dd> &mdash; <a href="#app-curtain">8.5</a></dd>
@@ -3015,6 +3095,7 @@ function closeVideo(event, container) {
         <dt>Page ordering</dt><dd> &mdash; <a href="#layout-table">5.4</a></dd>
         <dt>Page range</dt><dd> &mdash; <a href="#score-print">4.4</a></dd>
         <dt>Page Ring</dt><dd> &mdash; <a href="#page">Ch.7</a></dd>
+        <dt>Page Size</dt><dd> &mdash; <a href="#crop-page-size">7.9</a></dd>
         <dt>Page sizing</dt><dd> &mdash; <a href="#score-details">4.5</a></dd>
         <dt>Page Turning</dt><dd> &mdash; <a href="#turning-pages">Ch.5</a></dd>
         <dt>Pager</dt><dd> &mdash; <a href="#turning-pages">Ch.5</a></dd>
@@ -3034,11 +3115,13 @@ function closeVideo(event, container) {
         <dt>Practice with Podium</dt><dd> &mdash; <a href="#howto-practice">10.1</a></dd>
         <dt>Precision sliders</dt><dd> &mdash; <a href="#ink-edit">6.8</a></dd>
         <dt>Print<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-print"/></svg></dt><dd> &mdash; <a href="#score-print">4.4</a></dd>
+        <dt>Printing</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Privacy</dt><dd> &mdash; <a href="#page-export-import">7.5</a>, <a href="#app-storage">8.4</a></dd>
         <dt>Progressive Web App (PWA)</dt><dd> &mdash; <a href="#pwa">2.2</a>, <a href="#running">Ch.2</a></dd>
     </dl>
     <div class="idx-letter">Q</div>
     <dl>
+        <dt>Quarter Turn</dt><dd> &mdash; <a href="#crop-straighten">7.9</a></dd>
         <dt>Quick Start</dt><dd> &mdash; <a href="#quick-start">Ch.1</a></dd>
     </dl>
     <div class="idx-letter">R</div>
@@ -3058,6 +3141,7 @@ function closeVideo(event, container) {
     <dl>
         <dt>Salamander Grand Piano</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Save<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-open"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-save"/></svg></dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
+        <dt>Saving</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Score Ring</dt><dd> &mdash; <a href="#score">Ch.4</a></dd>
         <dt>Screen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-full-screen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-normal-screen"/></svg></dt><dd> &mdash; <a href="#app-screen">8.7</a></dd>
         <dt>Scrubber</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
@@ -3065,6 +3149,7 @@ function closeVideo(event, container) {
         <dt>Set lists</dt><dd> &mdash; <a href="#howto-setlists">10.2</a>, <a href="#page-merge">7.6</a></dd>
         <dt>Set Up a Tablet for Performance</dt><dd> &mdash; <a href="#howto-tablet">10.3</a></dd>
         <dt>Shared buffer</dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
+        <dt>Sharing</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Sliders</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>SMuFL</dt><dd> &mdash; <a href="#ink-symbols">6.4</a></dd>
         <dt>Snap scrolling</dt><dd> &mdash; <a href="#layout-horizontal">5.2</a>, <a href="#layout-vertical">5.3</a></dd>
@@ -3074,6 +3159,8 @@ function closeVideo(event, container) {
         <dt>Staves</dt><dd> &mdash; <a href="#ink-rastrum">6.2</a></dd>
         <dt>Stopwatch<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-stopwatch"/></svg></dt><dd> &mdash; <a href="#more-stopwatch">9.3</a></dd>
         <dt>Storage<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-storage"/></svg></dt><dd> &mdash; <a href="#app-storage">8.4</a></dd>
+        <dt>Straightening and Quarter Turns</dt><dd> &mdash; <a href="#crop-straighten">7.9</a></dd>
+        <dt>Straightening scans</dt><dd> &mdash; <a href="#crop-straighten">7.9</a></dd>
         <dt>Study and Compare Scores</dt><dd> &mdash; <a href="#howto-study">10.4</a></dd>
         <dt>Sustain mode</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Symbol library</dt><dd> &mdash; <a href="#ink-symbols">6.4</a></dd>

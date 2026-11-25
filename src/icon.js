@@ -301,6 +301,24 @@ Local:
 Crop:
   inPage(`<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 2v16h16M2 6h16v16"/>`),
 
+// The Crop panel's toggle: the Crop cell's crop marks, or without their handles, a plain frame
+"Crop Off":
+  `<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 6h12v12h-12Z"/>`,
+
+"Crop On":
+  `<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 2v16h16M2 6h16v16"/>`,
+
+"Quarter Turn": // (the Crop panel's: its Rotate clockwise, radius 38, around a portrait page over its quarter-turned, landscape self, faint)
+  `<g transform="scale(.24)">
+   <path transform="translate(100,0) scale(-1,1)" d="M50 12A38 38 0 1 1 23.1 77.1M50 4L50 20L34 12Z"/>
+   <path stroke-opacity=".6" stroke-width="6" d="M27.6 38h44.8v28h-44.8z"/>
+   <path stroke-width="6" d="M36 29.6h28v44.8h-28z"/></g>`,
+
+"Auto Crop": // (Crop On, smaller, arrows closing in on it from the corners)
+  `<path fill="none" stroke="currentColor" stroke-width="3.2" transform="translate(12 12) scale(.5) translate(-12 -12)" d="M6 2v16h16M2 6h16v16"/>
+   <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"
+     d="M1.5 1.5l4 4M5.5 2.8v2.7h-2.7 M22.5 1.5l-4 4M18.5 2.8v2.7h2.7 M1.5 22.5l4-4M5.5 21.2v-2.7h-2.7 M22.5 22.5l-4-4M18.5 21.2v-2.7h2.7"/>`,
+
 Magnify:
   inPage(`<defs><mask id="glass">
     <rect x="0" y="0" width="24" height="24" fill="white"/>

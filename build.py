@@ -614,6 +614,7 @@ if args.guide:
         "E-reader": ["overture"],
         "Editions, comparing": ["howto-study"],
         "Equal temperament": ["more-piano"],
+        "Every Other": ["crop-sections"],
         "Expand mode": ["score-details"],
         "Export": ["page-export-import"],
         "File System Access API": ["score-open-save"],
@@ -676,6 +677,7 @@ if args.guide:
         "Resize": ["interface"],
         "Revert to saved": ["score-open-save"],
         "Roman numerals": ["page-numbers"],
+        "Rotating pages": ["crop-straighten"],
         "Rotating rings": ["interface"],
         "Salamander Grand Piano": ["more-piano"],
         "Sections": ["table-marked"],
@@ -689,6 +691,7 @@ if args.guide:
         "Split times": ["more-stopwatch"],
         "Staff space": ["ink-rastrum", "ink-symbols"],
         "Staves": ["ink-rastrum"],
+        "Straightening scans": ["crop-straighten"],
         "Sustain mode": ["more-piano"],
         "Symbol library": ["ink-symbols"],
         "Tablature": ["ink-rastrum"],
@@ -759,7 +762,7 @@ if args.guide:
             continue
         if text.startswith('Recommended '):
             continue
-        for sub in [t.strip() for t in text.split(',')]:
+        for sub in [_re.sub(r'^and ', '', t.strip()) for t in text.split(',')]: # "A, B, and C"
             if len(sub) >= 2:
                 heading_terms.setdefault(sub, set()).add(aid)
 
