@@ -614,7 +614,6 @@ if args.guide:
         "E-reader": ["overture"],
         "Editions, comparing": ["howto-study"],
         "Equal temperament": ["more-piano"],
-        "Every Other": ["crop-sections"],
         "Expand mode": ["score-details"],
         "Export": ["page-export-import"],
         "File System Access API": ["score-open-save"],
@@ -671,13 +670,13 @@ if args.guide:
         "Print": ["score-print"],
         "Privacy": ["page-export-import", "app-storage"],
         "Progressive Web App (PWA)": ["running"],
+        "Quarter Turn": ["crop-straighten"],
         "Recent files": ["score-open-save", "app-storage"],
         "Recording": ["more-review"],
         "Reorder pages": ["layout-table"],
         "Resize": ["interface"],
         "Revert to saved": ["score-open-save"],
         "Roman numerals": ["page-numbers"],
-        "Rotating pages": ["crop-straighten"],
         "Rotating rings": ["interface"],
         "Salamander Grand Piano": ["more-piano"],
         "Sections": ["table-marked"],
@@ -729,8 +728,6 @@ if args.guide:
             clean_text = _re.sub(r'<[^>]+>', '', text).strip()
             if aid == 'overture':
                 label = 'Overture'
-            elif aid == 'author':
-                label = 'Ch.11'
             else:
                 ch = _re.match(r'Chapter (\d+)', clean_text)
                 label = f'Ch.{ch.group(1)}' if ch else 'Ch.1'
@@ -837,11 +834,10 @@ if args.guide:
     index_html = '\n'.join(lines)
 
     # Add Index entry to TOC if not present
-    if '#keyword-index' not in guide_html[:guide_html.index('</nav>')]:
-        toc_last = '<li><a href="#author">Chapter 10: About the Author</a></li>\n    </ul>\n</nav>'
-        toc_new = ('<li><a href="#author">Chapter 10: About the Author</a></li>\n'
-                   '        <li><a href="#keyword-index">Index</a></li>\n    </ul>\n</nav>')
-        guide_html = guide_html.replace(toc_last, toc_new)
+    toc_end = guide_html.index('</nav>')
+    if '#keyword-index' not in guide_html[:toc_end]: # (as its last entry)
+        ul_end = guide_html.rindex('</ul>', 0, toc_end)
+        guide_html = guide_html[:ul_end] + '    <li><a href="#keyword-index">Index</a></li>\n    ' + guide_html[ul_end:]
 
     # Insert or replace index (idempotent)
     if INDEX_BEGIN in guide_html:
