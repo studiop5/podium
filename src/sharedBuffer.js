@@ -176,7 +176,7 @@ class SharedBuffer {
     this.score = await this.getScore();
     let len = this.score.pgs.length;
     if(len == 0) return;
-    if(len == 1) return this.pgClear(); // (saved, an empty score would be a blank page)
+    if(len == 1) return this.pgClear(); // Clear it instead: saved, an empty score would come back as a blank page.
     this.score.pgCut(len, false);
     await this.put(this.dbKey, await this.score.toPdf());
     this.signal("pod-pgs-changed");

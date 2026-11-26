@@ -308,13 +308,14 @@ Crop:
 "Crop On":
   `<path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 2v16h16M2 6h16v16"/>`,
 
-"Quarter Turn": // (the Crop panel's: its Rotate clockwise, radius 38, around a portrait page over its quarter-turned, landscape self, faint)
+"Quarter Turn": // The Crop panel's ¼ Turn: Rotate's clockwise arrow, radius 38, around a portrait page, over a
+  // faint, quarter-turned landscape copy of it.
   `<g transform="scale(.24)">
    <path transform="translate(100,0) scale(-1,1)" d="M50 12A38 38 0 1 1 23.1 77.1M50 4L50 20L34 12Z"/>
    <path stroke-opacity=".6" stroke-width="6" d="M27.6 38h44.8v28h-44.8z"/>
    <path stroke-width="6" d="M36 29.6h28v44.8h-28z"/></g>`,
 
-"Auto Crop": // (Crop On, smaller, arrows closing in on it from the corners)
+"Auto Crop": // Crop On, smaller, with arrows closing in on it from the corners.
   `<path fill="none" stroke="currentColor" stroke-width="3.2" transform="translate(12 12) scale(.5) translate(-12 -12)" d="M6 2v16h16M2 6h16v16"/>
    <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"
      d="M1.5 1.5l4 4M5.5 2.8v2.7h-2.7 M22.5 1.5l-4 4M18.5 2.8v2.7h2.7 M1.5 22.5l4-4M5.5 21.2v-2.7h-2.7 M22.5 22.5l-4-4M18.5 21.2v-2.7h2.7"/>`,
@@ -339,9 +340,6 @@ Menu:
      <circle cx="12" cy="12" r="11"/>
      <path d="M16.95,7.05L19.78,4.22M16.95,16.95L19.78,19.78M7.05,16.95L4.22,19.78M7.05,7.05L4.22,4.22"/>
   </g>`,
-
-
-//   <path style="fill:#ccc;stroke:currentColor;stroke-width:0.3" d="M5.5 8h12M5.5 11h12M5.5 14h12M5.5 17h12M5.5 20h12"/>
 
 Merge:
   inPage(`<g transform-origin="center" transform="rotate(-90)">

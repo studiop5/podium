@@ -302,7 +302,7 @@ class Select {
 
   set(option) {
     // Show @option as the selected one, from outside. No SELECTED event is dispatched.
-    this.option = option; // (if not yet built, build() will use it)
+    this.option = option; // If it's not built yet, build() will use it.
     let elm = [...this.sash.children].find(elm => elm.dataset.option == option);
     if (!elm) return;
     this.toggle.textContent = option;
@@ -430,12 +430,12 @@ class Panel {
       transform: translateZ(0); /* fix for iOS partial-path SVG rendering glitch */
       will-change: transform;
     }
-    /* (its cell active, and locked: see mirrorCell) */
+    /* Its cell active, and locked: see mirrorCell. */
     .Panel-cellActive .Panel__icon {
       background: var(--menu-cell-active-bg);
       border-radius: var(--border-radius);
     }
-    [data-theme="Dark"] .Panel-cellActive .Panel__icon { /* (the textured header is too close to the cell's grey) */
+    [data-theme="Dark"] .Panel-cellActive .Panel__icon { /* The textured header is too close to the cell's grey. */
       background: #e5e5e5;
       color: #2c2c2c;
     }
@@ -590,9 +590,8 @@ class Panel {
       })
     );
     this.listeners.push(
-      // (after main.js rescales panel positions for a rotation: constraining
-      // first mixes the old window's coordinates with the new one's, and the
-      // panel drifts)
+      // After main.js rescales panel positions for a rotation: constraining first mixes the old
+      // window's coordinates with the new one's, and the panel drifts.
       listen(window, "resize", () => delay(10, () => {
         if (this.elm.style.visibility == "visible") this.resized();
       })));
@@ -627,10 +626,11 @@ class Panel {
     // the dom, and its singleton is deleted.
     this.hide();
     if (this.elm.dataset.tag != "ScreenPanel" && ScreenPanel.pzTarget == this.elm) ScreenPanel.update(null) ;
-    // (forgotten at once: a tap on its cell while it flies back into it opens a new panel, rather
-    // than reshowing this one, only for it to be removed when it lands)
+    // Forgotten at once: a tap on its cell while it flies back into it opens a new panel, rather
+    // than reshowing this one, only for it to be removed when it lands.
     if (panels[this.cell.key] === this) delete panels[this.cell.key];
-    // (once hidden: hide() left the promise of that in elm.hiding, or none if it had no flight to make)
+    // Once hidden: hide() left the promise of that in elm.hiding, or none if it had no flight to
+    // make.
     Promise.resolve(this.elm.hiding).then(() => {
       this.elm.remove();
       this.destructor();
@@ -707,7 +707,7 @@ class Panel {
       _panels_.screen?.surface.update();
     }
     if(clazz != "CurtainPanel") elm.style.zIndex = ++_zTop_;
-    if(onShown) delayMs(animMs(_gs_), () => onShown()) ; // (last: with no animation, it runs at once)
+    if(onShown) delayMs(animMs(_gs_), () => onShown()) ; // Last: with no animation, it runs at once.
     return this;
   }
 
@@ -783,7 +783,7 @@ class AboutPanel extends Panel {
      .AboutPanel__scroll {
         overflow-y: auto;
         scrollbar-width: none;
-        touch-action: none; /* (a drag scrolls it, below: touch too, so it doesn't fight the browser's own pan) */
+        touch-action: none; /* A drag scrolls it, below, touch too, so it doesn't fight the browser's own pan. */
         height: 100%;
         box-sizing: border-box;
         cursor: grab;
@@ -901,8 +901,8 @@ for more details.</p></div>
     this.listeners.push(listen(face, "pointerdown", (e) => {
       e.taken = true;
       e.preventDefault(); // no text selection, nor dragging a link away
-      // (captured right away: capturing mid-drag ends the touch on Android, see TabView.
-      // So a click lands on the face, not on a link: a tap is passed to its link below)
+      // Captured right away: capturing mid-drag ends the touch on Android, see TabView. So a
+      // click lands on the face, not on a link, and a tap is passed to its link below.
       face.setPointerCapture(e.pointerId);
       let startY = e.clientY;
       let startTop = face.scrollTop;
@@ -963,7 +963,7 @@ class AddPanel extends Panel {
       }
     );
     this.colorPickerProxy.replaceWith(this.colorPicker.elm);
-    this.colorPicker.title.classList.add("Panel__heading-first"); // (it tops the panel)
+    this.colorPicker.title.classList.add("Panel__heading-first"); // It tops the panel.
     // Preset paper names (A4, Octavo, Hand Copy (Trad), ...) are proper names and never
     // translated; only the app's own wording is.
     this.select = new Select(Object.keys(this.options), stash.size, this, (size) => size == "Custom" || size == "Match Score") ;
@@ -1024,7 +1024,7 @@ class NewPanel extends AddPanel {
       {  pages: { min: 1, max: 100, value: 5, 
          msg: (tag, val) => `${val.toFixed(0)} page${val > 1 ? "s":""}`, step: 1 }, }, null );
     this.body.prepend(this.pagesGroup.elm);    
-    this.colorPicker.title.classList.remove("Panel__heading-first"); // (the pages slider is above it)
+    this.colorPicker.title.classList.remove("Panel__heading-first"); // The pages slider is above it.
     this.pagesGroup.refresh();
   }
 }
@@ -1099,7 +1099,7 @@ class DetailsPanel extends Panel {
       },
       async (e,tag,value) => {
          let score = _score_;
-         if (!score) return; // (the panel can stay open after its score was closed)
+         if (!score) return; // The panel can stay open after its score was closed.
          score.details.pgFit = value;
          // Re-open the current layout to apply the new fit. Use the canonical
          // stash.active key (always valid, kept current by Layout.open) — the
@@ -1149,7 +1149,7 @@ class DetailsPanel extends Panel {
       }
     );
 
-    this.listeners.push(listen(_body_, "BOOKMARK", () => this.refresh())); // (the Bookmarks count)
+    this.listeners.push(listen(_body_, "BOOKMARK", () => this.refresh())); // For the Bookmarks count.
     this.refresh();
   }
 
@@ -1241,7 +1241,7 @@ class DetailsPanel extends Panel {
           // For date fields, show only the decoded date
           if (typeof v == "string" && v.startsWith("D:")) {
             let date = Score.pdfDate(v);
-            v = date ? DetailsPanel.dateFormat.format(date) : "?"; // (some writers store garbage)
+            v = date ? DetailsPanel.dateFormat.format(date) : "?"; // Some writers store garbage.
           }
           detailsHtml += row(escapeHtml(k), noTranslate(escapeHtml(String(v))));
         }
@@ -1513,7 +1513,7 @@ class GuidePanel extends Panel {
       h = innerHeight / 2;
       let room = GuidePanel.menuRoom(), side = GuidePanel.bestSide(room, w, h);
       if (side == "left" || side == "right") w = Math.max(Math.min(w, room[side]), 360);
-      else h = Math.max(Math.min(h, room[side] - 3 * em), 200); // (3em: about the header)
+      else h = Math.max(Math.min(h, room[side] - 3 * em), 200); // 3em is about the header's height.
     }
     w = Math.min(w, innerWidth);
     h = Math.min(h, innerHeight);
@@ -1548,7 +1548,7 @@ class GuidePanel extends Panel {
       this.iframe.style.display = "block";
       this.msg.style.display = "none";
     }, { once: true });
-    listen(this.iframe, "load", () => this.hookFrame()); // (every load: each brings a new window)
+    listen(this.iframe, "load", () => this.hookFrame()); // On every load: each brings a new window.
     if (!navigator.onLine) {
       this.msg.textContent = "Guidebook is not available.";
     }
@@ -1558,11 +1558,11 @@ class GuidePanel extends Panel {
   // Open beside the menu rather than over it (when opened by a tap: a drag-out puts it
   // where it's dropped), on whichever side has the most room for it, kept on screen
   setPosition() {
-    let w = this.panel.offsetWidth, h = this.panel.offsetHeight; // (offset*: unaffected by show's animation)
+    let w = this.panel.offsetWidth, h = this.panel.offsetHeight; // offset* is unaffected by show's animation.
     let room = GuidePanel.menuRoom(), { x, y, r } = room, side = GuidePanel.bestSide(room, w, h);
     let left = side == "left" ? x - r - w : side == "right" ? x + r : x - w / 2;
     let top = side == "top" ? y - r - h : side == "bottom" ? y + r : y - h / 2;
-    // (a panel's left, top place its center)
+    // A panel's left and top place its center.
     this.elm.style.left = clamp(left, 0, Math.max(innerWidth - w, 0)) + w / 2 + "px";
     this.elm.style.top = clamp(top, 0, Math.max(innerHeight - h, 0)) + h / 2 + "px";
     this.constrain();
@@ -1582,7 +1582,7 @@ class GuidePanel extends Panel {
     };
     listen(win, "pointerdown", select, { capture: true });
     listen(win, "wheel", (e) => {
-      if (!e.ctrlKey) return; // (a plain wheel scrolls the Guidebook)
+      if (!e.ctrlKey) return; // A plain wheel scrolls the Guidebook.
       e.preventDefault();
       select();
       this.elm.dispatchEvent(new WheelEvent("wheel", { deltaY: e.deltaY, ctrlKey: true, shiftKey: e.shiftKey, bubbles: true, cancelable: true }));
@@ -1591,20 +1591,20 @@ class GuidePanel extends Panel {
     let spread = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     listen(win, "touchstart", (e) => {
       if (e.touches.length != 2) return;
-      e.preventDefault(); // (no browser pinch-zoom)
+      e.preventDefault(); // No browser pinch-zoom.
       select();
       pinch = { spread: spread(e.touches), fontSize: parseFloat(this.elm.style.fontSize) || 1 };
     }, { passive: false });
     listen(win, "touchmove", (e) => {
       if (!pinch || e.touches.length != 2) return;
       e.preventDefault();
-      let ratio = 1 + (spread(e.touches) / pinch.spread - 1) / 3; // (damped, as Podium's own pinch)
+      let ratio = 1 + (spread(e.touches) / pinch.spread - 1) / 3; // Damped, as Podium's own pinch is.
       this.elm.style.fontSize = Math.max(pinch.fontSize * ratio, 0.1) + "em";
       this.elm.classList.add("pz-set");
       this.constrain();
     }, { passive: false });
     listen(win, ["touchend", "touchcancel"], (e) => { if (e.touches.length < 2) pinch = null; });
-    listen(win, "gesturestart", (e) => e.preventDefault()); // (Safari's own pinch-zoom)
+    listen(win, "gesturestart", (e) => e.preventDefault()); // Safari's own pinch-zoom.
   }
 
   // The menu's center x, y and radius r, and the free space (px) on each side of it
@@ -1623,7 +1623,7 @@ class GuidePanel extends Panel {
 
   hidden() {
     this.follow(false);
-    if (this.body.offsetWidth) Object.assign(this.cell.stash, { w: this.body.offsetWidth, h: this.body.offsetHeight }); // (offset*: unaffected by the hide animation's transform)
+    if (this.body.offsetWidth) Object.assign(this.cell.stash, { w: this.body.offsetWidth, h: this.body.offsetHeight }); // offset* is unaffected by the hide animation's transform.
   }
 
   // While the Guidebook is showing, it follows the user around the app: a pointerdown on
@@ -1650,7 +1650,7 @@ class GuidePanel extends Panel {
     if (this.guideWin) { // extension: re-target its tab, without bringing it to the front
       if (this.guideWin.closed) this.follow(false);
       else this.guideWin.location.replace(url);
-    } else this.iframe.contentWindow.location.replace(url); // (scrolls even if already at #id; no history entry)
+    } else this.iframe.contentWindow.location.replace(url); // Scrolls even if already at #id, with no history entry.
   }
 }
 
@@ -1867,7 +1867,7 @@ class LayoutPanel extends Panel {
         if (value == 0) return "Snap: 1/2 page";
         return "Snap: " + value + (value == 1 ? " page" : " pages");
       } else if(tag == "gap") return `Gap: ${value}%`;
-      else if(tag == "pace") return `Pace: ${(value/1000).toFixed(2)}... sec/snap` // (panel shows "Pace: 0.35...")
+      else if(tag == "pace") return `Pace: ${(value/1000).toFixed(2)}... sec/snap` // The panel shows "Pace: 0.35...".
     };
 
     // defs for scroll/slider groups
@@ -1880,7 +1880,7 @@ class LayoutPanel extends Panel {
 
     let bookSlidersGroupDef = {
       pace: { min: 0, max: 1500, step: 10, curve:2, msg: (tag,value) =>
-         `Pace: ${(value/1000).toFixed(2)}... sec/flip`}} // (panel shows "Pace: 0.35...")
+         `Pace: ${(value/1000).toFixed(2)}... sec/flip`}} // The panel shows "Pace: 0.35...".
 
     let horzSlidersGroupDef = {
       pgShow: { min: 1, max: 8, step: 1, throttle: 750, row:1, col:1, msg: msgCallback},
@@ -1909,7 +1909,7 @@ class LayoutPanel extends Panel {
     // must pass shallow copies...deep copies are not required, as the only non-reference
     // value is msgCallback, and it doesn't need to be unique.
 
-    // (each face's sliders get a rule of their own: they aren't part of Page Fit)
+    // Each face's sliders get a rule of their own: they aren't part of Page Fit.
     let ruled = (elm) => (elm.classList.add("Panel__ruled"), elm);
 
     // build book face
@@ -2052,7 +2052,7 @@ class StoragePanel extends Panel {
   async updateStats() {
     let statsElm = this.statsElm;
     let rows = [];
-    let row = (label, value) => `<div>${label}</div><div>${value}</div>`; // (as the Details panel lists them)
+    let row = (label, value) => `<div>${label}</div><div>${value}</div>`; // As the Details panel lists them.
 
     // localStorage size
     let localStorageSize = 0;
@@ -2084,7 +2084,7 @@ class StoragePanel extends Panel {
   }
 
   formatBytes(bytes) {
-    return DetailsPanel.fileSize(bytes); // (as the Details panel shows sizes: "3.4 MB")
+    return DetailsPanel.fileSize(bytes); // As the Details panel shows sizes: "3.4 MB".
   }
 }
 
@@ -2180,10 +2180,10 @@ class MetronomePanel extends Panel {
         // did Object.assign(metronome, stash), which also copied the stash's
         // `mute`/`state`/`trace` strings — and a truthy string landing in the
         // boolean metronome.mute silenced it on every slider move (see tock()).
-        // (SliderGroup has already written Number(value) into stash[prop].)
+        // SliderGroup has already written Number(value) into stash[prop].
         metronome.tempo = stash.tempo;
         metronome.latency = stash.latency;
-        if (prop == "tempo" && metronome.bpm) // (not built yet in the moment after the panel opens)
+        if (prop == "tempo" && metronome.bpm) // Not built yet in the moment after the panel opens.
           metronome.bpm.textContent = Math.round(stash.tempo);
         if (stash.state == "Pause") {
           metronome.play(false);
@@ -2373,7 +2373,7 @@ class PencilPanel extends Panel {
             this.update();
           }
         );
-        sliders.elm.classList.add("Panel__ruled"); // (a section of its own, after Color)
+        sliders.elm.classList.add("Panel__ruled"); // A section of its own, after Color.
         this.sliders.replaceWith(sliders.elm);
         this.sliders = sliders;
       }
@@ -2396,8 +2396,8 @@ class PencilPanel extends Panel {
 
   sync() {
     // The stash has been changed from outside: bring the controls up to date.
-    // (Before the controls exist, see the constructor, there's nothing to do:
-    // they're built from the stash.)
+    // Before the controls exist, see the constructor, there's nothing to do: they're built from
+    // the stash.
     let { rgb, alpha } = this.cell.stash;
     this.colorPicker?.set(rgb, alpha);
     this.sliders.refresh?.();
@@ -2426,7 +2426,7 @@ class PencilPanel extends Panel {
       )
     );
 
-    let active = _score_?.getActiveObject(); // (the panel can outlive its score)
+    let active = _score_?.getActiveObject(); // The panel can outlive its score.
 
     // A change to color, opacity or width immediately applies to the currently
     // selected stroke, but only one drawn with this panel's tool (and never one
@@ -2514,7 +2514,7 @@ class RastrumPanel extends PencilPanel {
       )
     );
 
-    let active = _score_?.getActiveObject(); // (the panel can outlive its score)
+    let active = _score_?.getActiveObject(); // The panel can outlive its score.
 
     // A change to any setting immediately redraws the rastrum, but only the
     // currently selected one (and never one that has been flattened).
@@ -2582,7 +2582,7 @@ class TextPanel extends PencilPanel {
     this.text.style.lineHeight = height / _pxPerEm_ + "em";
     this.text.style.color = rgb + Math.round(alpha * 255).toString(16).padStart(2, "0");
     Object.assign(this.preview.style, fontMap[font]);
-    let active = _score_?.getActiveObject(); // (the panel can outlive its score)
+    let active = _score_?.getActiveObject(); // The panel can outlive its score.
     // A change to any setting immediately applies to the currently selected
     // text (and never to one that has been flattened).
     if (!changed || active?.type != "textbox" || active.flatten) return;
@@ -2683,7 +2683,7 @@ class Pzr extends Surface {
        height: 1.6em;
        fill: none;
        stroke: #444;
-       color: #444; /* (for icons drawn in currentColor) */
+       color: #444; /* For icons drawn in currentColor. */
        stroke-width: 8;
        stroke-linecap: round;
        stroke-linejoin: round;
@@ -2692,8 +2692,9 @@ class Pzr extends Surface {
        stroke: #fff ;
        color: #fff ;
      }
-     /* (detached, see Surface: just an outline, as thick as the controls' lines, shows where to
-        drag and fling it, and a halo (in Dark, a shadow) keeps it and them clear on a page or off it) */
+     /* Detached, see Surface: just an outline, as thick as the controls' lines, shows where to
+        drag and fling it, and a halo, or in Dark a shadow, keeps it and them clear on a page or
+        off it. */
      .pz > .Pz {
        background: transparent;
        border: .128em solid #4448;
@@ -2704,7 +2705,7 @@ class Pzr extends Surface {
        filter: drop-shadow(.04em .05em .03em #000);
      }
      .Pz .Pz__control.ButtonGroup__button-disabled { stroke: var(--color-text-muted); color: var(--color-text-muted); }
-     /* (the less obvious buttons' names, laid out as the pad is, behind it: see addLabels) */
+     /* The less obvious buttons' names, laid out as the pad is, behind it: see addLabels. */
      .Pz__labels {
        position:absolute;
        z-index:-1;
@@ -2734,7 +2735,7 @@ class Pzr extends Surface {
   `) ;
 
   // Positions in the 5x5 ui grid that have svg elements:
-  // (positions are0-based index starting in upper left, l-r t-b).
+  // Positions are 0-based, from the upper left, left to right, then top to bottom.
   // The last 2 positions are only used in class Pzr
 
   grid = helm(`
@@ -2776,7 +2777,7 @@ class Pzr extends Surface {
     `);
 
   slots = [0,2,4,6,8,10,11,12,13,14,16,18,20,22,24] ;
-  free = [20, 24]; // (Paste and Undo: they need no selected ink, see doStep)
+  free = [20, 24]; // Paste and Undo: they need no selected ink, see doStep.
   targets = [] ;
   labels = null; // see addLabels
 
@@ -2794,7 +2795,7 @@ class Pzr extends Surface {
     // instead, we'll listen on the grid itself, and compute the grid "slot" as a
     // 0-based index (L-R,T-B). Not all slots have controls, but these do:
     this.panel.listeners.push(listen(this.grid, "pointerdown", (e) => {
-      let box  = getBox(this.surface), pad = parseFloat(getComputedStyle(this.grid).padding); // (around the 5x5 cells)
+      let box  = getBox(this.surface), pad = parseFloat(getComputedStyle(this.grid).padding); // Around the 5x5 cells.
       let row = Math.floor((e.clientY - box.y - pad) / (box.height - 2 * pad) * 5) ;
       let col = Math.floor((e.clientX - box.x - pad) / (box.width - 2 * pad) * 5) ;
       let pos = row * 5 + col ;
@@ -2802,7 +2803,7 @@ class Pzr extends Surface {
       e.taken = true;
       _menu_.busy = true ;
       // add active marker. Note: can't add style to <path.../>, must be parent <svg.../>
-      let target = e.target.closest("svg"); // (none in a gap between controls)
+      let target = e.target.closest("svg"); // None in a gap between controls.
       if(this.getTargets() || this.free.includes(pos)) {
         target?.classList.add("Pz__control-active") ;
         e.stopPropagation();
@@ -2819,12 +2820,13 @@ class Pzr extends Surface {
           };
           loop();
         });
-        this.doStep(pos); // (after: a one-shot cancels the repeat)
+        this.doStep(pos); // After starting the repeater: a one-shot's doStep cancels it.
       }
       listen(this.grid, "pointerup", () => {
         target?.classList.remove("Pz__control-active") ;
         this.repeater.cancel();
-        // (ink the pad changed is an undo entry, as one a pointer changes is: after a cut has removed it)
+        // Ink the pad changed is an undo entry, as ink a pointer changes is: pushed after a cut has
+        // removed it.
         let pg = this.changed;
         this.changed = null;
         if (pg) delay(2, () => pg.pushState());
@@ -2868,7 +2870,7 @@ class Pzr extends Surface {
       return _menu_.pasteAt(pg.canvas);
     }
     if(!obj) return;
-    if (pos != 4 && pos != 16 && pos != 18) this.changed = obj.canvas.pg; // (an undo entry once let go: see the constructor)
+    if (pos != 4 && pos != 16 && pos != 18) this.changed = obj.canvas.pg; // An undo entry once let go: see the constructor.
     let elapsed = performance.now() - this.opStartTime;
 
     if (pos == 0 || pos == 4) { // cut, copy
@@ -2949,7 +2951,7 @@ class Pzr extends Surface {
     this.labels = helm(`<div class="Pz__labels">${labels.map(([row, col, name]) =>
       `<div style="grid-row:${row};grid-column:${col};">${name}</div>`).join("")}</div>`);
     this.panel.body.append(this.labels);
-    Object.assign(this.panel.body.style, { position: "relative", isolation: "isolate" }); // (the labels' frame, and under the pad)
+    Object.assign(this.panel.body.style, { position: "relative", isolation: "isolate" }); // The labels' frame, keeping them under the pad.
   }
 
   placeLabels() {
@@ -3114,7 +3116,7 @@ class CropPad extends Pzr {
     // turned to may be (see target); and the numbering (first, roman) changes how it's shown
     panel.listeners.push(listen(_body_, "NUMBERS", (e) =>
       this.update(e.detail.tag == "pn" ? _score_?.pgs[_score_.numbers.pn - 1] : undefined)));
-    // (and ink drawn, erased or flattened meanwhile enables or disables Rotate: see inked)
+    // Ink drawn, erased or flattened meanwhile also enables or disables Rotate: see inked.
     panel.listeners.push(listen(_body_, "pointerup", () => this.update()));
     this.update();
   }
@@ -3129,12 +3131,12 @@ class CropPad extends Pzr {
   update(pg = this.target() ?? _score_?.pgs[_score_.numbers.pn - 1]) {
     // Crop @pg from now on (by default, the one cropped, or while none is shown, e.g. as a layout
     // flies in, the current one), and show its number and its crop's state
-    if (!this.pnElm) return; // (not built yet)
+    if (!this.pnElm) return; // Not built yet.
     this.pn = pg ? pg.score.pnOf(pg) : null;
     if (this.pn) pnToDiv(this.pn, this.pnElm, false);
     else this.pnElm.textContent = "";
-    this.pnElm.style.top = this.pnElm.style.fontFamily == "Bravura" ? "-.33em" : 0; // (its digits sit low)
-    this.cropBtn.innerHTML = iconPaths[pg?.crop?.on ? "Crop On" : "Crop Off"]; // (a toggle: its state)
+    this.pnElm.style.top = this.pnElm.style.fontFamily == "Bravura" ? "-.33em" : 0; // Its digits sit low.
+    this.cropBtn.innerHTML = iconPaths[pg?.crop?.on ? "Crop On" : "Crop Off"]; // A toggle shows its state.
     for (let b of [this.ccw, this.cw]) b.classList.toggle("ButtonGroup__button-disabled", !!pg && this.inked(pg));
   }
 
@@ -3146,7 +3148,7 @@ class CropPad extends Pzr {
   doStep(pos) {
     let layout = Layout.activeLayout, pg = this.target();
     if (!pg?.inflated) return;
-    if (pos == 0 || pos == 4 || pos == 20) { // (one-shots: no autorepeat)
+    if (pos == 0 || pos == 4 || pos == 20) { // One-shots: no autorepeat.
       this.repeater.cancel();
       if (pos == 0) return this.turnPgs(pg, layout.cropPgs(pg));
       if (pos == 4) return this.autoCrop(pg, layout.cropPgs(pg));
@@ -3158,7 +3160,7 @@ class CropPad extends Pzr {
     }
     if (pos == 16 || pos == 18) return this.step(layout, pos == 16 ? -1 : 1);
     let elapsed = performance.now() - this.opStartTime;
-    if (pos == 6 || pos == 8) { // (degrees, accelerating: fine for a scan's skew, quick to 45)
+    if (pos == 6 || pos == 8) { // Degrees, accelerating: fine for a scan's skew, quick to 45.
       if (this.inked(pg)) return this.repeater.cancel(), toast("Can't rotate an annotated page.");
       let d = elapsed > 2000 ? 2 : elapsed > 1200 ? 1 : elapsed > 600 ? .25 : .05;
       pg.tiltBy(pos == 8 ? d : -d);
@@ -3560,7 +3562,7 @@ class SymbolsPanel extends Panel {
       display: grid;
       color: black;
       grid-template-columns: repeat(6, 1.55em);
-      gap: .04em; /* (em, not px: a px gap doesn't grow with the panel, so the frame fell short of it) */
+      gap: .04em; /* em, not px: a px gap doesn't grow with the panel, so the frame fell short of it. */
     }
     .SymbolsPanel__symbol {
       width: 1.55em;
@@ -3683,7 +3685,7 @@ class SymbolsPanel extends Panel {
         this.update();
     });
 
-    staffSpace.elm.classList.add("Panel__ruled"); // (a section of its own, after Color)
+    staffSpace.elm.classList.add("Panel__ruled"); // A section of its own, after Color.
     this.staffSpace.replaceWith(staffSpace.elm);
     this.staffSpace = staffSpace;
     this.update();
@@ -3700,8 +3702,8 @@ class SymbolsPanel extends Panel {
 
   update() {
     let {alpha = 1, rgb = '#000000', size = 8 } = this.cell.stash;
-    // (which symbol is chosen is not one of these: it's what gets inserted
-    // next, and choosing one doesn't alter a symbol already on the page)
+    // Which symbol is chosen is not one of these: it's what gets inserted next, and choosing
+    // one doesn't alter a symbol already on the page.
     let changed = this.changed(["alpha", "rgb", "size"]);
     let activeCell = this.grid.querySelector('.SymbolsPanel__symbol-active');
     if (activeCell) {
@@ -3709,7 +3711,7 @@ class SymbolsPanel extends Panel {
       activeCell.style.color = rgb;
       activeCell.style.opacity = parseFloat(alpha);
     }
-    let active = _score_?.getActiveObject(); // (the panel can outlive its score)
+    let active = _score_?.getActiveObject(); // The panel can outlive its score.
     // A change to color, opacity or size immediately applies to the currently
     // selected symbol (and never to one that has been flattened).
     if (!changed || active?.podiumType != "symbols" || active.flatten) return;
@@ -3777,13 +3779,13 @@ class PianoPanel extends Panel {
   }
 }
 
-let printFrame = null; // (see printInFrame)
+let printFrame = null; // See printInFrame.
 let printInFrame = (url) => new Promise((resolve) => {
   // Print the pdf at @url from a hidden frame (only one: the last printed is kept until the next, since
   // there's no telling when the browser's done printing it). @return a promise of true iff it printed.
   if (printFrame) URL.revokeObjectURL(printFrame.src);
   printFrame?.remove();
-  // (not display:none, which would keep the browser's pdf viewer from loading)
+  // Not display:none, which would keep the browser's pdf viewer from loading.
   printFrame = helm(`<iframe style="position:fixed;width:0;height:0;border:0;visibility:hidden"></iframe>`);
   let frame = printFrame, done = false;
   let fail = () => {
@@ -3795,11 +3797,11 @@ let printInFrame = (url) => new Promise((resolve) => {
   };
   listen(frame, "load", () => delayMs(500, () => {
     if (done) return;
-    done = true; // (before print(), which may block until the browser's print dialog closes)
+    done = true; // Before print(), which may block until the browser's print dialog closes.
     try { frame.contentWindow.print(); resolve(true); }
     catch { done = false; fail(); }
   }), { once: true });
-  delayMs(10000, fail); // (a browser that can't show a pdf in a frame may never load it)
+  delayMs(10000, fail); // A browser that can't show a pdf in a frame may never load it.
   frame.src = url;
   _body_.append(frame);
 });
@@ -3824,7 +3826,7 @@ class PrintPanel extends Panel {
     `
   );
 
-  static big = 100; // (pages: a larger range may fail to print on a device with little memory)
+  static big = 100; // Pages: a larger range may fail to print on a device with little memory.
 
   constructor(cell) {
     super(cell);
@@ -3861,7 +3863,7 @@ class PrintPanel extends Panel {
         return "To: " + pnToHtml(value);
       }
     };
-    // (the warning shows while the range is large)
+    // The warning shows while the range is large.
     let warnBig = () => warn.hidden = props.last - props.first + 1 <= PrintPanel.big;
     // Can't combine these two sliders because of the way msgCallback works, sigh. (So they're side by side in a row.)
     let sliders = [[first, "first", 1], [last, "last", props.last]].map(([elm, tag, value]) => {
@@ -3874,7 +3876,7 @@ class PrintPanel extends Panel {
     this.listeners.push(listen(_body_, "NUMBERS", () => {
       let pgKnt = _score_?.pgs.length;
       if (!pgKnt) return;
-      if (props.last == sliders[1].defs.last.max) props.last = pgKnt; // (all of it stays all of it)
+      if (props.last == sliders[1].defs.last.max) props.last = pgKnt; // All of it stays all of it.
       sliders.forEach((group) => Object.values(group.defs)[0].max = pgKnt);
       props.last = Math.min(pgKnt, props.last);
       props.first = Math.min(props.last, props.first);
@@ -3919,7 +3921,7 @@ class PrintPanel extends Panel {
       // opens the frame's pdf in a tab of its own), it's a tab after all.
       let iOS = /AppleWebKit/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
       let android = /Android/.test(navigator.userAgent);
-      if (!iOS && !android && await printInFrame(dataUrl)) return void (dataUrl = null); // (the frame releases it)
+      if (!iOS && !android && await printInFrame(dataUrl)) return void (dataUrl = null); // The frame releases it.
 
       // Try to open the print window automatically. This usually works on 
       // desktop if the PDF generation was fast enough. (Not on a phone or tablet, where the tab's
@@ -3961,14 +3963,15 @@ class PrintPanel extends Panel {
         // Success! PDF opened in new tab, attempt to trigger print.
         // Note: iOS Safari ignores window.print(); users must print via the share button.
         watchPrintWindow();
-        // (but not a copy protected one, printed from its tab: in Chrome, print() on it seemed to hang PODIUM's tab too)
+        // But not a copy-protected one, printed from its tab: in Chrome, print() on it seemed to
+        // hang PODIUM's tab too.
         if (!asIs) delayMs(1000, () => { if (!printWin.closed) printWin.print(); });
       }
     }
     catch (error) {
       releaseUrl();
       printWin?.close();
-      if (error?.cause == "cancelled") toast("Print cancelled"); // (see score.js's setTimeout)
+      if (error?.cause == "cancelled") toast("Print cancelled"); // See score.js's setTimeout.
       else {
         console.error("Print failed:", error);
         dialog(`<em>Print Failed</em><br><br><strong>${escapeHtml(error.message)}</strong>`);
@@ -3986,7 +3989,7 @@ class StopwatchPanel extends Panel {
     "StopwatchPanel",
     `.Stopwatch__splits {
       width: 100%;
-      overflow-y: auto; /* (the newest split is at the top; scroll for the oldest) */
+      overflow-y: auto; /* The newest split is at the top; scroll for the oldest. */
       resize: none;
       font-family: 'Courier New', Courier, monospace;
       font-size: 0.9em;
@@ -4029,7 +4032,7 @@ class StopwatchPanel extends Panel {
         else if (tag == "Reset") stopWatch.reset(); 
       }
     );
-    this.optionsGroup.elm.classList.add("Panel__ruled"); // (under the stopwatch face)
+    this.optionsGroup.elm.classList.add("Panel__ruled"); // Under the stopwatch face.
     this.options.replaceWith(this.optionsGroup.elm);
     this.optionsGroup.refresh();
     return this;
@@ -4168,7 +4171,7 @@ class MagnifyPanel extends Panel {
     // Release magnifier hold on the page
     if (this.lastPg) {
       this.lastPg.magnifierHold = false;
-      this.lastPg.tempDeflate(); // (unless on screen: see Pg.tempDeflate)
+      this.lastPg.tempDeflate(); // Unless on screen: see Pg.tempDeflate.
     }
     _menu_.magnifier.panel = null;
   }

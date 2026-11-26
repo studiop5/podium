@@ -89,7 +89,7 @@ let checkMergePdf = async (data) => {
 let activateMerge = (pdfData, name) => {
   let mergeCell = _menu_.rings.page.cells.merge;
   mergeCell.pdfData = pdfData;
-  mergeCell.range.name = name; // (shown when merging: see layout.js)
+  mergeCell.range.name = name; // Shown while merging: see layout.js.
   if (_menu_.rings.page.activeCell !== mergeCell) _menu_.activateCell(mergeCell);
   _menu_.autoOff.run(4000 + _gs_ * 3.5);
   toast("Tap score to merge");
@@ -1336,7 +1336,9 @@ class DbxSrc extends CachedSrc {
       entries.push(...responseJson.entries);
       if (!responseJson.has_more) return entries;
       if (!cursor) uri += "/continue";
-      cursor = responseJson.cursor; // (each page returns the cursor for the next: reusing the first repeats it forever)
+      // Each page of results returns the cursor for the next page; reusing the first cursor would
+      // fetch the same page forever.
+      cursor = responseJson.cursor;
     }
   }
 
@@ -1630,8 +1632,8 @@ class ODriveSrc extends CachedSrc {
     let response = await fetchPromise;
     if (!response.ok) err(`putFileSrc(${path},${name},...)`, await response.text());
     let uploadUrl = (await response.json()).uploadUrl;
-    // (a view of exactly data's bytes: data may be an ArrayBuffer, or a view that
-    // doesn't start at its buffer's beginning)
+    // Make a view of exactly data's bytes. data may be an ArrayBuffer, or a view that doesn't
+    // start at the beginning of its buffer.
     let bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
     let maxSliceLen = 5 * 1024 * 1024;
     let dataLen = data.byteLength;
@@ -1728,13 +1730,15 @@ listen(window, "drop", async (e) => {
   if (e.defaultPrevented || !file) return e.preventDefault();
   e.preventDefault();
   if (file.type == "application/pdf") {
-    // (dropped on the Page ring's Merge cell, it's the pdf to merge, as if chosen in Merge's panel)
+    // A pdf dropped on the Page ring's Merge cell is the pdf to merge, as if chosen in Merge's
+    // panel. Dropped anywhere else, it's opened.
     if (e.target.closest(".Menu__cell")?.dataset.key != "page/merge") return openLocal(file);
-    if (!_menu_.rings.page.cells.merge.enabled) return; // (as for a tap: see Score.activate)
+    if (!_menu_.rings.page.cells.merge.enabled) return; // Same rule as for a tap: see Score.activate.
     let data = await checkMergePdf(await file.arrayBuffer());
     return data && activateMerge(data, file.name);
   }
-  // (the topmost page there: layouts stack pages, e.g. a Book keeps the pages either side under the one shown)
+  // An image goes on the topmost page under the drop point. Layouts stack pages: a Book, for
+  // one, keeps the pages either side under the one shown.
   let pg = document.elementsFromPoint(e.clientX, e.clientY).find((elm) => elm.pg)?.pg;
   if (!pg || !["image/png", "image/jpeg"].includes(file.type)) return;
   let at = pg.canvas.getPointer(e);
@@ -2037,7 +2041,7 @@ class FileListView {
     .Flv-save__file
     { height: 2em;
       position: relative;
-      /* (flex: fill the row less its margins and the Upload button) */
+      /* flex: fill the row, less its margins and the Upload button. */
       flex: 1;
       min-width: 0;
       box-sizing: border-box;
@@ -2511,7 +2515,7 @@ class FileSystemView extends FileListView {
       this.flvList__frame.classList.add("Flv-list__frame--save-mode");
       this.fsvSave__file.value = _score_.name;
       let uploadButton = new ButtonGroup({}, { Upload: { svg: "Upload" } }, async () => await this.putFile(this.fsvSave__file.value));
-      uploadButton.elm.style = "margin:0 1.33em 0 0;"; // (right of the file name, in its row)
+      uploadButton.elm.style = "margin:0 1.33em 0 0;"; // It sits right of the file name, in the same row.
       this.uploadButton.replaceWith(uploadButton.elm);
     } else {
       this.fsvSave.classList.add("void");

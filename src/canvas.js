@@ -36,10 +36,18 @@ Fabric.js customizations
 **/
 
 function initFabric() {
-  // Fabric loads images (and patterns) only from data and blob urls, all PODIUM makes: page json
-  // from a pdf is untrusted, and a remote one would tell its host when the score was opened
+  // Never download an image named in ink.
+  //
+  // Why: ink is saved in the pdf as json, and a pdf can come from anyone. If that json named an
+  // image at a web address, opening the score would download it, and whoever runs that address
+  // would see that the score was opened, and when (a "tracking pixel").
+  //
+  // How: Fabric gets every image (for an image object, or a pattern fill) through
+  // fabric.util.loadImage. This replacement passes on only data: and blob: urls, whose images are
+  // already in memory, not on the web; they're the only kinds PODIUM makes. For any other url it
+  // downloads nothing and reports the load as failed, so Fabric leaves out the image object, or
+  // draws the pattern fill as nothing.
   let loadImage = fabric.util.loadImage;
-  // (another fails, with an empty image: an image is dropped, and a pattern draws nothing)
   fabric.util.loadImage = (url, callback, context, crossOrigin) => !url || /^(data|blob):/.test(url) ?
     loadImage(url, callback, context, crossOrigin) : callback?.call(context, fabric.util.createImage(), true);
   // Suppress "willReadFrequently" warning: Fabric's hit-test cache canvas calls
@@ -130,13 +138,13 @@ function initFabric() {
       transform.downX = pt.clientX;
       transform.downY = pt.clientY;
       transform.dragThreshold = dragThreshold(e);
-      transform.drag = new Drag(e); // (to tell a fling: see __onMouseUp)
+      transform.drag = new Drag(e); // Tells a fling from a drag: see __onMouseUp.
     }
   };
 
   let performTransformAction = fabric.Canvas.prototype._performTransformAction;
   fabric.Canvas.prototype._performTransformAction = function (e, transform, pointer) {
-    if (!transform.target?.canvas) return; // (its object was taken off the canvas mid-gesture)
+    if (!transform.target?.canvas) return; // Its object was taken off the canvas mid-gesture.
     if (transform.action == "drag" && !transform.pastThreshold && transform.downX !== undefined) {
       let pt = clientPt(e);
       if (Math.hypot(pt.clientX - transform.downX, pt.clientY - transform.downY) < transform.dragThreshold) return;
@@ -147,8 +155,8 @@ function initFabric() {
   };
 
   // A dragged object may go partly, or wholly, off its page. Let go of it wholly
-  // off the page, or fling it, and it's cut (to the paste buffer), the way a
-  // panel is closed by flinging it.
+  // off the page, or fling it, and it's cut (to the paste buffer). It flies into
+  // the Paste cell the way a flung panel flies into its own cell when it closes.
   let onMouseUp = fabric.Canvas.prototype.__onMouseUp;
   fabric.Canvas.prototype.__onMouseUp = function (e) {
     let transform = this._currentTransform;
@@ -158,25 +166,25 @@ function initFabric() {
     let { tl, br } = this.calcViewportBoundaries(), box = obj.getBoundingRect(true, true);
     let off = box.left >= br.x || box.left + box.width <= tl.x || box.top >= br.y || box.top + box.height <= tl.y;
     if (!off && !(drag.vXY > .75 && !drag.lift && !drag.jab)) return;
-    this.pg.undoStack.pop(); // (the drag's move: undo goes back to before it)
+    this.pg.undoStack.pop(); // Drop the drag's move, so undo goes back to before it.
     _menu_.cutCopyObject(obj, this, true, e);
-    delay(2, () => this.pg.pushState()); // (after the cut removes it)
+    delay(2, () => this.pg.pushState()); // After the cut has removed it.
   };
 
   // Keep an object (or selection) within its page: move it, if need be, so
   // that its bounding box, rotation included, lies inside the canvas, or at least
-  // @keep of it does (in page units). Along an axis where it's larger than the
-  // page, a wholly kept object is centered instead. This is the rule for where an
-  // object is placed (pasted, inserted, dropped: wholly) and moved by the
-  // EditPanel's arrows (partly); dragging isn't limited (see __onMouseUp).
+  // @keep of it does (in page points, see class Pg). Along an axis where it's
+  // larger than the page, a wholly kept object is centered instead. This is the
+  // rule for where an object is placed (pasted, inserted, dropped: wholly) and
+  // moved by the EditPanel's arrows (partly); dragging isn't limited (see __onMouseUp).
   // Only position is constrained: scaling or rotating can still push part of
   // an object past an edge, until it is next moved.
   fabric.Object.prototype.clampToPage = function (keep = Infinity) {
     if (!this.canvas) return;
     let { tl, br } = this.canvas.calcViewportBoundaries(); // the page, in object coordinates
     let box = this.getBoundingRect(true, true);
-    let shift = (pos, size, min, max, k = Math.min(size, keep)) =>
-      (k > max - min ? (min + max - size) / 2 : clamp(pos, min - size + k, max - k)) - pos;
+    let shift = (pos, size, min, max, onPage = Math.min(size, keep)) =>
+      (onPage > max - min ? (min + max - size) / 2 : clamp(pos, min - size + onPage, max - onPage)) - pos;
     let dx = shift(box.left, box.width, tl.x, br.x);
     let dy = shift(box.top, box.height, tl.y, br.y);
     if (dx == 0 && dy == 0) return;
@@ -398,17 +406,16 @@ function initFabric() {
       this.canvas = canvas;
       Object.assign(this, options);
       this.color = color;
-      this.zoom = 1; // (onMouseMove previews in page units, by the canvas's viewport transform: see Pg.cropBy)
     },
   
     onMouseDown: function (ptr, options) {
       this.origin = { x: ptr.x, y: ptr.y };
-      this.down = tapDown(options.e); // (used by LineBrush)
+      this.down = tapDown(options.e); // LineBrush uses this.
     },
   
     onMouseMove: function (ptr) {
       this.ptr = ptr;
-      let { canvas, color, gap, lines, width, origin, style, zoom } = this;
+      let { canvas, color, gap, lines, width, origin, style } = this;
       let ctx = canvas.contextTop;
       canvas.clearContext(ctx);
       ctx.save();
@@ -420,17 +427,17 @@ function initFabric() {
       if (width == 0) width = .13 * gap;
       for (let i = 0, n = gap * lines; i < n; i += gap) {
         ctx.beginPath();
-        ctx.lineWidth = width * zoom;
+        ctx.lineWidth = width;
         ctx.lineCap = "butt";
         ctx.strokeStyle = color;
         if (style == "L-R") {
-          let y = (origin.y + i + width / 2) * zoom;
-          ctx.moveTo(origin.x * zoom, y);
-          ctx.lineTo(ptr.x * zoom, y);
+          let y = origin.y + i + width / 2;
+          ctx.moveTo(origin.x, y);
+          ctx.lineTo(ptr.x, y);
         } else {  // style == "T-B"
-          let x = (origin.x + i + width / 2) * zoom;
-          ctx.moveTo(x, origin.y * zoom);
-          ctx.lineTo(x, ptr.y * zoom);
+          let x = origin.x + i + width / 2;
+          ctx.moveTo(x, origin.y);
+          ctx.lineTo(x, ptr.y);
         }
         ctx.stroke();
       }
@@ -524,7 +531,7 @@ function initFabric() {
     },
   
     onMouseMove: function (ptr) {
-      let { canvas, color, origin, style, width, zoom } = this;
+      let { canvas, color, origin, style, width } = this;
       let ctx = canvas.contextTop;
       ptr = { x: ptr.x, y: ptr.y }; // a copy: ptr is fabric's own
       if (style == "L-R") ptr.y = origin.y;
@@ -534,11 +541,11 @@ function initFabric() {
       ctx.save();
       ctx.transform(...canvas.viewportTransform);
       ctx.beginPath();
-      ctx.lineWidth = width * zoom;
+      ctx.lineWidth = width;
       ctx.strokeStyle = color;
       ctx.lineCap = "round";
-      ctx.moveTo(origin.x * zoom, origin.y * zoom);
-      ctx.lineTo(ptr.x * zoom, ptr.y * zoom);
+      ctx.moveTo(origin.x, origin.y);
+      ctx.lineTo(ptr.x, ptr.y);
       ctx.stroke();
       ctx.restore();
     },
@@ -638,7 +645,7 @@ class Grid {
     this.stepsPerLabel = this.units == "Inch" ? 1 : 4;
 
     // Capture pointer to prevent selection while grid is active
-    try { pg.canvas.upperCanvasEl.setPointerCapture(options.e.pointerId); } catch {} // (a replayed press's pointer may be up already: see TableLayout.inkThumb)
+    try { pg.canvas.upperCanvasEl.setPointerCapture(options.e.pointerId); } catch {} // A replayed press's pointer may be up already: see TableLayout.inkThumb.
 
     // Determine offset direction based on quadrant of pointerdown
     // Origin offset pushes toward the quadrant corner (away from center)

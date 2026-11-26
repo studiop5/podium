@@ -54,7 +54,6 @@ export {
   rotatePoint,
   ptrMsg,
   sleep,
-  Spot,
   Surface,
   unlisten,
   strToHash,
@@ -85,10 +84,17 @@ Element.prototype["replace"] = function(newElm) {
 window._podiumVersion_ = "3.0.0";
 window._body_ = document.body;
 window._lastTarget_ = null; // last touched .pz element, excluding EditPanel
-window._dvPxRt_ = 1 + (devicePixelRatio - 1) * 0.3;
+// window._smallScreen_: what sizes, margins and text are divided by to fit a small screen: 1 when
+// the screen's shorter side is 720 css px or more (desktops, laptops, most tablets), rising to 1.6
+// at 400 (a phone). The screen's, not the window's: a small window on a big screen is seen from as
+// far away. Read once, at load.
+window._smallScreen_ = 1 + .6 * clamp((720 - Math.min(screen.width, screen.height)) / 320, 0, 1);
 window._gs_ = 618; // golden section (reciprocal) msec (.618 seconds)
 window._gsgs_ = (_gs_ * _gs_) / 1000; // shorter golden section!
-// window._animScale_: 1, unless (for testing, until there's a setting) pod.html?anim=0 (or 0.5...)
+// window._animScale_: the factor on every animation's duration, always 1 in normal use. Loading
+// pod.html?anim=0 (or 0.5...) sets it from the start, for testing the app with little or no
+// animation (to find where animation is the only cue that something happened). Remove this when
+// a setting, or e-ink detection, sets the scale instead.
 let animParam = parseFloat(new URLSearchParams(location.search).get("anim"));
 setAnimScale(animParam >= 0 ? animParam : 1);
 window._sliderPrecision_ = 4; // sensitivity multiplier for slider/pager precision mode
@@ -556,8 +562,9 @@ css( // common css declarations.
     text-align:center;
     outline:none;
   }
-  /* so in the Dark theme its buttons and sliders take the Light theme's colors (else the on/off
-     buttons' dark tiles hardly differ on the light grey, and the slider labels fade into it) */
+  /* A dialog stays light grey in every theme (see .dialog), so in the Dark theme its buttons and
+     sliders take the Light theme's colors: else the on/off buttons' dark tiles hardly differ on
+     the light grey, and the slider labels fade into it */
   [data-theme="Dark"] .dialog {
     --color-text: #333;
     --color-text-muted: #999;
@@ -644,7 +651,7 @@ css( // common css declarations.
 );
 
 // Make all hyperlinks open in new tab (except download links)
-// (listen() is a hoisted function declaration, so it's usable here at module load.)
+// listen() is a hoisted function declaration, so it's usable here at module load.
 listen(document, "click", (e) => {
   let anchor = e.target.closest("a");
   if (anchor && anchor.href && !anchor.download) {
@@ -706,13 +713,13 @@ class ButtonGroup {
       gap: .3em;
       margin-top: .2em;
     }
-    .ButtonGroup__dots i {
+    .ButtonGroup__dot {
       width: .35em;
       height: .35em;
       border-radius: 50%;
       background: color-mix(in srgb, currentColor 30%, transparent);
     }
-    .ButtonGroup__dots i.on { background: currentColor; }
+    .ButtonGroup__dot-on { background: currentColor; }
     .ButtonGroup__button-disabled {
       color: var(--color-text-muted);
       left: 0;
@@ -757,7 +764,7 @@ class ButtonGroup {
       if (toggle) {
         let cycle = Object.keys(defs).filter((t) => defs[t].toggle == toggle);
         if (cycle.length > 1)
-          elm.append(helm(`<div class="ButtonGroup__dots">${cycle.map((t) => t == tag ? `<i class="on"></i>` : `<i></i>`).join("")}</div>`));
+          elm.append(helm(`<div class="ButtonGroup__dots">${cycle.map((t) => `<div class="ButtonGroup__dot${t == tag ? " ButtonGroup__dot-on" : ""}"></div>`).join("")}</div>`));
       }
       this.elms[tag] = elm;
       this.iconElms[tag] = iconElm;
@@ -873,15 +880,7 @@ class ColorPicker
 **/
 class ColorPicker {
   static updateRecentColors() {
-    // All PodColorPickers show a color picker show a common list
-    // of recently used colors. This function populates menu's
-    // datalist (id=recentColors) element with those colors.
-    let recentColors = _menu_.rings.ink.stash.recentColors;
-    let elm = _menu_.recentColors;
-    clearChildren(elm);
-    for (let hexColor of recentColors)
-      elm.append(helm(`<option value="${hexColor}"></option>`));
-    // ...and every picker's row of recent-color chips
+    // Every ColorPicker shows chips for the same list of recently used colors: rebuild them all.
     for (let ref of ColorPicker.pickers) {
       let picker = ref.deref();
       if (picker) picker.buildRecents();
@@ -892,9 +891,8 @@ class ColorPicker {
   static pickers = new Set(); // WeakRefs to every ColorPicker, to update their recent colors
   static recentCount = 5; // recent-color chips shown in a picker
 
-  // Push given 7-digit hex color code onto the recentColors
-  // list and stash it in menu's ink cell, then update
-  // menu's recentColors  datalist element with those colors.
+  // Push the given 7-digit hex color code onto the recentColors list in the ink ring's
+  // stash, then update every picker's recent-color chips.
   // color: a 7-digit hex color code
   static pushRecentColor(color) {
     let recentColors = _menu_.rings.ink.stash.recentColors;
@@ -902,7 +900,6 @@ class ColorPicker {
     if (index > -1) recentColors.splice(index, 1);
     recentColors.unshift(color);
     while (recentColors.length > 10) recentColors.pop();
-    _menu_.rings.ink.stash.colors = recentColors;
     ColorPicker.updateRecentColors();
   }
 
@@ -993,7 +990,7 @@ class ColorPicker {
    <div data-tag="title" class="Panel__heading"></div>
    <div class="ColorPicker">
       <div class="ColorPicker__colorWrapper">
-        <input data-tag="color" class="ColorPicker__color" type="color" colorpick-eyedropper-active="true" list="recentColors"></input>
+        <input data-tag="color" class="ColorPicker__color" type="color" colorpick-eyedropper-active="true"></input>
         <div data-tag="colorDisplay" class="ColorPicker__colorDisplay"></div>
       </div>
       <div data-tag="recents" class="ColorPicker__recents"></div>
@@ -1092,7 +1089,7 @@ class ColorPicker {
     // Show chips for the most recently used colors, other than the current one.
     let current = String(this.stash.rgb).toLowerCase();
     let colors = (_menu_.rings.ink.stash.recentColors || [])
-      // (only plain hex colors: the list is stashed data, and goes into html below)
+      // Only plain hex colors: the list is stashed data, and goes into html below.
       .filter((c) => /^#[0-9a-f]{6}$/i.test(c) && c.toLowerCase() != current)
       .slice(0, ColorPicker.recentCount);
     clearChildren(this.recents);
@@ -1613,8 +1610,8 @@ class Shade {
       }
       .Shade__body {
        font-family: Bravura;
-       font-size: ${60 / _dvPxRt_}px;
-       line-height: ${60 / _dvPxRt_}px;
+       font-size: ${60 / _smallScreen_}px;
+       line-height: ${60 / _smallScreen_}px;
        animation: colors calc(3s * var(--anim)) linear infinite;
        text-align: center;
       }
@@ -1825,7 +1822,8 @@ class SliderGroup {
     } else if (this.handler) this.handler(e, tag, sliderElm.value, this);
     // Create a ptrMsg...but only once per pointerDown...pointerUp. We use this.ptrMsg to know if we've already
     // created one, and set it to null when we get the "sliderDone" msg sent when the slider gets a pointerup.
-    // (the floating msg shows the whole msg: what follows any "..." too, without the "...")
+    // A msg with "..." in it is shown in the panel only up to the "..." (see refresh); this
+    // floating msg shows all of it, with the "..." taken out.
     if (!this.ptrMsg) this.ptrMsg = ptrMsg(e, () => this.formatMsg(tag).replace("...", ""));
     if (e.type == "change") this.ptrMsg = null;
   }
@@ -1859,7 +1857,7 @@ class SliderGroup {
     // update the single slider defined by tag, value, min, max,
     // and skip the usual call this.handler. min and max are optional
     let sliderElm = this.dataIndex[tag + "_slider"];
-    if (min != null) this.defs[tag].min = sliderElm.min = min; // (0 is a min, too)
+    if (min != null) this.defs[tag].min = sliderElm.min = min; // 0 is a min, too.
     if (max != null) this.defs[tag].max = sliderElm.max = max;
     sliderElm.setAttribute("value", value);
     this.props[tag] = value;
@@ -1879,29 +1877,6 @@ class SliderGroup {
     msgElm.innerHTML = split
       ? `<span class="SliderGroup__label">${html.slice(0, i)}:</span> <span class="SliderGroup__value">${html.slice(i + 2)}</span>`
       : html;
-  }
-}
-
-/**
-class Spot
-  Used for development only to help debug layout issues.     
-  Spot instances draw a small colored rectangle at x,y when go(x,y) is called.
-**/
-class Spot {
-  constructor(color, parent) {
-    this.parent = parent;
-    this.elm = helm(`<div style=
-      "z-index:100000;pointer-events:none;position:absolute;width:.5em;height:.5em;background:${color};visibility:hidden;"
-    ></div>`);
-    if(parent) parent.append(this.elm);
-  }
-
-  go(x, y, parent) {
-    if (parent) parent.append(this.elm);
-    this.elm.style.visibility = "visible";
-    this.elm.style.left = x + "px";
-    this.elm.style.top = y + "px";
-    return this;
   }
 }
 
@@ -1949,8 +1924,9 @@ class Surface {
     let longPresser = new Schedule();
 
     panel.listeners.push(listen(surface, "pointerdown", (e) => {
-      // (detached, it has no header: a double tap on it, not on one of its controls, does what one on
-      // the header does, but not for a cell whose tap only opens its panel: see Menu's cell.panelOnly)
+      // A detached surface has no header, so a double tap on the surface itself, not on one of its
+      // controls, does what a double tap on the header does. The exception is a cell whose tap only
+      // opens its panel: see Menu's cell.panelOnly.
       if (!e.taken && surface.parentElement == _body_ && !panel.cell.panelOnly) panel.cellTaps(_body_);
       e.taken = true;
       // set z-index to bring surface on top (note: Curtain class manages its own z-index)
@@ -2291,7 +2267,7 @@ let FLY_PROPS = ["left", "top", "fontSize"];
 
 function animMs(ms) {
   // How long an animation designed to last @ms should last now.
-  // (0 when animation is off: callers must then go straight to the end state)
+  // It's 0 when animation is off: callers must then go straight to the end state.
   return ms * _animScale_;
 }
 
@@ -2456,7 +2432,7 @@ let fontMap = {
     fontStyle: "italic",
     fontWeight: "bold",
   },
-  "Music Symbols": { fontFamily: "Bravura", fontStyle: "normal", fontWeight: "normal" }, // (our Bravura: see build_font.py)
+  "Music Symbols": { fontFamily: "Bravura", fontStyle: "normal", fontWeight: "normal" }, // Our Bravura: see build_font.py.
   "Patrick Hand": { fontFamily: "Patrick Hand", fontStyle: "normal", fontWeight: "normal" },
 };
 
@@ -2503,7 +2479,7 @@ function fly(elm, from, to, transition, finalize) {
   elm.style.transition = `transform ${Math.max(timing.move, timing.scale)}ms ${timing.ease}`;
   elm.style.transform = xform(b);
   let listener = listen(elm, "transitionend", (e) => {
-    if (e.target !== elm || e.propertyName != "transform") return; // (bubbled from a descendant)
+    if (e.target !== elm || e.propertyName != "transform") return; // Bubbled up from a descendant.
     animateStop(elm);
     if (finalize) finalize();
   });
@@ -2583,7 +2559,7 @@ function hide(elm, onElm) {
     }
   }
   let box = getBox(elm), onElmBox = getBox(onElm);
-  let [originX, originY] = style.transformOrigin.split(" ").map(parseFloat); // (computed: always px)
+  let [originX, originY] = style.transformOrigin.split(" ").map(parseFloat); // Computed, so always px.
   // scale(0) collapses elm onto its transform origin: translate that point to onElm's center
   let dx = onElmBox.x + onElmBox.width / 2 - (box.x + originX);
   let dy = onElmBox.y + onElmBox.height / 2 - (box.y + originY);
@@ -2606,8 +2582,13 @@ function hide(elm, onElm) {
 }
 
 function hideByLayout(elm, onElm, ms, done) {
-  // hide()'s animation done with left/top/font-size: for an elm that can't take a transform.
-  // (lasting @ms, after which it calls @done)
+  // hide()'s animation done with left/top/font-size, for an elm that can't take a transform. That's
+  // an elm with a position:fixed descendant, which a transform would re-anchor to the elm: a Panel's
+  // outer div, for one, holds its fixed .Panel__elm. A Panel escapes this only because Panel.show
+  // already gives it a transform. The animation lasts @ms, after which it calls @done.
+  // Probably dead code: as of 2026-11-26 no caller of hide() is known to reach it. It could only
+  // be reached by hiding a Panel that was never shown, and no path is known to do that. It's kept
+  // as a safety net, unverified by running.
   let fontSize = elm.style.fontSize; // this MUST come from style, NOT from getComputedStyle
   let elmBox = getBox(elm); // getBox forces layout, so this is the current (source) position
   let onElmBox = getBox(onElm);
@@ -2811,9 +2792,10 @@ function numb(elm, ms) {
   // touch on something flying across the ui neither catches it nor falls through to
   // what's underneath. The swallowing is done by main.js's onDown (the capture-phase
   // pointerdown listener on _body_, which runs ahead of every other handler) via numbed().
-  // (@ms is the flight's duration at normal speed, as given to animate(): scaled here, as there)
+  // @ms is the flight's duration at normal speed, as given to animate(), and is scaled here as it
+  // is there.
   ms = animMs(ms);
-  if (!(ms > 0)) return; // (NaN, a negative or no @ms: never numb forever by mistake)
+  if (!(ms > 0)) return; // NaN, a negative or no @ms: never numb forever by mistake.
   let until = performance.now() + Math.min(ms, 5000);
   _numb_.set(elm, Math.max(until, _numb_.get(elm) ?? 0));
 }
@@ -2859,7 +2841,7 @@ function pnToDiv(pn, div, autoSize = true) {
     );
     elm.style.fontFamily = div.style.fontFamily;
     elm.style.fontStyle = div.style.fontStyle;
-    elm.style.fontSize = 30 / _dvPxRt_ + "px"; // max font size we allow
+    elm.style.fontSize = 30 / _smallScreen_ + "px"; // max font size we allow
     _body_.append(elm);
 
     if (elm.offsetWidth > div.offsetWidth * 0.9) {
@@ -2978,8 +2960,9 @@ function ptrMsg(e, msgFunc, styles) {
   // ex. a...b c d e shows a a... in the slider, but as a b c d e
   // in the ptrMsg. 
   let div = helm(`<div class="ptrMsg floatingMsg" style="${styles}"></div>`);
-  // (in a modal dialog, e.g. Merge's page sliders, it goes in the dialog, else the dialog hides it:
-  // fixed, s.t. its position is still the viewport's, and the dialog doesn't clip it)
+  // An open modal dialog, such as Merge with its page sliders, hides everything outside it, so in
+  // one the message goes inside the dialog. There it's position:fixed, so that its coordinates are
+  // still the viewport's, the same as the pointer's, and the dialog doesn't clip it.
   let dlg = e.target.closest?.("dialog[open]");
   if (dlg) div.style.position = "fixed";
   (dlg || _body_).append(div);

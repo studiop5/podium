@@ -41,12 +41,12 @@ function nextBkColor(pg) {
   // either neighboring bookmark (the nearest before and after @pg), so bookmarks
   // next to each other in the pager never match when created.
   let stash = _menu_.rings.score.cells.details.stash;
-  let pgs = pg.score.pgs, i = pgs.indexOf(pg); // (pg's score: e.g. a merge's, before it's active)
+  let pgs = pg.score.pgs, i = pgs.indexOf(pg); // pg's own score, such as a merge's before it's active.
   let before = pgs.slice(0, i).findLast((p) => p.bookmark)?.bookmark;
   let after = pgs.slice(i + 1).find((p) => p.bookmark)?.bookmark;
   let color;
   do color = bkColors[stash.bkColorIdx++ % bkColors.length];
-  while (color == before || color == after); // (ends: 10 colors, at most 2 excluded)
+  while (color == before || color == after); // This ends: of 10 colors, at most 2 are excluded.
   return color;
 }
 
@@ -61,7 +61,7 @@ function setPaste(pgs) {
 function setBookmark(pnElm, color) {
   // Show the Table layout page number @pnElm on a ribbon of bookmark @color, or plain when none.
   pnElm.style.setProperty("--bk", color);
-  pnElm.style.color = color ? contrastColor(color) : ""; // (else the CSS's black)
+  pnElm.style.color = color ? contrastColor(color) : ""; // Without a color, the CSS's black.
   pnElm.classList.toggle("TableLayout__pn--bookmark", !!color);
 }
 
@@ -77,7 +77,8 @@ function contrastColor(hex) {
     g = parseInt(hex.slice(3, 5), 16);
     b = parseInt(hex.slice(5, 7), 16);
   }
-  // (relative luminance, as WCAG defines it: of the linear, not the gamma-encoded, values)
+  // Relative luminance, as WCAG defines it: of the linear values, not the gamma-encoded ones.
+  // See https://www.w3.org/TR/WCAG21/#dfn-relative-luminance
   let lin = (c) => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) > 0.179 ? "#000" : "#fff";
 }
@@ -173,7 +174,7 @@ class Layout
 
 class Layout {
   static borderSize = 0.1; // in em's
-  static margin = 1.5 / _dvPxRt_; // default margin between layout and viewport
+  static margin = 1.5 / _smallScreen_; // default margin between layout and viewport
   static activeLayout = null;
 
   // Guard: true while a cut/copy has mutated the score model but the DOM has not
@@ -290,9 +291,9 @@ class Layout {
     // Called when layout is about to be replaced by another. Subclasses should call super().
     this.destroyed = true;
     if(!this.score.disposed) this.capturePz(); // remember pan-zoom only for a same-score layout switch
-    // (A different score's stale pz is cleared at score-load time, before that
-    //  score's own saved pz is restored — see Score.open. Doing it here would
-    //  wipe the pz that load already restored, since this destructor runs after.)
+    // A different score's stale pz is cleared at score-load time, before that score's own
+    // saved pz is restored: see Score.open. Doing it here would wipe the pz that the load
+    // already restored, since this destructor runs after it.
     for(let pg of this.score.pgs) pg.deflate();
     unlisten(this.pnListener);
     this.elm.remove();
@@ -331,8 +332,8 @@ class Layout {
   userPz() {
     // The user's saved pan-zoom for this layout's cell, but only if it was captured
     // at the current viewport size; otherwise null, so the default fit is used.
-    // (left/top/fontSize are absolute, so re-applying them at a different window
-    //  size — another device, or a rotated tablet — could land the score off-screen.)
+    // left/top/fontSize are absolute, so re-applying them at a different window size, on
+    // another device or a rotated tablet, could land the score off-screen.
     let pz = this.cell.stash.pz;
     return pz && pz.w == innerWidth && pz.h == innerHeight
       ? { left: pz.left, top: pz.top, fontSize: pz.fontSize }
@@ -351,7 +352,7 @@ class Layout {
   }
 
   async build(...args) {
-    if(this.destroyed) return; // (e.g. a rebuild requested by an animation that outlived the layout)
+    if(this.destroyed) return; // Such as a rebuild requested by an animation that outlived the layout.
     // Wrapper around each layout's doBuild(). Subclasses implement doBuild(); this
     // wrapper guarantees the `pasting` guard is cleared once a (re)build completes,
     // even if doBuild() returns early (e.g. BookLayout.doBuild returns when
@@ -402,15 +403,17 @@ class Layout {
   }
 
   shows(pg) {
-    // true iff @pg is on screen
+    // Whether @pg is visible: its element is in the document, and at least partly inside the window.
+    // Book and Scroll have their own versions.
     if (!pg.elm?.isConnected) return false;
     let r = getBox(pg.elm);
     return r.width > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
   }
 
   markInserted(score, pn, count, force) {
-    // (Table's Marked, or @force) @count pgs inserted at @pn in @score are a section of their own, and the
-    // section after them keeps its own: each starts at a bookmark (pn 1 needs none)
+    // In Table's Marked, or with @force, the @count pgs inserted at @pn in @score are a section of
+    // their own, and the section after them keeps its own: each starts at a bookmark, which
+    // pn 1 doesn't need.
     if (!this.marked && !force) return;
     for (let pg of [score.pgs[pn - 1], score.pgs[pn - 1 + count]])
       if (pg && score.pnOf(pg) > 1) pg.bookmark ||= nextBkColor(pg);
@@ -437,7 +440,7 @@ class Layout {
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, w, h);
     if(pg.mozCanvas) ctx.drawImage(pg.mozCanvas, 0, 0, w, h);
-    if(pg.inflated) // (else pg is still rendering in the background: a blank page will do)
+    if(pg.inflated) // Otherwise pg is still rendering in the background, and a blank page will do.
       ctx.drawImage(pg.canvas.toCanvasElement(w / pg.canvas.getWidth()), 0, 0, w, h);
     return snap;
   }
@@ -614,10 +617,11 @@ class Layout {
             _score_.numbers.pn = Math.max(1, pn - 1) // choose different one
           else if(pn < current) // active pg must decrement
             _score_.numbers.pn -= count;
-          // The model has been mutated, but the DOM not yet rebuilt: block new
-          // gestures until build() (run by the animation) rebuilds.
+          // The pages are cut from the score, and the current page number adjusted, but the
+          // layout on screen still shows them until build(), run during the animation, rebuilds
+          // it. Block new gestures until then.
           this.pasting = true;
-          let cloning = Promise.all(section.map((pg) => pg.clone(true))); // (clone captures pg's state synchronously, before any rebuild)
+          let cloning = Promise.all(section.map((pg) => pg.clone(true))); // clone captures pg's state synchronously, before any rebuild.
           if(layoutKey == "table")
             await this.animateToCell(pg, srcBox, false, pasteCell, layoutKey, () => this.build(false));
           else // as with copy, fly a snapshot, but rebuild the layout (sans pg) beneath it as it flies
@@ -640,7 +644,7 @@ class Layout {
           let pastePgs = pasteCell.pgs;
           score.pgAdd(pastePgs, pn);
           this.markInserted(score, pn, pastePgs.length);
-          // (the elms, not the pgs: a book layout may deflate a pg during the clone)
+          // The elms, not the pgs: a book layout may deflate a pg during the clone.
           let pasteElms = pastePgs.map((pg) => pg.thumbElm || pg.elm).filter((elm) => elm);
           pasteElms.forEach((elm) => elm.style.opacity = 0);
           pasteCell.pgs = await Promise.all(pastePgs.map((pg) => pg.clone(true))); // clone pgs for any subsequent paste
@@ -674,13 +678,14 @@ class Layout {
           let wasLocked = mergeCell.locked;
           // The pages to merge, kept while the cell is armed (so they're the same for each page tapped)
           let range = mergeCell.range ?? { from: 1, to: Infinity }, pgKnt = range.pgKnt;
-          // (the file's name on its own line, bold, and italic as in other dialogs, and the page number bold, as in the sliders)
+          // The file's name goes on its own line, bold, and italic as in other dialogs, and the page
+          // number is bold, as in the sliders.
           let name = `<i${pageKey == "merge" ? ' translate="no"' : ""} style="display:block;max-width:16em;margin:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:.15em;font-weight:600">${escapeHtml(range.name ?? "PDF")}</i>`;
           let at = `${pn > score.pnOf(pg) ? "after" : "before"} page <b style="font-weight:600">${pnToHtml(pn > score.pnOf(pg) ? pn - 1 : pn)}</b>`;
           let dlg = dialog(`${verb}:${name}${at}<br>(restarts undo history)<div class="dialog__sliders"><div></div></div>`,
             { [verb]: { svg: verb == "Merge" ? "Merge" : "Import Page" }, Cancel: { svg: "Cancel" } },
             async (_e, _prop, tag, args) => {
-              args.close(); // (before the Shade, which a modal dialog would hide)
+              args.close(); // Close it before the Shade shows, since a modal dialog would hide the Shade.
               if (tag == verb) {
                 let { from, to } = range;
                 _shade_.show(verb == "Merge" ? "Merging..." : "Importing...", 50);
@@ -720,11 +725,12 @@ class Layout {
           settings.classList.add("dialog__settings");
           dlg.msg.append(settings);
           if (pgKnt > 1) sliders.replaceWith(new SliderGroup(range, {
-            // (numbered as in the pdf's score: see checkMergePdf in file.js)
+            // Numbered as in the pdf's score: see checkMergePdf in file.js.
             from: { min: 1, max: pgKnt, msg: (_tag, value) => "From: " + pnToHtml(value, range.numbers), col: 1 },
             to: { min: 1, max: pgKnt, msg: (_tag, value) => "To: " + pnToHtml(value, range.numbers), col: 2 },
           }, (_e, tag, _value, group) => {
-            // (the moved slider stops at the other: From can't pass To, nor To From, as in Print's panel)
+            // The moved slider stops at the other one: From can't pass To, nor To From, as in Print's
+            // panel.
             if (range.from > range.to) range[tag] = range[tag == "from" ? "to" : "from"];
             group.refresh();
           }).elm);
@@ -737,7 +743,7 @@ class Layout {
             async (_e, _prop, tag, args) => {
               args.close();
               if(tag == "Flatten") for (let pg of section) {
-                await pg.inflate(false, false); // (a section's other pgs may not be)
+                await pg.inflate(false, false); // A section's other pgs may not be inflated.
                 pg.flattenObjects();
               }
             });
@@ -1207,7 +1213,8 @@ class BookLayout extends Layout {
         let y = eup.clientY - spineBox.y;
         let flipping = (advancing && x <= 0) || (!advancing && x > 0);
         drag.up(eup) ;
-        // (a jab flips; a fling flips or flops by its direction: leftward turns the right page, rightward the left)
+        // A jab flips. A fling flips or flops by its direction: leftward turns the right page,
+        // rightward the left.
         if(drag.jab) flipping = true ;
         else if(drag.vX) flipping = advancing == (drag.vX < 0) ;
         if(drag.vX) drag.boost(1.5, 2) ;
@@ -1523,7 +1530,8 @@ class BookLayout extends Layout {
   }
 
   shows(pg) {
-    // true iff @pg is on the open spread (the other slots hold the pgs either side of it)
+    // Whether @pg is visible: a Book keeps six slots, of which slots 2 and 3 are the open
+    // spread. The others hold the pages either side of it, ready for a flip but out of sight.
     return !!pg.elm && (this.slots[2].contains(pg.elm) || this.slots[3].contains(pg.elm));
   }
 
@@ -1536,7 +1544,7 @@ class BookLayout extends Layout {
       // Mount the pgs just where a flip (and its pgShift) would have left them:
       // slot i holds pg pn0 + i, the visible spread (slots 2, 3) first.
       cancelAnimationFrame(this.flipFrame);
-      this.animId++; // (drops a flip in flight, and the pgShift it would end with)
+      this.animId++; // Drops a flip in flight, and the pgShift it would end with.
       this.inOp = false;
       this.pn0 = pn0;
       // The spread is shown only once both its pgs are mounted, and then fades in:
@@ -1547,7 +1555,8 @@ class BookLayout extends Layout {
       try {
         for (let [slot, nonblocking] of [[2, false], [3, false], [0, true], [1, true], [4, true], [5, true]])
           await this.pgMount(pn0 + slot, slot, nonblocking);
-        // (after layoutSlots: it re-appends the slots, which would cancel a transition under way)
+        // The fade starts only after layoutSlots: it re-appends the slots, which would cancel a
+        // transition already under way.
         this.layoutSlots();
         reflow();
         fade = `opacity ${fadeMs}ms ease-out`;
@@ -1576,7 +1585,7 @@ class BookLayout extends Layout {
   }
 
   layoutSlots() {
-    // (Re) arrange slot layout with respect to the spine. Called by init,
+    // Rearrange the slots with respect to the spine. Called by init,
     // called after a page is flipped, and called when current page changed by api.
     // Note the visit order is 0,1,2,5,4,3, so that slots 2,3 are on top of div stack:
     // like this:
@@ -1889,7 +1898,7 @@ class ScrollLayout extends Layout {
 
     let pn = parseInt(_score_.numbers.pn);
     if (animated) {
-      // (fly out of the cell to the center, or the user's pan-zoom, for a 1-page score too)
+      // Fly out of the cell to the center, or to the user's pan-zoom, for a 1-page score too.
       let iconBox = getBox(dataIndex("tag", this.cell.elm).cellIcon);
       numb(this.elm, _gs_);
       animate(this.elm,
@@ -1906,7 +1915,7 @@ class ScrollLayout extends Layout {
       this.sash.style[this.props.LEFT] = (startSashStart / _pxPerEm_) + "em";
       this.pgGoTo(pn, true);
     } else {
-      await this.pgGoTo(pn, false); // (awaited so the pgs are mounted when build() resolves)
+      await this.pgGoTo(pn, false); // Awaited so the pgs are mounted when build() resolves.
     }
   }
 
@@ -2004,8 +2013,9 @@ class ScrollLayout extends Layout {
   }
 
   shows(pg) {
-    // true iff @pg is on screen: its frame clips the sash, and a sliver of a pg isn't shown. Most
-    // of it is in the frame, or (a pg larger than the frame) most of the frame is it.
+    // Whether @pg is visible: the frame clips the sash, and a sliver of a page peeking in at an
+    // edge doesn't count. Most of the page must be inside the frame or, for a page larger than
+    // the frame, it must fill most of the frame.
     if (!pg.elm?.isConnected) return false;
     let r = getBox(pg.elm), f = getBox(this.frame);
     let most = (lo, hi, flo, fhi) => Math.min(hi, fhi) - Math.max(lo, flo) >= .9 * Math.min(hi - lo, fhi - flo);
@@ -2232,7 +2242,7 @@ class TableLayout extends Layout {
 
    */
 
-  static gridMargin = `${1.25 / _dvPxRt_}em`;
+  static gridMargin = `${1.25 / _smallScreen_}em`;
 
   static css = css(
     "TableLayout",
@@ -2260,19 +2270,19 @@ class TableLayout extends Layout {
         }
         .TableLayout__pn {
           position:absolute;
-          font-size:${1 / _dvPxRt_}em;    
-          line-height:${1 / _dvPxRt_}em; 
+          font-size:${1 / _smallScreen_}em;    
+          line-height:${1 / _smallScreen_}em; 
           color: #000; /* on the page, which is white in every theme */
           text-shadow: .075em 0 .2em #bbb, -.075em 0 .2em #bbb, 0 .075em .2em #bbb, 0 -.075em .2em #bbb;
           pointer-events: none;
           z-index: 2;
         }
-        /* (Marked) the number of pages in a thumbnail's section, across from its page number */
+        /* In Marked, the number of pages in a thumbnail's section, across from its page number */
         .TableLayout__count {
           position: absolute;
           right: .3em;
           top: .1em;
-          font-size: ${.7 / _dvPxRt_}em;
+          font-size: ${.7 / _smallScreen_}em;
           line-height: 1.2;
           display: flex;
           align-items: center;
@@ -2389,12 +2399,13 @@ class TableLayout extends Layout {
       let ahead = (k) => {
         if (k >= this.gridCoords.length || cancelled || this.destroyed) return;
         let next = () => { done[k] = performance.now(); ahead(k + 3); };
-        // (buildPg awaits it and sees any error: next() also quiets one a cancel leaves unawaited)
+        // buildPg awaits it and sees any error. next() also quiets an error that a cancel leaves
+        // unawaited.
         (thumbs[k] = this.score.pgs[this.gridCoords[k].pn - 1].getThumbElm(false, () => this.destroyed || cancelled)).then(next, next);
       };
       [0, 1, 2].forEach(ahead);
       let gen = async(i) => {
-        if(this.destroyed) return; // (runs from delay(): may outlive the layout)
+        if(this.destroyed) return; // It runs from delay(), so it may outlive the layout.
         dialogElm.firstChild.innerHTML = `Building: ${Math.round((i/pgCount)* 100)}%<hr>`;
         let {pn, top} = this.gridCoords[i];
         // Potentially expand the gridHeight to accomodate the next row:
@@ -2404,8 +2415,8 @@ class TableLayout extends Layout {
         if (nextTop < Layout.margin) this.toXY(Layout.margin, nextTop);
         let elm = await this.buildPg(pn, thumbs[i]);
         if(!elm) return;
-        // Parallel renders finish in bunches: space their appends by the recent mean interval
-        // (the first 3: by the mean since the build began)
+        // Parallel renders finish in bunches: space their appends by the recent mean interval.
+        // The first 3 are spaced by the mean since the build began.
         await new Promise((res) => delayMs(shown + (done[i] - (done[i - 3] ?? start)) / Math.min(i + 1, 3) - performance.now(), res));
         if(this.destroyed) return;
         shown = performance.now();
@@ -2528,12 +2539,12 @@ class TableLayout extends Layout {
     }
     else
       clearChildren(elm);
-    // (Marked) the number of pgs in the thumbnail's section
+    // In Marked, the number of pgs in the thumbnail's section.
     let countElm = elm.querySelector(".TableLayout__count");
     if (this.marked) {
       let count = this.sectionCount(pn);
       countElm ??= helm(`<div class="TableLayout__count"></div>`);
-      countElm.innerHTML = `${count}${iconSvg("Page", { size: "1.2em" })}`; // (a number and the pages icon: no words to translate)
+      countElm.innerHTML = `${count}${iconSvg("Page", { size: "1.2em" })}`; // A number and the pages icon, so no words to translate.
       elm.append(countElm);
     }
     else countElm?.remove();
@@ -2684,7 +2695,7 @@ class TableLayout extends Layout {
       if(this.toPn == 1) this.layout.grid.prepend(this.active);
       else {
          let sibling = this.layout.grid.children.item(this.toPn-2);
-         // (after a cancelled build, the grid may end before toPn: then append)
+         // After a cancelled build, the grid may end before toPn: then append.
          if (sibling) sibling.after(this.active);
          else this.layout.grid.append(this.active);
       }
@@ -2710,7 +2721,7 @@ class TableLayout extends Layout {
       if (this.toPn == null) {
         if (count == score.pgs.length) {
           toast("Can't cut last section.");
-          layout.grid.append(active); // (off the body, s.t. the rebuild clears it)
+          layout.grid.append(active); // Off the body, so that the rebuild clears it.
           return layout.build(false);
         }
         layout.pasting = true;
@@ -2729,7 +2740,7 @@ class TableLayout extends Layout {
         layout.markInserted(score, first, count);
         layout.pnPost(first);
       }
-      layout.grid.append(active); // (off the body, s.t. the rebuild clears it)
+      layout.grid.append(active); // Off the body, so that the rebuild clears it.
       await layout.build(false);
     }
   }
@@ -2754,7 +2765,7 @@ e.taken = true ;
         // toggle bookmark for this pg
         setBookmark(pnElm, pg.bookmark = pg.bookmark ? null : nextBkColor(pg));
         _body_.dispatchEvent(new CustomEvent("BOOKMARK"));
-        if (this.marked && !pg.bookmark && pn != 1) this.build(false); // (its section joins the one before)
+        if (this.marked && !pg.bookmark && pn != 1) this.build(false); // Its section joins the one before.
       });
     };
 
@@ -2771,23 +2782,26 @@ e.taken = true ;
 
     listen(this.layout, "pointerup", async (eup) => {
       this.bMarkTimer.cancel();
-      let finale = () => {
-        if(!built) delay(1, () => finale());
+      let endGesture = () => {
+        if(!built) delay(1, () => endGesture());
         else {
           unlisten(this.navMv);
           this.navMv = null;
           if(cursor) cursor.up(eup);
         }
       }
-      finale();
+      endGesture();
      },
      { once: true }
     );
 
+    // The pointerup's endGesture waits for built before it ends the drag. Set it in a finally, so
+    // that it's set even if pgGoTo throws or the layout is destroyed meanwhile: otherwise endGesture
+    // would keep polling forever.
     try {
       await this.pgGoTo(pn);
     } finally {
-      built = true; // (even if the layout was destroyed meanwhile, or finale would poll forever)
+      built = true;
     }
 
     this.navMv = listen(this.layout, "pointermove", (emv) => {
@@ -2798,7 +2812,7 @@ e.taken = true ;
            return;
          }
          this.bMarkTimer.cancel();
-         // (no active pg if a newer build superseded this pgGoTo: nothing to drag)
+         // No active pg if a newer build superseded this pgGoTo: nothing to drag.
          if(!cursor && !this.active) return;
          if(!cursor) cursor = new this.Organizer(e, this);
          cursor.mv(emv);
@@ -2823,7 +2837,7 @@ e.taken = true ;
     }
     let upper = this.active == elm && elm.pg?.canvas?.upperCanvasEl;
     if (!upper) return;
-    // (an event's own fields initialize its copy)
+    // An event's own fields initialize its copy.
     for (let ev of [e, ...seen]) upper.dispatchEvent(new PointerEvent(ev.type, ev));
   }
 
@@ -2895,8 +2909,8 @@ class Pager {
     .Pager {
       position:absolute;
       top:0;
-      font-size: ${50 / _dvPxRt_}px;
-      line-height: ${50 / _dvPxRt_}px;
+      font-size: ${50 / _smallScreen_}px;
+      line-height: ${50 / _smallScreen_}px;
       text-align:center;
       transition: opacity calc(350ms * var(--anim)) ease-in-out;
      }
@@ -2921,7 +2935,7 @@ class Pager {
      .Pager--hidden .Pager__bookmark { visibility: hidden; }`);
 
   static id = 0;
-  static width = 45 / _dvPxRt_; // px
+  static width = 45 / _smallScreen_; // px
 
   elm = helm(
     `<div data-tag="pager" class="Pager" translate="no" data-gb="turning-pages">
@@ -2934,7 +2948,7 @@ class Pager {
     // @pnFunc(numbers) returns the page number this pager stands for, i.e. the page
     // at its end of the layout. The cursor shows it, and sits at its position, s.t.
     // a pager for the rightmost page doesn't sit at the leftmost page's position.
-    // (Outside 1..pgCount: no page at that end; the cursor shows a dot.)
+    // Outside 1..pgCount there's no page at that end, and the cursor shows a dot.
     // @toPn(pn) converts this pager's page number to the layout's pn, when the
     // user drags the cursor to a page
     Object.assign(this, dataIndex("tag", this.elm));
@@ -3078,7 +3092,8 @@ class Pager {
     // dragPn: the page under the cursor, which is this pager's page number (not
     // necessarily the layout's pn: see toPn)
     let dragPn = clamp(this.pnFunc(_score_.numbers), 1, pgCount);
-    // (a long press that bookmarks, and leaves pn as it was, isn't also a page change: no page flip after it)
+    // A long press that bookmarks, and leaves pn as it was, isn't also a page change: no page
+    // flip after it.
     let pnWas = _score_.numbers.pn, marked = false;
     // display:block (overriding .floatingMsg's flex): the page number is drawn with
     // zero-advance Bravura time-sig glyphs whose ink overflows the box; iOS/WebKit

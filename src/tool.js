@@ -207,8 +207,8 @@ class Piano {
     .Piano__options {
       position:absolute;
       width:27em;
-      height:10.25em; /* (the Size face's height: the lists in the others scroll) */
-      top:6em; /* (centered on the keys: they show above and below it, to watch them move) */
+      height:10.25em; /* The Size face's height: the lists in the other faces scroll. */
+      top:6em; /* Centered on the keys, which show above and below it, so you can watch them move. */
       z-index:150;
       background: var(--panel-bg);
       border-radius: var(--border-radius);
@@ -232,16 +232,16 @@ class Piano {
       min-height:0;
       overflow-y:auto;
       scrollbar-width:none;
-      touch-action:none; /* (a drag scrolls it: see buildOptions) */
+      touch-action:none; /* A drag scrolls it: see buildOptions. */
     }
     .Piano__options__options::-webkit-scrollbar {
       display:none;
     }
-    .Piano__options .TabView__faces { /* (so a face fills what's below the tabs, not the whole panel) */
+    .Piano__options .TabView__faces { /* So a face fills what's below the tabs, not the whole panel. */
       position:relative;
       top:0;
     }
-    .Piano__options .Tab__tag { /* (four tabs share the width) */
+    .Piano__options .Tab__tag { /* Four tabs share the width. */
       width:auto;
       flex:1;
       padding:0 .3em;
@@ -395,7 +395,7 @@ class Piano {
       listen(this.pitchButton, "pointerdown", (e) => {
         e.stopPropagation();
         e.taken = true ;
-        // (a greyed-out button still says why, when tapped)
+        // A greyed-out button still says why when it's tapped.
         if (this.micMissing) return dialog("No microphone was found.", { OK: { svg: "OK" } });
         if (this.yinFailed) return dialog("The pitch detector couldn't start.", { OK: { svg: "OK" } });
         this.marker.remove();
@@ -555,7 +555,7 @@ class Piano {
 
       // define the source node: oscillator or audio buffer:
       if (piano) {
-       if (!(pianoSamples[midiNum] instanceof AudioBuffer)) return; // (still decoding: see buildAudio)
+       if (!(pianoSamples[midiNum] instanceof AudioBuffer)) return; // Still decoding: see buildAudio.
        source = new AudioBufferSourceNode(actx);
        source.buffer = pianoSamples[midiNum];
       }
@@ -645,9 +645,8 @@ class Piano {
       }
     }));
 
-    // (on the window, capturing: a key finger that's part of a pinch-zoom ends
-    // in a pointerup the pinch stops before it reaches the keyboard, and the
-    // key would stay down)
+    // Listen on the window, capturing: a key finger that's part of a pinch-zoom ends in a
+    // pointerup that the pinch stops before it reaches the keyboard, and the key would stay down.
     this.panel.listeners.push(listen(window, ["pointerup", "pointercancel"], (e) => {
       if (!this.pointerKeys.has(e.pointerId)) return;
       let currentMidiOffset = this.pointerKeys.get(e.pointerId);
@@ -900,9 +899,9 @@ class Piano {
       };
     }
 
-    // Size tab: the Piano's width, and which keys it shows when they don't all fit
-    // (both counted in white keys, from the lowest: the keys overlap, so a key's
-    // share of the keyboard is its width / the number of white keys)
+    // Size tab: the Piano's width, and which keys it shows when they don't all fit. Both are
+    // counted in white keys, from the lowest: the keys overlap, so a key's share of the
+    // keyboard is its width / the number of white keys.
     {
       let tags = dataIndex("tag", helm(
         `<div data-tag="size" style="padding-top:1em" class="Piano__options-face">
@@ -933,7 +932,7 @@ class Piano {
           if (tag == "width") {
             // The panel grows about its middle, so the keys move by half the change to stay put
             let W = this.panel.panel.clientWidth, left = parseFloat(getComputedStyle(this.keyboard).left) || 0;
-            this.panel.panel.style.width = pxToEm(value * w, this.panel.elm); // (em, so zooming scales it)
+            this.panel.panel.style.width = pxToEm(value * w, this.panel.elm); // In em, so zooming scales it.
             this.placeKeyboard(left + (this.panel.panel.clientWidth - W) / 2);
             // ...and so do these settings, if they were dragged (else they're centered)
             let frame = optionsView.frame;
@@ -952,7 +951,7 @@ class Piano {
       // range only moves when the keys are wider than the panel.
       this.syncSize = () => {
         let K = this.keyboard.offsetWidth, W = this.panel.panel.clientWidth, w = K / whites.length;
-        if (!w) return; // (not laid out yet)
+        if (!w) return; // Not laid out yet.
         Object.assign(sizeGroup.defs.range, { max: Math.max(0, (K - W) / w), disabled: K <= W });
         size.width = W / w;
         size.range = Math.max(0, -(parseFloat(getComputedStyle(this.keyboard).left) || 0) / w);
@@ -1147,7 +1146,8 @@ class Clock extends Surface {
 
   show() {
     super.show();
-    // (a flung panel is only hidden, and its cell shows it again: restart the clock hide() stopped)
+    // A flung panel is only hidden, and its cell shows it again: restart the clock that hide()
+    // stopped.
     if (this.clockSchedule.cancelled && this.hourHand) {
       this.clockSchedule.cancelled = false;
       this.refreshClock();
@@ -1317,7 +1317,7 @@ class Stopwatch extends Surface {
   start() {
     // The watch svg builds a couple of frames after the Stopwatch is constructed
     // (Surface's constructor defers build()), and the panel's buttons can be tapped
-    // before that: ignore them until then. (WebKit monkey seeds 1727, 1773.)
+    // before that: ignore them until then. WebKit monkey seeds 1727 and 1773 found this.
     if (!this.watch) return;
     this.animatePusher(this.crownPusher);
     let now = performance.now();
@@ -1550,8 +1550,8 @@ conductor = `<defs>
 
   play(bool) {
     this.ticker.cancel();
-    // (this.pause is part of the svg that build() creates once the pattern is known, a
-    // moment after the panel opens: its Play button can be tapped before that.)
+    // this.pause is part of the svg that build() creates once the pattern is known, a moment
+    // after the panel opens, and its Play button can be tapped before that.
     if (this.pause) this.pause.textContent = bool ? "" : "\ue4c0";
     this.playGen = (this.playGen | 0) + 1;
     if (bool) {
@@ -1666,7 +1666,7 @@ conductor = `<defs>
       let tempo = 1 / (dur / 60000);
       tempo = clamp(tempo, 20, 220) ;
       this.panel.cell.stash.tempo = Math.round(tempo);
-      // (this.bpm is part of the svg that build() creates a moment after the panel opens.)
+      // this.bpm is part of the svg that build() creates a moment after the panel opens.
       if (this.bpm) this.bpm.textContent = Math.round(tempo);
       this.panel.tempoGroup.refresh();
       this.tempo = tempo;
@@ -2119,7 +2119,7 @@ class Review {
 
     [this.actx, this.bus] = Actx.get();
     this.analyser = this.actx.createAnalyser();
-    this.analyser.fftSize = 8192; // (fine enough bins for the spectrogram's low octaves: ~6 Hz at 48 kHz)
+    this.analyser.fftSize = 8192; // Bins fine enough for the spectrogram's low octaves: ~6 Hz at 48 kHz.
     this.analyser.minDecibels = -90;
     this.analyser.minDecibels = -120;
     this.analyser.maxDecibels = -10;
@@ -2168,7 +2168,7 @@ class Review {
         this.options.classList.add("hidden");
         this.wave();
       }
-      else { // (tag == "Options") 
+      else { // tag == "Options"
         this.options.classList.remove("hidden");
         this.viewer.classList.add("hidden");
       }
@@ -2250,17 +2250,17 @@ class Review {
       for (let device of this.devices.filter((device) => device.kind == kind)) {
         let key = `${prefix} ${Object.keys(names).length + 1}`;
         let name = device.label || key, n = 1;
-        while (names[name]) name = `${device.label || key} (${++n})`; // (two of the same model)
+        while (names[name]) name = `${device.label || key} (${++n})`; // Two of the same model.
         names[name] = key;
         mediaDevicesSpec[key] = device;
       }
-      if (!mediaDevicesSpec[this.stash[prop]]) this.stash[prop] = `${prefix} 1`; // (the device it had is gone)
+      if (!mediaDevicesSpec[this.stash[prop]]) this.stash[prop] = `${prefix} 1`; // The device it had is gone.
       let current = Object.keys(names).find((name) => names[name] == this.stash[prop]);
-      let select = new Select(Object.keys(names), current, this.panel, () => false); // (names come from the hardware)
-      select.focusOnBuild = false; // (two side by side: a focused one would look chosen)
+      let select = new Select(Object.keys(names), current, this.panel, () => false); // The names come from the hardware.
+      select.focusOnBuild = false; // There are two side by side, and a focused one would look chosen.
       this[prop == "audioSrc" ? "audioSelect" : "videoSelect"].replaceWith(select.elm);
       listen(select.toggle, "SELECTED", async (e) => {
-        if (names[e.detail] == this.stash[prop]) return; // (also fired for the initial choice)
+        if (names[e.detail] == this.stash[prop]) return; // Also fired for the initial choice.
         this.stash[prop] = names[e.detail];
         this.mediaStream.getTracks().forEach(track => track.stop());
         await this.restart();
@@ -2303,7 +2303,7 @@ class Review {
       // the readout counts back from now (the scrubber's right end): "−1:05" is 1:05 ago
       time: {min:0, max:0, step:1, value:0,
       msg: (tag, value) => {
-        let max = this.scrubber?.defs.time.max ?? value; // (msg runs once before this.scrubber is set)
+        let max = this.scrubber?.defs.time.max ?? value; // msg runs once before this.scrubber is set.
         let back = Math.max(0, Math.round((max - value) / 1000));
         return (back ? "\u2212" : "") + Math.floor(back / 60) + ":" + String(back % 60).padStart(2, "0");
       }}},

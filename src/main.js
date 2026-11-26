@@ -219,7 +219,7 @@ class Gestures {
       emv.stopImmediatePropagation();
       if (pg) {
         this.crop(pg, 1, emv.clientX - startX, emv.clientY - startY, emv.clientX, emv.clientY);
-        [startX, startY] = [emv.clientX, emv.clientY]; // (crop deltas are incremental)
+        [startX, startY] = [emv.clientX, emv.clientY]; // Crop deltas are incremental.
         return;
       }
       let dx = emv.clientX - startX, dy = emv.clientY - startY;
@@ -246,7 +246,7 @@ class Gestures {
     // When cropping, a pinch crops the pg under both fingers, and nothing else zooms
     let pg = this.cropping() ? this.pgAt(this.tr1.e.clientX, this.tr1.e.clientY) : null;
     if (pg && pg !== this.pgAt(this.tr2.e.clientX, this.tr2.e.clientY)) pg = null;
-    let last = { ratio: 1, midX: mid0X, midY: mid0Y }; // (crop deltas are incremental)
+    let last = { ratio: 1, midX: mid0X, midY: mid0Y }; // Crop deltas are incremental.
     let targets = new Map();
     if (!this.cropping()) for (let target of this.pzTargets())
       targets.set(target, {
@@ -319,7 +319,7 @@ async function main() {
     // first draw it full size but all but invisible: on a cold start, the gpu's first
     // raster of it (shader compiles, texture uploads) would otherwise stall the spin
     Object.assign(_menu_.elm.style, { left: innerWidth/2+"px", top: innerHeight/2+"px", fontSize: dim + "em", opacity: .01 });
-    // (wait till frames come on time again: 3 in a row, at most a second)
+    // Wait until frames come on time again: 3 in a row, for at most a second.
     for (let t = performance.now(), t0 = t, n = 0, t1; n < 3 && t - t0 < 1000; t = t1)
       n = (t1 = await new Promise(requestAnimationFrame)) - t < 25 ? n + 1 : 0;
     _menu_.elm.style.opacity = "";
@@ -382,7 +382,7 @@ async function main() {
         let reverse = _score_?.numbers?.reverse
         let forwardBookMarks = e.ctrlKey || forward == "Marks";
         let reverseBookMarks = e.ctrlKey || reverse == "Marks";
-        switch (e.key) { // (not e.code: a keypad arrow, or a synthetic key from e.g. Face control, may lack it)
+        switch (e.key) { // Not e.code: a keypad arrow, or a synthetic key from, say, Face control, may lack it.
           case "ArrowLeft":
           case "ArrowUp":
           case "PageUp":
@@ -466,7 +466,8 @@ async function main() {
       stasher.cancel();
       stasher.run(3500, () => localStorage.setItem("menu", _menu_.stashToJson("local"))) ;;
     })
-    // (the stasher's Schedule runs on animation frames, which stop while the page is hidden: stash as it hides)
+    // The stasher's Schedule runs on animation frames, which stop while the page is hidden, so
+    // stash the menu as the page hides too.
     listen(document, "visibilitychange", () => document.hidden && localStorage.setItem("menu", _menu_.stashToJson("local")));
   }
 

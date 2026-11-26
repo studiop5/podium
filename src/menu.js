@@ -207,15 +207,13 @@ class Menu {
   /*
      Ascii art rendering of the Menu's dom hierarchy:
 
-                                     elm === menu (pz)
-                                          |
-                                   ________________
-                                  /               \
-                            menuHolder       recentColors
+                           elm === menu (pz)
+                                |
+                            menuHolder
                                 |
                   _________________________________________________ 
                   /                          / ........ \         \
-             diskHolder                 onpg  ring*........ ring*     grip
+             diskHolder                   ring*........ ring*     grip
                  |                          |
                disk                      ______
                  |                       /....\
@@ -239,7 +237,6 @@ class Menu {
                </div>
              </div>
              <div data-tag="grip" class="Menu__grip" data-gb="grip"></div>
-             <datalist data-tag="recentColors" id="recentColors"></datalist>
            </div>`);
 
   getSizes() {
@@ -328,8 +325,8 @@ class Menu {
         localStorage.setItem("menu", this.stashToJson("local"));
         // A stored stash from a different version means a returning user has
         // just launched a new release: show a one-time what's-new notice.
-        // (First-time users never reach here — stashDefaults carries the
-        // current version.)
+        // First-time users never reach here: stashDefaults carries the
+        // current version.
         delay(2, () => dialog(
           `${iconSvg("Podium", { size: "4em" })}<br>
            PODIUM has been updated to version <strong>${_podiumVersion_}</strong>.<br><br>
@@ -690,7 +687,7 @@ class Menu {
     // actions:
 
     this.listen("page/up", () => this.activateRing(rings.page));
-    paths = Object.keys(rings.page.cells).filter((key) => key != "numbers").map((path) => `page/${path}/`); // (Numbers: a tap opens its panel, below)
+    paths = Object.keys(rings.page.cells).filter((key) => key != "numbers").map((path) => `page/${path}/`); // Not Numbers: a tap on it opens its panel, below.
     this.listen(paths.map((path) => path + "up"), (cell) => this.activateCell(rings.page.activeCell === cell ? null :cell, rings.page));
     this.listen(paths.map((path) => path + "long"), (cell) => this.toggleLock(cell));
     this.listen(["page/numbers/","page/import/","page/add/","page/magnify/","page/merge/","page/crop/"].map((path) => path + "out"), (cell) =>  this.openPanel(cell));
@@ -1178,7 +1175,7 @@ class Menu {
     let dur   = clamp(Math.abs(vel) / 0.00000067, 500, 1500);
     let coast = clamp(vel * dur / 2, -0.75, 0.75); // turns travelled while decelerating: at most 3/4 turn
     obj.turn += coast;
-    dur = animMs(dur); // (the spin coasts as far, however fast it's animated)
+    dur = animMs(dur); // The spin coasts as far, however fast it's animated.
     spinElm.style.transition = `transform ${dur}ms ease-out`;
     spinElm.style.transform  = `rotate(${obj.turn}turn)`;
     [...spinElm.children].forEach((child, i) => {
@@ -1350,7 +1347,7 @@ class Menu {
     let classList = cellKey ? cell.elm.classList : cell.cellElm.classList;
     enable ? classList.remove("Menu__cell-disabled") : classList.add("Menu__cell-disabled");
     cell.enabled = enable;
-    window._panels_?.edit?.surface.syncCells(); // (its Paste and Undo)
+    window._panels_?.edit?.surface.syncCells(); // The Edit pad's Paste and Undo follow these cells.
   }
 
   closePanels(except = ["app", "more"]) {
@@ -1479,7 +1476,8 @@ class Menu {
       for (let [ringKey, ring] of Object.entries(this.rings)) {
         stash[ringKey] = {};
         let cells = {};
-        // (layouts are also stashed locally, less their pan-zoom: the last used, for scores that don't carry their own)
+        // Layouts are also stashed locally, less their pan-zoom: the last one used serves scores
+        // that don't carry their own.
         let alsoLocal = source == "local" && ringKey == "layout";
         for (let [cellKey, cell] of Object.entries(ring.cells)) {
           if (cell.stash && (!source || !cell.storage || cell.storage == source))
@@ -1811,14 +1809,14 @@ class Menu {
           canvas.on('mouse:up', onUp);
         }
       }
-    }, Pg.customProps); // (the copy keeps Podium's custom properties)
+    }, Pg.customProps); // The copy keeps Podium's custom properties.
   }
 
   cutCopyObject(obj, canvas, isCut, at = null) {
-    // (@at: a pointer event to fly from, e.g. where an object dragged off its page was let go)
+    // @at: a pointer event to fly from, such as where an object dragged off its page was let go.
     if (this.cutting) return;
     this.cutting = true;
-    // (a copy must keep Podium's custom properties, or it'd no longer be, say, a rastrum)
+    // A copy must keep Podium's custom properties, or it would no longer be, say, a rastrum.
     obj.clone((clone) => { this.pasteObj = this.newlyCreated = clone; }, Pg.customProps);
     this.enableCells("ink/paste", true);
     // Animate: object image flies to paste cell icon

@@ -50,10 +50,18 @@ export { Grid, Pg, Score };
 
 /**
 class Pg
-  Represents a page in a score.  Named Pg, not Pg, and its instances
+  Represents a page in a score.  Named Pg, not Page, and its instances
   generally referred to as pg's, not pages: this is to clearly
   distinguish the class and its instances from more informal uses of
   the term page.
+
+  Page points: the frame a pg's ink, size, crop and content box are measured in.
+  The unit is the PDF point (1/72 inch), on the page as shown: its /Rotate applied
+  (a quarter-turned page's width and height swap), origin at its top-left corner,
+  y down, uncropped, and the same at any zoom. They're not the pdf's own
+  coordinates (origin at the lower left, unrotated, the page box's own offset):
+  toPdf maps one to the other. On screen, the canvas's viewport transform maps them
+  to pixels (see setCropVpt).
 **/
 
 class Pg {
@@ -83,8 +91,8 @@ class Pg {
 
   constructor(score, width, height, json, mozPn = null, background = null) {
     //  @score: reference to Score instance this Pg is part of
-    //  @width: page width in css px's
-    //  @height: page height in css px's
+    //  @width: page width in page points (see above)
+    //  @height: page height in page points
     //  @json: json object representaton of fabric canvas
     //  @mozPn Iff page loaded from a pdf file, this is the pdf file's page number
     //  (1-based). When this value is 0, it means the page was newly
@@ -142,11 +150,11 @@ class Pg {
     // Draw just this.view (all of the page, unless cropped), magnified by its res, and turned (see tiltBy)
     let v = this.view, k = q * this.resOf(v), [emWidth, emHeight] = this.emSize();
     let viewport = Pg.viewport(mozPg, box, { scale: k, offsetX: -v.x * k, offsetY: -v.y * k }, this.turn);
-    // (adopted: a canvas left in helm's template document draws no text, lacking the pdf's fonts)
+    // Adopted: a canvas left in helm's template document draws no text, lacking the pdf's fonts.
     let mozCanvas = document.adoptNode(helm(`<canvas width="${Math.round(v.w * k)}" height="${Math.round(v.h * k)}"
       style="width:${emWidth};height:${emHeight};font-size:1em"></canvas>`));
     [mozCanvas.crop, mozCanvas.turn] = [v, this.turn];
-    // (a re-render, e.g. of a new crop, swaps canvases only once drawn, so it doesn't flash)
+    // A re-render, such as of a new crop, swaps canvases only once drawn, so it doesn't flash.
     let old = this.mozCanvas;
     if (!old) canvas.wrapperEl.append(this.mozCanvas = mozCanvas);
     let ctx = mozCanvas.getContext("2d", { willReadFrequently: true });
@@ -420,7 +428,7 @@ class Pg {
       if(this.undoStack.length == 0) // initialize undo stack on first inflate
         this.undoStack.push(canvas.toDatalessObject(Pg.customProps));
   
-      let pushState = this.pushState = () => { // (also called after a change made without a pointer, e.g. a dropped image)
+      let pushState = this.pushState = () => { // Also called after a change made without a pointer, such as a dropped image.
         stateChanged = false;
         let stack = this.undoStack;
         stack.push(this.canvas.toDatalessObject(Pg.customProps));
@@ -556,7 +564,7 @@ class Pg {
     if(cancelled() || !fabBlob && !direct) return null;
     let pdfBlob = null;
     if(this.mozCanvas || direct) {
-      // (adopted: see renderPdf)
+      // Adopted: see renderPdf.
       let pdfCanvas = document.adoptNode(helm(`<canvas width="${w}" height="${h}"></canvas>`));
       if (direct) {
         try { await this.renderThumb(pdfCanvas, cancelled); }
@@ -656,7 +664,7 @@ class Pg {
   }
 
   get view() {
-    // The part of the page this pg shows, in page units: its crop, if on, else the whole page
+    // The part of the page this pg shows, in page points: its crop, if on, else the whole page
     return this.crop?.on ? this.crop : { x: 0, y: 0, w: this.width, h: this.height };
   }
 
@@ -710,14 +718,14 @@ class Pg {
     // axis, the smaller of it and the page (as turned: see tiltBy) stays within the larger.
     // A crop that's off is turned on, as it was.
     if (!this.inflated) return;
-    this.cropWas ??= [this.crop && { ...this.crop }]; // (for page undo: see Score.pgCrop)
+    this.cropWas ??= [this.crop && { ...this.crop }]; // For page undo: see Score.pgCrop.
     if (!this.crop?.on) this.setCrop({ ...(this.crop ?? this.fitWindow()), on: true });
     // The element shows the crop, within its padding (see pad): client px per page unit,
     // and the page point under @x,@y, which stays where it is in the window
     let { maxWidth: W, maxHeight: H } = this.score, c = this.crop;
     let r = getBox(this.elm), t = r.width / this.elm.offsetWidth;
     let u = this.elm.clientWidth * t / c.w;
-    if (!(u > 0)) return; // (not displayed)
+    if (!(u > 0)) return; // Not displayed.
     let px = c.x + (x - r.left - this.elm.clientLeft * t) / u, py = c.y + (y - r.top - this.elm.clientTop * t) / u;
     let w = clamp(c.w / ratio, Math.min(this.width, this.height * W / H) * Pg.cropMin, W * Pg.cropMax), h = w * H / W;
     let b = Pg.bounds(this.width, this.height, c.a), at = (p, cp, cw, d, win) => p - (p - cp + d / u) * win / cw;
@@ -741,11 +749,11 @@ class Pg {
     // Turn this pg's printed content @d degrees more, clockwise, about the page's centre, to
     // straighten a scan: its crop's a, up to Pg.tiltMax either way. The ink and the crop's window
     // stay as they are. A crop that's off is turned on, as cropBy does.
-    if (!this.inflated || !this.mozPn) return; // (only a pdf page has printed content)
-    this.cropWas ??= [this.crop && { ...this.crop }]; // (for page undo: see Score.pgCrop)
+    if (!this.inflated || !this.mozPn) return; // Only a pdf page has printed content.
+    this.cropWas ??= [this.crop && { ...this.crop }]; // For page undo: see Score.pgCrop.
     let on = this.crop?.on, c = { ...(this.crop ?? this.fitWindow()), on: true };
     let a = Math.round(clamp((c.a ?? 0) + d, -Pg.tiltMax, Pg.tiltMax) * 100) / 100, b = Pg.bounds(this.width, this.height, a);
-    // (the window stays where it is, but within what the turned page now covers)
+    // The window stays where it is, but within what the turned page now covers.
     this.crop = { ...c, a, x: Pg.place(c.x, c.w, b.x, b.w), y: Pg.place(c.y, c.h, b.y, b.h) };
     if (!on) {
       this.fit();
@@ -819,13 +827,13 @@ class Pg {
   }
 
   async contentBox() {
-    // The part of this pg's pdf page that's printed on, [x0, y0, x1, y1] in page units, or null
+    // The part of this pg's pdf page that's printed on, [x0, y0, x1, y1] in page points, or null
     // if none (a blank page, or no pdf), as turned by its crop (see tiltBy). It's drawn small (see Pg.autoSize): a row or column of
     // it is printed on if it holds a few dark pixels (not a speck of dust), but not if it's in a
     // dark band at the page's edge, as scanners leave.
     if (!this.mozPn || !this.score.mozDoc) return null;
     let mozPg = await this.score.mozDoc.getPage(this.mozPn);
-    // (drawn turned, see tiltBy: all of what the turned page covers, see bounds)
+    // Drawn turned, as tiltBy turns it: all of what the turned page covers, as bounds gives it.
     let a = this.crop?.a ?? 0, B = Pg.bounds(this.width, this.height, a);
     let k = Pg.autoSize / Math.max(B.w, B.h), [w, h] = [Math.ceil(B.w * k), Math.ceil(B.h * k)];
     let canvas = document.createElement("canvas");
@@ -841,7 +849,7 @@ class Pg {
       for (let i = 0, p = 0; i < d.length; i += 4, p++) {
         let v = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
         dark[p] = v < 160;
-        inked[p] = v < 200; // (at this size, a small printed number is mostly grey)
+        inked[p] = v < 200; // At this size, a small printed number is mostly grey.
       }
       // The pixels of @on per row and column, within [x0, x1) x [y0, y1)
       let count = (x0, x1, y0, y1, on = dark) => {
@@ -947,10 +955,10 @@ class Pg {
   }
 
   setCropVpt(canvas = this.canvas, v = this.view) {
-    // Draw the ink (kept in uncropped page units) at view @v, by fabric's viewport transform
+    // Draw the ink (kept in page points) at view @v, by fabric's viewport transform
     let k = this.resOf(v), [emWidth, emHeight] = this.emSize();
     canvas.setDimensions({ width: Math.round(v.w * k), height: Math.round(v.h * k) });
-    canvas.setDimensions({ width: emWidth, height: emHeight }, { cssOnly: true }); // (see inflateTracked)
+    canvas.setDimensions({ width: emWidth, height: emHeight }, { cssOnly: true }); // See inflateTracked.
     canvas.setViewportTransform([k, 0, 0, k, -v.x * k, -v.y * k]);
   }
 
@@ -989,8 +997,8 @@ class Pg {
     let moz = css(this.mozCanvas?.crop);
     let ink = css({ x: -v[4] / v[0], y: -v[5] / v[0], w: this.canvas.getWidth() / v[0], h: this.canvas.getHeight() / v[0], a: c.a });
     this.elm.style.overflow = this.crop?.on || moz || ink ? "hidden" : "";
-    this.elm.style.background = this.crop?.on || moz || ink ? Pg.paddingColor : ""; // (not the layout's, while zooming out)
-    // (a transform puts the mozCanvas, last in the dom, above fabric's canvases: keep it below)
+    this.elm.style.background = this.crop?.on || moz || ink ? Pg.paddingColor : ""; // Not the layout's, while zooming out.
+    // A transform puts the mozCanvas, last in the dom, above fabric's canvases: keep it below.
     this.canvas.lowerCanvasEl.style.zIndex = this.canvas.upperCanvasEl.style.zIndex = moz ? 1 : "";
     for (let [el, transform] of [[this.mozCanvas, moz], [this.canvas.lowerCanvasEl, ink], [this.canvas.upperCanvasEl, ink]]) {
       if (!el) continue;
@@ -1096,7 +1104,7 @@ class Pg {
     // Turn @pLibPg's content as this pg's crop turns it (see tiltBy), but not what's drawn on it
     // later (its ink), about the page's centre. Saved, a crop isn't turned: only printed.
     let [x0, y0, x1, y1] = this.box ?? [0, 0, this.width, this.height], [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
-    let t = -this.crop.a * Math.PI / 180, [c, s] = [Math.cos(t), Math.sin(t)]; // (pdf space is y-up: clockwise is -)
+    let t = -this.crop.a * Math.PI / 180, [c, s] = [Math.cos(t), Math.sin(t)]; // Pdf space is y-up, so clockwise is negative.
     let stream = (...ops) => pLibPg.doc.context.register(pLibPg.createContentStream(...ops));
     pLibPg.node.normalize();
     pLibPg.node.wrapContentStreams(
@@ -1171,10 +1179,11 @@ class Pg {
     };
     // A straightened pg's ink is drawn on its turned pdf: where that isn't turned (saved, or printed whole), it's turned back too
     if (this.mozPn && this.crop?.a && !(crop == "print" && this.crop.on)) {
-      let t = this.crop.a * Math.PI / 180, [c, s] = [Math.cos(t), Math.sin(t)], [cx, cy] = [xform.width / 2, xform.height / 2]; // (y-up: anticlockwise is +)
+      let t = this.crop.a * Math.PI / 180, [c, s] = [Math.cos(t), Math.sin(t)], [cx, cy] = [xform.width / 2, xform.height / 2]; // Y-up, so anticlockwise is positive.
       xform.matrix = fabric.util.multiplyTransformMatrices(xform.matrix, [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy]);
       xform.identity = false;
-      // (and a stamp's Rect is all the turned ink covers: a viewer fits its appearance to its Rect)
+      // A stamp's Rect is also all that the turned ink covers: a viewer fits a stamp's appearance
+      // to its Rect.
       let [ma, mb, mc, md, me, mf] = xform.matrix, ps = [[0, 0], [xform.width, 0], [0, xform.height], [xform.width, xform.height]].map(([x, y]) => [ma * x + mc * y + me, mb * x + md * y + mf]);
       xform.rect = [Math.min(...ps.map((p) => p[0])), Math.min(...ps.map((p) => p[1])), Math.max(...ps.map((p) => p[0])), Math.max(...ps.map((p) => p[1]))];
     }
@@ -1257,7 +1266,7 @@ class Pg {
 
         case "path": {
           if (!obj.path || obj.path.length == 0) {
-            console.warn("Path object has empty path, skipping"); // (not obj: a logged object stays alive, and with it its canvas, pg and score)
+            console.warn("Path object has empty path, skipping"); // Not obj: a logged object stays alive, and with it its canvas, pg and score.
             break;
           }
           // Create an svg-style path string. Path points are stored in path
@@ -1409,7 +1418,7 @@ class Pg {
     json.objects = ink == "pdf" ? [] : json.objects.filter((obj) => !obj.flatten);
     json.bookmark = this.bookmark;
     json.crop = this.crop;
-    if (this.crop?.on) json.box = [x0, y0, x1, y1]; // (else the CropBox is it)
+    if (this.crop?.on) json.box = [x0, y0, x1, y1]; // Otherwise the CropBox is the page's box.
     return json;
   }
 
@@ -1526,7 +1535,7 @@ class Score {
       if (EFNames.lookup(idx).decodeText() != "podium") continue;
       let stream = EFNames.lookup(idx + 1, PDFDict).lookup(PDFName.of("EF"), PDFDict).lookup(PDFName.of("F"), PDFStream);
       try { return JSON.parse(new TextDecoder().decode(PDFLib.decodePDFRawStream(stream).decode())); }
-      catch { return null; } // (untrusted: unreadable is as good as none)
+      catch { return null; } // It's untrusted, so unreadable is as good as none.
     }
     return null;
   }
@@ -1552,7 +1561,7 @@ class Score {
     let m = /^D:(\d{4})(\d\d)?(\d\d)?(\d\d)?(\d\d)?(\d\d)?([Z+-])?(\d\d)?'?(\d\d)?'?$/.exec(String(str).trim());
     if (!m) return null;
     let [, y, mo = "01", d = "01", h = "00", mi = "00", s = "00", o, oh = "00", om = "00"] = m;
-    let tz = !o ? "" : o == "Z" ? "Z" : `${o}${oh}:${om}`; // (no offset: local time)
+    let tz = !o ? "" : o == "Z" ? "Z" : `${o}${oh}:${om}`; // No offset means local time.
     let date = new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}${tz}`);
     return isNaN(date) ? null : date;
   }
@@ -1748,8 +1757,8 @@ class Score {
     if (pdfData) {
       this.size = pdfData.byteLength;
       if (!window.pdfjsLib) {
-        // mozilla pdfjsLib is loaded from mozSrc and mozWorkerSrc (strings
-        // (base64-encoded-gzipped strings defined globally) on demand
+        // Mozilla's pdfjsLib is loaded on demand from mozSrc and mozWorkerSrc, base64-encoded,
+        // gzipped strings defined globally.
         let pdfUrl = URL.createObjectURL(await inflate(mozSrc));
         mozSrc = null; // allow gc
         window.pdfjsLib = await import(pdfUrl);
@@ -1838,8 +1847,8 @@ class Score {
         this.created = scoreJson.created || this.created;
         this.modified = scoreJson.modified || this.modified;
         if ("pdfInfo" in scoreJson) this.pdfInfo = scoreJson.pdfInfo;
-        // (else saved by an older Podium: the pdf's Info is the best guess at the original's,
-        // unless Podium made the score itself)
+        // Otherwise it was saved by an older Podium: the pdf's Info is the best guess at the
+        // original's, unless Podium made the score itself.
         else if (/^Podium vers\./.test(this.pdfInfo?.Creator)) this.pdfInfo = null;
         this.quality = scoreJson.quality ?? this.quality;
         if(activate) // don't use stashed values if not activating!
@@ -1857,8 +1866,8 @@ class Score {
         let mozPage = await this.mozDoc.getPage(i);
         // Use the viewport, not mozPage.view: the viewport applies the page's
         // /Rotate, so pg dimensions match what renderPdf will actually draw
-        // (a 90/270-rotated page swaps width and height).
-        // (and of the page's own box, not a CropBox that Podium saved for a crop: see Pg.viewport)
+        // (a 90/270-rotated page swaps width and height). It's the viewport of the page's own box,
+        // not of a CropBox that Podium saved for a crop: see Pg.viewport.
         let pgJson = (pages ?? scoreJson?.pages)?.[i] ?? null;
         let box = Pg.boxOf(pgJson) ?? [...mozPage.view];
         let { width, height } = Pg.viewport(mozPage, box, { scale: 1 });
@@ -1902,7 +1911,7 @@ class Score {
       _menu_.rings.page.cells.merge.pdfData = null;
     }
     if(_score_ === this) _score_ = null;
-    if(EditPanel.pzrTarget?.canvas?.pg?.score === this) EditPanel.update(null); // (else it keeps this score alive)
+    if(EditPanel.pzrTarget?.canvas?.pg?.score === this) EditPanel.update(null); // Otherwise it keeps this score alive.
     let paste = _menu_.rings.page.cells.paste;
     let pasted = paste.pgs?.[0]?.score === this ? paste.pgs : [];
     if(pasted.length) paste.pgs = null;
@@ -2076,7 +2085,7 @@ class Score {
     let [was] = pg.cropWas;
     pg.cropWas = null;
     this.pgCrop(Layout.activeLayout?.cropPgs(pg) ?? [pg], () => ({ ...pg.crop }), pg, was);
-    _panels_.crop?.surface.update(pg); // (the panel crops the page last cropped)
+    _panels_.crop?.surface.update(pg); // The panel crops the page last cropped.
   }
 
   pgCrop(pgs, cropOf, src = null, was = null) {
@@ -2128,8 +2137,9 @@ class Score {
 
   async pgUndo() {
     if(this.undoStack.length) {
-      // (kept in the entry, not on its pgs: a cut pg may be pasted, i.e. added, too. And an added pg is cut
-      // wherever it's been moved to, as moves aren't undone: e.g. a merge's pgs, all at once)
+      // What to undo is kept in the entry, not on its pgs: a cut pg may be pasted, that is, added,
+      // too. And an added pg is cut wherever it's been moved to, as moves aren't undone: a
+      // merge's pgs, for one, all at once.
       let entry = this.undoStack.pop();
       this.setDirty();
       if(entry.turned) await this.pgTurn(entry.turned, -entry.q, entry.crops);
@@ -2329,7 +2339,7 @@ class Score {
           let page = dstPLibDoc.addPage([crop.width * k, crop.height * k]);
           page.setRotation(pLibPg.getRotation());
           page.drawPage(embedded, { x: 0, y: 0, xScale: k, yScale: k });
-          // (it's a new, uncropped page: reopened in Podium, it mustn't be cropped again)
+          // It's a new, uncropped page: reopened in Podium, it mustn't be cropped again.
           Object.assign(pgJson, { crop: null, box: undefined });
         }
         if(window.gc) window.gc();
@@ -2355,8 +2365,8 @@ class Score {
             Array.isArray(this.pdfInfo.Keywords) ? this.pdfInfo.Keywords : this.pdfInfo.Keywords.split(/[,;]\s*/));
         if (this.pdfInfo.Producer) dstPLibDoc.setProducer(this.pdfInfo.Producer);
         if (this.pdfInfo.Creator) dstPLibDoc.setCreator(this.pdfInfo.Creator);
-        // (a pdf date string: new Date() can't parse it, and pdf-lib would write the
-        // resulting Invalid Date as "D:0NaNNaN...")
+        // The Info's dates are pdf date strings: new Date() can't parse them, and pdf-lib would
+        // write the resulting Invalid Date as "D:0NaNNaN...".
         let created = Score.pdfDate(this.pdfInfo.CreationDate);
         if (created) dstPLibDoc.setCreationDate(created);
       } else {
@@ -2373,7 +2383,7 @@ class Score {
     } 
     finally {
       _shade_.onCancel = null;
-      window.cancelPdf = false; // (a cancel after pdf-lib's last setTimeout would throw from the app's next one)
+      window.cancelPdf = false; // A cancel after pdf-lib's last setTimeout would throw from the app's next one.
     }
   }
 

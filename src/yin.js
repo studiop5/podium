@@ -125,7 +125,7 @@ class Yin {
       this.keepaliveStream = null;
     }
     let stream = await this.liveStream(deviceId, () => this.released || startId !== this.startId);
-    if(!stream) return; // (stopped or released meanwhile)
+    if(!stream) return; // Stopped or released meanwhile.
     this.currentStream = stream;
     this.currentSource = this.audioContext.createMediaStreamSource(this.currentStream);
     this.currentSource.connect(this.highPassFilter);
@@ -152,7 +152,7 @@ class Yin {
         stream = await open(id);
       } catch(err) {
         if(err.name == "NotAllowedError") throw err;
-        continue; // (gone, or held by another app)
+        continue; // The device is gone, or held by another app.
       }
       opened = true;
       let track = stream.getAudioTracks()[0];
@@ -160,7 +160,7 @@ class Yin {
       if(track && !track.muted && !cancelled()) return stream;
       stream.getTracks().forEach(track => track.stop());
       if(cancelled()) return null;
-      if(id === null) // (with permission given, the others' ids are known)
+      if(id === null) // Once permission is given, the other devices' ids are known.
         for (let device of await navigator.mediaDevices.enumerateDevices())
           if(device.kind == "audioinput" && !["default", "communications"].includes(device.deviceId))
             ids.push(device.deviceId);
