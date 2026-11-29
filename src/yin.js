@@ -62,21 +62,32 @@ class Yin {
 // #write       let workletUrl = URL.createObjectURL(new Blob([workletCode], { 'type': 'application/javascript' }));
         try {
           await audioContext.audioWorklet.addModule(workletUrl);
-        } finally {
+        } catch(err) {
           if(workletUrl.startsWith("blob:")) URL.revokeObjectURL(workletUrl);
+          throw err;
         }
+        return workletUrl; // the Worker is made from it too, and revokes it once ready (see below)
       })().catch((err) => {
         audioContext.audioWorklet.yinModulePromise = null;
         throw err;
       });
     }
-    await audioContext.audioWorklet.yinModulePromise;
+    let workletUrl = await audioContext.audioWorklet.yinModulePromise;
     if(this.released) return;
 
+    // The worklet only collects the samples; a Worker, made from the same script, analyses them
+    // (see yin-worklet.js), the two joined by a channel of their own, around the main thread.
     this.workletNode = new AudioWorkletNode(this.audioContext, 'yin');
-    this.workletNode.port.postMessage({ sampleRate: this.audioContext.sampleRate });
+    this.worker = new Worker(workletUrl);
+    let channel = new MessageChannel();
+    this.worker.postMessage({ sampleRate: this.audioContext.sampleRate, port: channel.port1 }, [channel.port1]);
+    this.workletNode.port.postMessage({ port: channel.port2 }, [channel.port2]);
 
-    this.workletNode.port.onmessage = (e) => {
+    this.worker.onmessage = (e) => {
+      if (e.data.ready) { // loaded: a blob URL can go
+        if(workletUrl.startsWith("blob:")) URL.revokeObjectURL(workletUrl);
+        return;
+      }
       if(this.released) return;
       if (e.data.silence) {
         // Clear smoothing buffers when silence detected
@@ -200,6 +211,8 @@ class Yin {
     this.sharedContext?.removeEventListener('statechange', this.contextStateListener);
     this.sharedContext = this.contextStateListener = null;
     let context = this.audioContext, node = this.workletNode, gain = this.silentGain;
+    this.worker?.terminate();
+    this.worker = null;
     this.releasePromise = new Promise(resolve => {
       let finished = false, timeout;
       let finish = () => {
