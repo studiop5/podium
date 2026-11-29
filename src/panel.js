@@ -285,7 +285,13 @@ class Select {
         sash.style.top = clamp(sash.offsetTop - e.deltaY, frame.offsetHeight - sash.offsetHeight, 0) + "px";
     });
 
-    panel.listeners.push(l1, l2, l3, l4) ;
+    // A press anywhere outside the open list closes it, and still does what it does (plays a key,
+    // opens another drop-down...). Capturing, so it's seen even where the press is stopped.
+    let l5 = listen(document, "pointerdown", (e) => {
+      if (frame.style.visibility != "hidden" && !this.elm.contains(e.target)) closeFrame();
+    }, { capture: true });
+
+    panel.listeners.push(l1, l2, l3, l4, l5) ;
 
     if(option) {
       let lineNumber = 0 ;

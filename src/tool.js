@@ -20,7 +20,7 @@
   <https://www.gnu.org/licenses/>.
 **/
 
-import { animMs, ButtonGroup, clamp, clearChildren, css, dataIndex, delay, delayMs, dialog, Drag, helm, hide, iconSvg, listen, schedule, Schedule, SliderGroup, Surface, TabView, toast, unlisten, pxToEm, noTranslate,} from "./common.js";
+import { animate, animMs, ButtonGroup, clamp, clearChildren, css, dataIndex, delay, delayMs, dialog, Drag, helm, hide, iconSvg, listen, schedule, Schedule, SliderGroup, Surface, TabView, toast, unlisten, pxToEm, noTranslate,} from "./common.js";
 import { pianoSamples } from "./sample.js";
 import { panels, ScreenPanel, Select } from "./panel.js";
 import { escapeHtml } from "./file.js";
@@ -209,14 +209,22 @@ class Piano {
       height:7em;
       font-size:.75em;
       white-space:nowrap;
-      background: var(--panel-bg);
-      opacity:.94;
+      /* See-through by its background's alpha, and shadowed by a box-shadow: no opacity and no
+         filter, either of which makes WebKit composite the strip and all in it as one image, and
+         on iOS a drop-down's list, which hangs below the strip, then leaves streaks behind as it
+         closes (as a filter did on panels: see Panel's css). Don't add either back. */
+      background: color-mix(in srgb, var(--panel-bg) 94%, transparent);
       border-radius:0 0 var(--border-radius) var(--border-radius);
-      box-shadow: var(--panel-inset-shadow);
-      filter: var(--body-shadow);
+      box-shadow: var(--panel-inset-shadow), 0 .15em .3em #0005;
       color: var(--body-color);
       visibility:hidden;
+      transform:translateY(-100%); /* closed: slid up under the header (see showOptions) */
       touch-action:none;
+    }
+    /* the Piano's header is above the strip, which slides out from under it */
+    [data-tag="PianoPanel"] .Panel__header {
+      position:relative;
+      z-index:151;
     }
     /* a group of controls that belong together, set apart from the next by a thin rule */
     .Piano__group {
@@ -248,10 +256,10 @@ class Piano {
       z-index:1;
       pointer-events:none;
       display:none;
-      background:linear-gradient(to right, var(--panel-bg), #0000);
+      background:linear-gradient(to right, color-mix(in srgb, var(--panel-bg) 94%, transparent), #0000);
     }
     .Piano__fade-right {
-      background:linear-gradient(to left, var(--panel-bg), #0000);
+      background:linear-gradient(to left, color-mix(in srgb, var(--panel-bg) 94%, transparent), #0000);
     }
     .Piano__select {
       width:14em;
@@ -679,10 +687,24 @@ class Piano {
   }
 
   showOptions(on) {
-    // Open or close the settings strip, over the tops of the keys (see buildOptions)
+    // Open or close the settings strip, over the tops of the keys (see buildOptions): it slides
+    // down from under the header, and back up, quickly but not in a flash. A transform: the
+    // browser only moves it, with no layout. (An open drop-down's list closes on any press outside
+    // it, the Settings button's included: see Select.) Closing, the strip is hidden at the end only
+    // if it's still closed:
+    // reopened meanwhile, it stays. That end is timed, not awaited: closed before the opening has
+    // moved it, the strip has nowhere to slide, and no transition would end.
+    let strip = this.options;
+    this.optionsOpen = on;
     this.optionsButton.firstElementChild.classList.toggle("Piano__button-active", on);
-    this.options.style.visibility = on ? "visible" : "hidden";
-    if (on) this.syncOptions();
+    if (on) {
+      strip.style.visibility = "visible";
+      this.syncOptions();
+      animate(strip, null, { transform: "translateY(0)" }, "transform 180ms ease-out");
+    } else {
+      animate(strip, null, { transform: "translateY(-100%)" }, "transform 150ms ease-in");
+      delayMs(animMs(150), () => { if (!this.optionsOpen) strip.style.visibility = "hidden"; });
+    }
   }
 
   tuningChanged() {
@@ -849,7 +871,8 @@ class Piano {
       sizeGroup.refresh();
     };
 
-    // Pitch: A4, by a slider (cents from 440 Hz) or a preset; off a preset, the drop-down says Other.
+    // Pitch: a preset from the drop-down, fine-tuned by the A4 slider (cents from 440 Hz); off a
+    // preset, the drop-down says Other.
     let presets = [[415, "Baroque"], [430.54, "Scientific"], [432, "Verdi's A"], [440, "Standard"],
       [442, "NY Phil."], [443, "Berlin Phil."], [466, "Chorton"]].map(([hz, name]) => [`A = ${hz} Hz, ${name}`, hz]);
     let presetOf = (cents) => presets.find(([, hz]) => Math.abs(centsToHz(cents) - hz) < .005);
@@ -865,7 +888,6 @@ class Piano {
       { a4: { slope: 0.2, min: -1200, max: 1200, step: 1, msg: a4msg } }, // a4: cents from 440 Hz
       () => { pitchSelect.show(); this.tuningChanged(); }
     );
-    groups.pitch.append(a4Group.elm);
     let pitchSelect = dropDown(groups.pitch, "Reference Pitch", [...presets, ["Other", null]], "a4", () => false, (hz) => {
       if (hz == null) return; // Other: the slider sets it
       this.cell.stash.a4 = hzToCents(hz);
@@ -873,6 +895,7 @@ class Piano {
       this.tuningChanged();
     });
     pitchSelect.show = () => pitchSelect.set((presetOf(this.cell.stash.a4) ?? ["Other"])[0]);
+    groups.pitch.append(a4Group.elm); // after the drop-down: choose a pitch, then fine-tune it
 
     // Temperament (its names are proper names, never translated)
     let temperSelect = dropDown(groups.temperament, "Temperament", [
