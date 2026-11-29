@@ -629,8 +629,9 @@ class Panel {
     // Forgotten at once: a tap on its cell while it flies back into it opens a new panel, rather
     // than reshowing this one, only for it to be removed when it lands.
     if (panels[this.cell.key] === this) delete panels[this.cell.key];
-    // Once hidden: hide() left the promise of that in elm.hiding, or none if it had no flight to
-    // make.
+    // Remove the panel once it has flown back into its cell. hide() keeps a promise of the
+    // landing in elm.hiding, or leaves it null when there's no flight, in which case
+    // Promise.resolve(null) removes the panel right away.
     Promise.resolve(this.elm.hiding).then(() => {
       this.elm.remove();
       this.destructor();
@@ -904,17 +905,15 @@ for more details.</p></div>
       // Captured right away: capturing mid-drag ends the touch on Android, see TabView. So a
       // click lands on the face, not on a link, and a tap is passed to its link below.
       face.setPointerCapture(e.pointerId);
-      let startY = e.clientY;
-      let startTop = face.scrollTop;
-      let dragged = false;
+      let drag = new Drag(e), startTop = face.scrollTop;
       let mv = listen(face, "pointermove", (emv) => {
-        let dy = emv.clientY - startY;
-        if (Math.abs(dy) > 4) dragged = true;
-        if (dragged) face.scrollTop = startTop - dy;
+        drag.mv(emv);
+        if (drag.moved) face.scrollTop = startTop - (emv.clientY - e.clientY);
       });
-      listen(face, "pointerup", () => {
+      listen(face, "pointerup", (eup) => {
         unlisten(mv);
-        if (!dragged) e.target.closest("a")?.click();
+        drag.up(eup).flingScroll(face);
+        if (!drag.moved) e.target.closest("a")?.click();
       }, { once: true });
     }));
     this.body.append(tabView.elm);
@@ -2657,24 +2656,24 @@ class VolumePanel extends Panel {
 
 
 /**
-class Pzr
-  This is the detachable body of the EditPanel.
+class EditPad
+  This is the detachable body of the EditPanel, and the pad that ScreenPad and CropPad build on.
   Implements a detachable widget that allows fine-tuning the location, size, and rotation
   of fabridjs objects.  Essentially an alternative to using fabric's "controls" on the
   the active selection.
 */
-class Pzr extends Surface {
+class EditPad extends Surface {
   static css = css(
-    "Pz",
+    "EditPad",
     `
-     .Pz {
+     .EditPad {
        display:grid;
        grid-template-columns:repeat(5, 1.6em);
        grid-template-rows:repeat(5, 1.6em);
        justify-items:center;
        align-items:center;
      }
-     .Pz__control {
+     .EditPad__control {
        /* Explicit size: an inline <svg viewBox=...> with no width/height falls
           back to the 300x150 replaced-element default on WebKit/iOS (Blink and
           Gecko shrink it to the grid cell), which blew the controls up ~10x.
@@ -2688,25 +2687,25 @@ class Pzr extends Surface {
        stroke-linecap: round;
        stroke-linejoin: round;
      }
-     [data-theme="Dark"] .Pz__control {
+     [data-theme="Dark"] .EditPad__control {
        stroke: #fff ;
        color: #fff ;
      }
      /* Detached, see Surface: just an outline, as thick as the controls' lines, shows where to
         drag and fling it, and a halo, or in Dark a shadow, keeps it and them clear on a page or
         off it. */
-     .pz > .Pz {
+     .pz > .EditPad {
        background: transparent;
        border: .128em solid #4448;
        filter: drop-shadow(0 0 .08em #fff);
      }
-     [data-theme="Dark"] .pz > .Pz {
+     [data-theme="Dark"] .pz > .EditPad {
        border-color: #fff8;
        filter: drop-shadow(.04em .05em .03em #000);
      }
-     .Pz .Pz__control.ButtonGroup__button-disabled { stroke: var(--color-text-muted); color: var(--color-text-muted); }
+     .EditPad .EditPad__control.ButtonGroup__button-disabled { stroke: var(--color-text-muted); color: var(--color-text-muted); }
      /* The less obvious buttons' names, laid out as the pad is, behind it: see addLabels. */
-     .Pz__labels {
+     .EditPad__labels {
        position:absolute;
        z-index:-1;
        pointer-events:none;
@@ -2721,58 +2720,58 @@ class Pzr extends Surface {
        box-sizing:border-box;
        color:#444;
      }
-     [data-theme="Dark"] .Pz__labels { color:#fff; }
-     .Pz__labels div {
+     [data-theme="Dark"] .EditPad__labels { color:#fff; }
+     .EditPad__labels div {
        align-self:start;
        transform:translateY(-100%);
        font-size:.55em;
        line-height:1.1;
        white-space:nowrap;
      }
-     .Pz__control-active:not(.ButtonGroup__button-disabled) {
+     .EditPad__control-active:not(.ButtonGroup__button-disabled) {
        transform: scale(1.2);
      }
   `) ;
 
   // Positions in the 5x5 ui grid that have svg elements:
   // Positions are 0-based, from the upper left, left to right, then top to bottom.
-  // The last 2 positions are only used in class Pzr
+  // The last 2 positions are only used in class EditPad
 
   grid = helm(`
-        <div class="Pz Surface__outline">
+        <div class="EditPad Surface__outline">
 
           <!-- translate up, right, down, left: pos 2,14,22,10-->
-          <svg class="Pz__control" style="grid-row:1;grid-column:3;" viewBox="0 0 100 100"><path d="M10 60L50 10L90 60Q50 40 10 60"/></svg>
-          <svg class="Pz__control" style="grid-row:3;grid-column:5;" viewBox="0 0 100 100"><path d="M40 10L90 50L40 90Q 60 40 40 10"/></svg>
-          <svg class="Pz__control" style="grid-row:5;grid-column:3;" viewBox="0 0 100 100"><path d="M10 40L50 90L90 40Q 50 60 10 40"/></svg> 
-          <svg class="Pz__control" style="grid-row:3;grid-column:1;" viewBox="0 0 100 100"><path d="M60 10L10 50L60 90Q 40 50 60 10"/></svg>
+          <svg class="EditPad__control" style="grid-row:1;grid-column:3;" viewBox="0 0 100 100"><path d="M10 60L50 10L90 60Q50 40 10 60"/></svg>
+          <svg class="EditPad__control" style="grid-row:3;grid-column:5;" viewBox="0 0 100 100"><path d="M40 10L90 50L40 90Q 60 40 40 10"/></svg>
+          <svg class="EditPad__control" style="grid-row:5;grid-column:3;" viewBox="0 0 100 100"><path d="M10 40L50 90L90 40Q 50 60 10 40"/></svg> 
+          <svg class="EditPad__control" style="grid-row:3;grid-column:1;" viewBox="0 0 100 100"><path d="M60 10L10 50L60 90Q 40 50 60 10"/></svg>
 
           <!-- rotate conterclockwise, clockwise: pos 6,8-->
-          <svg class="Pz__control" style="grid-row:2;grid-column:2;"data-tag="ccw"  viewBox="0 0 100 100">
+          <svg class="EditPad__control" style="grid-row:2;grid-column:2;"data-tag="ccw"  viewBox="0 0 100 100">
             <path d="M50 22 A28 28 0 1 1 30.2 70 M50 14 L50 30 L34 22 Z"/></svg>
-          <svg class="Pz__control" style="grid-row:2;grid-column:4;" data-tag="cw"  viewBox="0 0 100 100">
+          <svg class="EditPad__control" style="grid-row:2;grid-column:4;" data-tag="cw"  viewBox="0 0 100 100">
             <path  d="M50 22 A28 28 0 1 1 30.2 70 M50 14 L50 30 L34 22 Z" transform="translate(100,0) scale(-1, 1)"/></svg>
 
 
           <!-- edit prev, next: pos 16,18-->
-          <svg class="Pz__control" style="grid-row:4;grid-column:2;", data-tag="left" viewBox="0 0 100 100">
+          <svg class="EditPad__control" style="grid-row:4;grid-column:2;", data-tag="left" viewBox="0 0 100 100">
             <path d="M25,18A8,8 0 1,0 25,17.9M32,26L58,60M40,33L25,48L8,48M40,33L55,20L72,33M58,60L38,75L50,94M58,60L76,67L92,64"/></svg>
-          <svg class="Pz__control" style="grid-row:4;grid-column:4;", data-tag="right" viewBox="0 0 100 100">
+          <svg class="EditPad__control" style="grid-row:4;grid-column:4;", data-tag="right" viewBox="0 0 100 100">
             <path d="M75,18A8,8 0 1,1 75,17.9M68,26L42,60M60,33L75,48L92,48M60,33L45,20L28,33M42,60L62,75L50,94M42,60L24,67L8,64"/></svg>
 
 
           <!-- scale down, up: pos 11,13 -->
-          <svg class="Pz__control" style="overflow:visible;grid-row:3;grid-column:4;" viewBox="0 0 100 100"><path d="M10 20L120 50L10 80"/></svg>
-          <svg class="Pz__control" style="overflow:visible;grid-row:3;grid-column:2;" viewBox="0 0 100 100"><path d="M90 20L-20 50L90 80"/></svg>
+          <svg class="EditPad__control" style="overflow:visible;grid-row:3;grid-column:4;" viewBox="0 0 100 100"><path d="M10 20L120 50L10 80"/></svg>
+          <svg class="EditPad__control" style="overflow:visible;grid-row:3;grid-column:2;" viewBox="0 0 100 100"><path d="M90 20L-20 50L90 80"/></svg>
 
           <!-- active object, pos 12 -->
-          ${iconSvg("Void", {class:"Pz__control", style:"grid-row:3;grid-column:3;pointer-events:none;opacity:0.5;"})}
+          ${iconSvg("Void", {class:"EditPad__control", style:"grid-row:3;grid-column:3;pointer-events:none;opacity:0.5;"})}
 
           <!-- cut, copy, paste, undo: pos 0, 4, 20, 24 -->
-          ${iconSvg("Cut", {class:"Pz__control", style:"transform:translateY(-3px);grid-row:1;grid-column:1;fill:currentColor;stroke:none;", tag:"cutBtn"})}
-          ${iconSvg("Copy", {class:"Pz__control", style:"grid-row:1;grid-column:5;fill:currentColor;stroke:none;", tag:"copyBtn"})}
-          ${iconSvg("Paste", {class:"Pz__control", style:"grid-row:5;grid-column:1;fill:currentColor;stroke:none;", tag:"pasteBtn"})}
-          ${iconSvg("Undo", {class:"Pz__control", style:"grid-row:5;grid-column:5;stroke-width:1;", tag:"undoBtn"})}
+          ${iconSvg("Cut", {class:"EditPad__control", style:"transform:translateY(-3px);grid-row:1;grid-column:1;fill:currentColor;stroke:none;", tag:"cutBtn"})}
+          ${iconSvg("Copy", {class:"EditPad__control", style:"grid-row:1;grid-column:5;fill:currentColor;stroke:none;", tag:"copyBtn"})}
+          ${iconSvg("Paste", {class:"EditPad__control", style:"grid-row:5;grid-column:1;fill:currentColor;stroke:none;", tag:"pasteBtn"})}
+          ${iconSvg("Undo", {class:"EditPad__control", style:"grid-row:5;grid-column:5;stroke-width:1;", tag:"undoBtn"})}
         </div>
     `);
 
@@ -2805,7 +2804,7 @@ class Pzr extends Surface {
       // add active marker. Note: can't add style to <path.../>, must be parent <svg.../>
       let target = e.target.closest("svg"); // None in a gap between controls.
       if(this.getTargets() || this.free.includes(pos)) {
-        target?.classList.add("Pz__control-active") ;
+        target?.classList.add("EditPad__control-active") ;
         e.stopPropagation();
         e.target.setPointerCapture(e.pointerId);
         
@@ -2823,7 +2822,7 @@ class Pzr extends Surface {
         this.doStep(pos); // After starting the repeater: a one-shot's doStep cancels it.
       }
       listen(this.grid, "pointerup", () => {
-        target?.classList.remove("Pz__control-active") ;
+        target?.classList.remove("EditPad__control-active") ;
         this.repeater.cancel();
         // Ink the pad changed is an undo entry, as ink a pointer changes is: pushed after a cut has
         // removed it.
@@ -2840,7 +2839,7 @@ class Pzr extends Surface {
     this.syncCells();
     let getIconPath = () => {
       let type = EditPanel.pzrTarget?.podiumType || EditPanel.pzrTarget?.type ;
-      this.grid.classList.remove("Pz__noTarget") ;
+      this.grid.classList.remove("EditPad__noTarget") ;
       switch(type) {
         case undefined: return iconPaths["Void"];
         case "pencil": return iconPaths["Pencil"] ;
@@ -2948,7 +2947,7 @@ class Pzr extends Surface {
   addLabels(labels) {
     // Name some buttons (@labels: [row, column, name] each) on the panel behind the pad: seen
     // through it, but not once it's detached
-    this.labels = helm(`<div class="Pz__labels">${labels.map(([row, col, name]) =>
+    this.labels = helm(`<div class="EditPad__labels">${labels.map(([row, col, name]) =>
       `<div style="grid-row:${row};grid-column:${col};">${name}</div>`).join("")}</div>`);
     this.panel.body.append(this.labels);
     Object.assign(this.panel.body.style, { position: "relative", isolation: "isolate" }); // The labels' frame, keeping them under the pad.
@@ -2962,7 +2961,7 @@ class Pzr extends Surface {
   }
 
   getTargets() 
-  { // For class Pzr, always 0 or 1 targets, but for subclass Pz there can be
+  { // For class EditPad, always 0 or 1 targets, but for subclass ScreenPad there can be
     // many, so for "regularity", this.targets is always an array.
     let obj = EditPanel.pzrTarget ;
     if (obj) {
@@ -2977,12 +2976,133 @@ class Pzr extends Surface {
       }];
       return true ;
     }
-    this.grid.classList.add("Pz__noTarget") ;
+    this.grid.classList.add("EditPad__noTarget") ;
     return false ;
   }
 }
 
-class Pz extends Pzr {
+/**
+class CropPad
+  The detachable body of the CropPanel: the Edit panel's pad, cropping a page (see
+  Layout.cropTarget) instead: the current one, or the last one cropped. Its number is in the
+  center. Its arrows pan the crop and its wedges zoom it, about the frame's centre; its rotate
+  buttons turn the page's printed content about the page's centre, to straighten a scan (see
+  Pg.tiltBy), and Quarter Turn (top left) turns the page itself (see Pg.turnBy); back and
+  forward go to the previous and next page (turning to it only if it isn't shown: in Table,
+  they go to the previous and next thumbnail, as the layout does). A toggle (bottom left) turns the
+  crop on and off, showing which it is; and Auto (top right) crops to the page's printed content.
+*/
+class CropPad extends EditPad {
+  slots = [0,2,4,6,8,10,11,13,14,16,18,20,22] ;
+  pn = null; // the page cropped (see update)
+
+  constructor(panel) {
+    super(panel);
+    this.cutBtn.replaceWith(this.cropBtn = helm(`<svg class="EditPad__control" viewBox="0 0 24 24" width="1.6em" height="1.6em"
+      style="grid-row:5;grid-column:1;stroke:none;fill:currentColor;"></svg>`));
+    this.grid.append(helm(iconSvg("Auto Crop", {class:"EditPad__control", style:"grid-row:1;grid-column:5;"})));
+    this.grid.append(helm(iconSvg("Quarter Turn", {class:"EditPad__control", style:"grid-row:1;grid-column:1;"})));
+    for (let btn of [this.copyBtn, this.pasteBtn, this.undoBtn]) btn.remove();
+    this.addLabels([[1, 1, "¼ Turn"], [1, 5, "Auto"], [5, 1, "Crop"]]);
+    this.iconSvg.replaceWith(this.pnElm = helm(`<div style="grid-row:3;grid-column:3;place-self:center;font-size:1.2em;pointer-events:none;position:relative;"></div>`));
+    // A page number the user set (e.g. in the Numbers panel) is the page cropped; a page the layout
+    // turned to may be (see target); and the numbering (first, roman) changes how it's shown
+    panel.listeners.push(listen(_body_, "NUMBERS", (e) =>
+      this.update(e.detail.tag == "pn" ? _score_?.pgs[_score_.numbers.pn - 1] : undefined)));
+    // Ink drawn, erased or flattened meanwhile also enables or disables Rotate: see inked.
+    panel.listeners.push(listen(_body_, "pointerup", () => this.update()));
+    this.update();
+  }
+
+  target() {
+    // the pg cropped: pg this.pn, if shown, else the current one (if shown). (It can be
+    // cropped once it's inflated.)
+    let layout = Layout.activeLayout;
+    return layout?.cropTarget(this.pn ?? undefined) ?? layout?.cropTarget() ?? null;
+  }
+
+  update(pg = this.target() ?? _score_?.pgs[_score_.numbers.pn - 1]) {
+    // Crop @pg from now on (by default, the one cropped, or while none is shown, e.g. as a layout
+    // flies in, the current one), and show its number and its crop's state
+    if (!this.pnElm) return; // Not built yet.
+    this.pn = pg ? pg.score.pnOf(pg) : null;
+    if (this.pn) pnToDiv(this.pn, this.pnElm, false);
+    else this.pnElm.textContent = "";
+    this.pnElm.style.top = this.pnElm.style.fontFamily == "Bravura" ? "-.33em" : 0; // Its digits sit low.
+    this.cropBtn.innerHTML = iconPaths[pg?.crop?.on ? "Crop On" : "Crop Off"]; // A toggle shows its state.
+    for (let b of [this.ccw, this.cw]) b.classList.toggle("ButtonGroup__button-disabled", !!pg && this.inked(pg));
+  }
+
+  inked(pg) {
+    // true iff a pg a tilt of @pg acts on has ink: its tilt leaves the ink where it is, so it's for a page without
+    return (Layout.activeLayout?.cropPgs(pg) ?? [pg]).some((p) => p.inflated ? p.canvas.getObjects().length : p.json?.objects?.length);
+  }
+
+  doStep(pos) {
+    let layout = Layout.activeLayout, pg = this.target();
+    if (!pg?.inflated) return;
+    if (pos == 0 || pos == 4 || pos == 20) { // One-shots: no autorepeat.
+      this.repeater.cancel();
+      if (pos == 0) return this.turnPgs(pg, layout.cropPgs(pg));
+      if (pos == 4) return this.autoCrop(pg, layout.cropPgs(pg));
+      if (pos == 20) {
+        let on = !pg.crop?.on;
+        pg.score.pgCrop(layout.cropPgs(pg), (p) => ({ ...(p.crop ?? p.fitWindow()), on }));
+      }
+      return this.update();
+    }
+    if (pos == 16 || pos == 18) return this.step(layout, pos == 16 ? -1 : 1);
+    let elapsed = performance.now() - this.opStartTime;
+    if (pos == 6 || pos == 8) { // Degrees, accelerating: fine for a scan's skew, quick to 45.
+      if (this.inked(pg)) return this.repeater.cancel(), toast("Can't rotate an annotated page.");
+      let d = elapsed > 2000 ? 2 : elapsed > 1200 ? 1 : elapsed > 600 ? .25 : .05;
+      pg.tiltBy(pos == 8 ? d : -d);
+      return this.update();
+    }
+    let a = (elapsed > 2000) ? { scale:0.10, translate:50} :
+            (elapsed > 1200) ? { scale:0.05, translate:20} :
+            (elapsed >  600) ? { scale:0.02, translate: 5} :
+                               { scale:0.01, translate: 1};
+    let box = getBox(pg.elm), [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    let [ratio, dx, dy] = { 11: [1 + a.scale, 0, 0], 13: [1 - a.scale, 0, 0], 2: [1, 0, -a.translate],
+      10: [1, -a.translate, 0], 14: [1, a.translate, 0], 22: [1, 0, a.translate] }[pos];
+    pg.cropBy(ratio, dx, dy, x, y);
+    this.update();
+  }
+
+  async step(layout, by) {
+    // Crop the page @by after the one cropped (see Layout.cropStep)
+    this.update(await layout.cropStep(this.pn, by));
+  }
+
+  async turnPgs(pg, pgs) {
+    // Turn @pgs a quarter turn clockwise (see Score.pgTurn): pages not shown are inflated to turn their ink
+    _shade_.show("Turning");
+    try { await pg.score.pgTurn(pgs); }
+    finally { _shade_.pop(); }
+    this.update();
+  }
+
+  async autoCrop(pg, pgs) {
+    // Crop @pgs to their printed content: their pages are drawn first, which takes a moment
+    _shade_.show("Cropping");
+    try { await pg.score.pgCropAuto(pgs); }
+    finally { _shade_.pop(); }
+    this.update();
+  }
+
+  getTargets() {
+    return !!this.target()?.inflated;
+  }
+}
+
+/**
+class ScreenPad
+  The detachable body of the ScreenPanel: the Edit panel's pad, moving and sizing what's on
+  screen instead of ink: any element marked pz, such as a panel, a detached pad or the menu, or
+  the whole screen (see getTargets).
+*/
+class ScreenPad extends EditPad {
 
   slots = [2,10,11,13,14,16,18,22] ;
 
@@ -3088,121 +3208,6 @@ class Pz extends Pzr {
 }
 
 
-/**
-class CropPad
-  The detachable body of the CropPanel: the Edit panel's pad, cropping a page (see
-  Layout.cropTarget) instead: the current one, or the last one cropped. Its number is in the
-  center. Its arrows pan the crop and its wedges zoom it, about the frame's centre; its rotate
-  buttons turn the page's printed content about the page's centre, to straighten a scan (see
-  Pg.tiltBy), and Quarter Turn (top left) turns the page itself (see Pg.turnBy); back and
-  forward go to the previous and next page (turning to it only if it isn't shown: in Table,
-  they go to the previous and next thumbnail, as the layout does). A toggle (bottom left) turns the
-  crop on and off, showing which it is; and Auto (top right) crops to the page's printed content.
-*/
-class CropPad extends Pzr {
-  slots = [0,2,4,6,8,10,11,13,14,16,18,20,22] ;
-  pn = null; // the page cropped (see update)
-
-  constructor(panel) {
-    super(panel);
-    this.cutBtn.replaceWith(this.cropBtn = helm(`<svg class="Pz__control" viewBox="0 0 24 24" width="1.6em" height="1.6em"
-      style="grid-row:5;grid-column:1;stroke:none;fill:currentColor;"></svg>`));
-    this.grid.append(helm(iconSvg("Auto Crop", {class:"Pz__control", style:"grid-row:1;grid-column:5;"})));
-    this.grid.append(helm(iconSvg("Quarter Turn", {class:"Pz__control", style:"grid-row:1;grid-column:1;"})));
-    for (let btn of [this.copyBtn, this.pasteBtn, this.undoBtn]) btn.remove();
-    this.addLabels([[1, 1, "¼ Turn"], [1, 5, "Auto"], [5, 1, "Crop"]]);
-    this.iconSvg.replaceWith(this.pnElm = helm(`<div style="grid-row:3;grid-column:3;place-self:center;font-size:1.2em;pointer-events:none;position:relative;"></div>`));
-    // A page number the user set (e.g. in the Numbers panel) is the page cropped; a page the layout
-    // turned to may be (see target); and the numbering (first, roman) changes how it's shown
-    panel.listeners.push(listen(_body_, "NUMBERS", (e) =>
-      this.update(e.detail.tag == "pn" ? _score_?.pgs[_score_.numbers.pn - 1] : undefined)));
-    // Ink drawn, erased or flattened meanwhile also enables or disables Rotate: see inked.
-    panel.listeners.push(listen(_body_, "pointerup", () => this.update()));
-    this.update();
-  }
-
-  target() {
-    // the pg cropped: pg this.pn, if shown, else the current one (if shown). (It can be
-    // cropped once it's inflated.)
-    let layout = Layout.activeLayout;
-    return layout?.cropTarget(this.pn ?? undefined) ?? layout?.cropTarget() ?? null;
-  }
-
-  update(pg = this.target() ?? _score_?.pgs[_score_.numbers.pn - 1]) {
-    // Crop @pg from now on (by default, the one cropped, or while none is shown, e.g. as a layout
-    // flies in, the current one), and show its number and its crop's state
-    if (!this.pnElm) return; // Not built yet.
-    this.pn = pg ? pg.score.pnOf(pg) : null;
-    if (this.pn) pnToDiv(this.pn, this.pnElm, false);
-    else this.pnElm.textContent = "";
-    this.pnElm.style.top = this.pnElm.style.fontFamily == "Bravura" ? "-.33em" : 0; // Its digits sit low.
-    this.cropBtn.innerHTML = iconPaths[pg?.crop?.on ? "Crop On" : "Crop Off"]; // A toggle shows its state.
-    for (let b of [this.ccw, this.cw]) b.classList.toggle("ButtonGroup__button-disabled", !!pg && this.inked(pg));
-  }
-
-  inked(pg) {
-    // true iff a pg a tilt of @pg acts on has ink: its tilt leaves the ink where it is, so it's for a page without
-    return (Layout.activeLayout?.cropPgs(pg) ?? [pg]).some((p) => p.inflated ? p.canvas.getObjects().length : p.json?.objects?.length);
-  }
-
-  doStep(pos) {
-    let layout = Layout.activeLayout, pg = this.target();
-    if (!pg?.inflated) return;
-    if (pos == 0 || pos == 4 || pos == 20) { // One-shots: no autorepeat.
-      this.repeater.cancel();
-      if (pos == 0) return this.turnPgs(pg, layout.cropPgs(pg));
-      if (pos == 4) return this.autoCrop(pg, layout.cropPgs(pg));
-      if (pos == 20) {
-        let on = !pg.crop?.on;
-        pg.score.pgCrop(layout.cropPgs(pg), (p) => ({ ...(p.crop ?? p.fitWindow()), on }));
-      }
-      return this.update();
-    }
-    if (pos == 16 || pos == 18) return this.step(layout, pos == 16 ? -1 : 1);
-    let elapsed = performance.now() - this.opStartTime;
-    if (pos == 6 || pos == 8) { // Degrees, accelerating: fine for a scan's skew, quick to 45.
-      if (this.inked(pg)) return this.repeater.cancel(), toast("Can't rotate an annotated page.");
-      let d = elapsed > 2000 ? 2 : elapsed > 1200 ? 1 : elapsed > 600 ? .25 : .05;
-      pg.tiltBy(pos == 8 ? d : -d);
-      return this.update();
-    }
-    let a = (elapsed > 2000) ? { scale:0.10, translate:50} :
-            (elapsed > 1200) ? { scale:0.05, translate:20} :
-            (elapsed >  600) ? { scale:0.02, translate: 5} :
-                               { scale:0.01, translate: 1};
-    let box = getBox(pg.elm), [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    let [ratio, dx, dy] = { 11: [1 + a.scale, 0, 0], 13: [1 - a.scale, 0, 0], 2: [1, 0, -a.translate],
-      10: [1, -a.translate, 0], 14: [1, a.translate, 0], 22: [1, 0, a.translate] }[pos];
-    pg.cropBy(ratio, dx, dy, x, y);
-    this.update();
-  }
-
-  async step(layout, by) {
-    // Crop the page @by after the one cropped (see Layout.cropStep)
-    this.update(await layout.cropStep(this.pn, by));
-  }
-
-  async turnPgs(pg, pgs) {
-    // Turn @pgs a quarter turn clockwise (see Score.pgTurn): pages not shown are inflated to turn their ink
-    _shade_.show("Turning");
-    try { await pg.score.pgTurn(pgs); }
-    finally { _shade_.pop(); }
-    this.update();
-  }
-
-  async autoCrop(pg, pgs) {
-    // Crop @pgs to their printed content: their pages are drawn first, which takes a moment
-    _shade_.show("Cropping");
-    try { await pg.score.pgCropAuto(pgs); }
-    finally { _shade_.pop(); }
-    this.update();
-  }
-
-  getTargets() {
-    return !!this.target()?.inflated;
-  }
-}
-
 class SurfacePanel extends Panel {
 
   constructor(cell) {
@@ -3249,7 +3254,7 @@ class EditPanel extends SurfacePanel {
     _panels_.edit?.surface.update();
   }
 
-  surface = new Pzr(this);
+  surface = new EditPad(this);
 
   constructor(cell) {
     super(cell);
@@ -3488,6 +3493,9 @@ class KeyboardPanel extends SurfacePanel {
 
   show() {
     document.querySelectorAll('input,textarea').forEach(elm => this.suppressBrowserKb(elm));
+    // show() runs again on a panel already shown (as when its cell is dragged out): replace the
+    // listener, rather than add a second that hidden() would never remove.
+    unlisten(this.kbFocusListener);
     this.kbFocusListener = listen(document, 'focus', (e) => this.suppressBrowserKb(e.target), {capture:true});
     return super.show();
   }
@@ -3526,7 +3534,7 @@ class ScreenPanel extends SurfacePanel {
     _panels_.screen?.surface.update();
   }
 
-  surface = new Pz(this);
+  surface = new ScreenPad(this);
 }
 
 
@@ -3628,19 +3636,17 @@ class SymbolsPanel extends Panel {
     let l1 = listen(this.gridFrame, "pointerdown", (e) => {
       e.taken = true; 
       this.gridFrame.setPointerCapture(e.pointerId);
-      let startY = e.clientY;
-      let startScrollTop = this.gridFrame.scrollTop;
-      let moved = false;
+      let drag = new Drag(e), startScrollTop = this.gridFrame.scrollTop;
 
       let mv = listen(this.gridFrame, "pointermove", (emv) => {
-        let dy = emv.clientY - startY;
-        if (!moved && Math.abs(dy) > 4) moved = true;
-        if (moved) this.gridFrame.scrollTop = startScrollTop - dy;
+        drag.mv(emv);
+        if (drag.moved) this.gridFrame.scrollTop = startScrollTop - (emv.clientY - e.clientY);
       });
 
       let l2 = listen(this.gridFrame, "pointerup", (eup) => {
         unlisten(mv);
-        if (!moved) {
+        drag.up(eup).flingScroll(this.gridFrame);
+        if (!drag.moved) {
           let target = document.elementFromPoint(eup.clientX, eup.clientY)
             ?.closest(".SymbolsPanel__symbol");
           if (target) {
@@ -3757,14 +3763,9 @@ class PianoPanel extends Panel {
   show() {
     super.show();
     this.piano.show();
-    // Never reveal the options view while it is parked offscreen. A fling-hide
-    // animates for 500ms and then parks the element at top:-9999px; the saved
-    // visibility can be a stale "visible" captured mid-hide. Restoring it onto
-    // the still-parked element strands it offscreen (the monkey's offscreen
-    // invariant catches this). -9999px is exclusively the park sentinel, so an
-    // element sitting there must stay hidden until something repositions it.
-    let o = this.piano.options;
-    o.style.visibility = o.style.top == "-9999px" ? "hidden" : this.optionsVisibility ;
+    // The settings drawer is shown again as it was: a visibility of its own would show it
+    // through the hidden panel (see hidden).
+    this.piano.options.style.visibility = this.optionsVisibility ?? "";
     return this;
   }
 
@@ -3989,8 +3990,13 @@ class StopwatchPanel extends Panel {
     "StopwatchPanel",
     `.Stopwatch__splits {
       width: 100%;
-      overflow-y: auto; /* The newest split is at the top; scroll for the oldest. */
-      resize: none;
+      height: calc(4 * 1.2em + 1em); /* four splits, and the padding */
+      overflow-y: hidden; /* The newest split is at the top; drag to scroll for the oldest. */
+      scrollbar-width: none;
+      touch-action: none;
+      white-space: pre;
+      text-align: center;
+      line-height: 1.2;
       font-family: 'Courier New', Courier, monospace;
       font-size: 0.9em;
       border-radius: var(--border-radius);
@@ -3998,7 +4004,9 @@ class StopwatchPanel extends Panel {
       box-sizing: border-box;
       border: 0.1em solid #aaa;
       background: #fff;
+      color: #000; /* The box is white in every theme, so its text is black in every theme. */
      }
+    .Stopwatch__splitNumber { color: #888; }
     `
   );
 
@@ -4006,7 +4014,7 @@ class StopwatchPanel extends Panel {
     `<div data-tag="body" style="display:flex;flex-flow:column;align-items:center;margin:1em;text-align:center;">
        <div data-tag="options"></div>
        <div class="Panel__heading">Splits</div>
-       <textarea data-tag="splits" class="Stopwatch__splits" rows="4"></textarea>
+       <div data-tag="splits" class="Stopwatch__splits"></div>
      </div>`
   );
 
@@ -4015,7 +4023,7 @@ class StopwatchPanel extends Panel {
     this.body.replaceWith(this.content);
     Object.assign(this, dataIndex("tag", this.content));
 
-    this.cell.stash.state == "Start";
+    this.cell.stash.state = "Start"; // A new stopwatch is stopped, so its button offers Start.
     let stopWatch = (this.stopWatch = new Stopwatch(this));
     this.optionsGroup = new ButtonGroup(
       this.cell.stash,
@@ -4035,6 +4043,21 @@ class StopwatchPanel extends Panel {
     this.optionsGroup.elm.classList.add("Panel__ruled"); // Under the stopwatch face.
     this.options.replaceWith(this.optionsGroup.elm);
     this.optionsGroup.refresh();
+    // The splits scroll when dragged, as the panels' other lists do: no scrollbar is shown.
+    let splits = this.splits;
+    this.listeners.push(listen(splits, "pointerdown", (e) => {
+      e.taken = true;
+      splits.setPointerCapture(e.pointerId);
+      let drag = new Drag(e), startTop = splits.scrollTop;
+      let mv = listen(splits, "pointermove", (emv) => {
+        drag.mv(emv);
+        if (drag.moved) splits.scrollTop = startTop - (emv.clientY - e.clientY);
+      });
+      listen(splits, "pointerup", (eup) => {
+        unlisten(mv);
+        drag.up(eup).flingScroll(splits);
+      }, { once: true });
+    }));
     return this;
   }
 

@@ -147,7 +147,7 @@ class Gestures {
       this.tr1.dX = e.clientX - this.tr1.pz.offsetLeft;
       this.tr1.dY = e.clientY - this.tr1.pz.offsetTop;
       window._pzTarget_ = this.tr1.pz;
-      if (!(e.target.closest(".Panel__closer") || e.target.closest(".Pz__control")))
+      if (!(e.target.closest(".Panel__closer") || e.target.closest(".EditPad__control")))
         ScreenPanel.update(this.tr1.pz);
       if (e.ctrlKey) { this.startCtrlPan(e); return; }
       if (e.target === _body_) _body_.setPointerCapture(e.pointerId);

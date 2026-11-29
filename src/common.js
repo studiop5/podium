@@ -1252,6 +1252,24 @@ class Drag {
     return this;
   }
 
+  flingScroll(elm) {
+    // After up(): if this drag scrolled @elm and was let go while moving, keep @elm scrolling at
+    // the release's speed, slowing to a stop (see fling). A new press on @elm stops it.
+    if (!this.moved || !this.vY) return;
+    let from = elm.scrollTop, { to, dt } = Drag.fling(from, 0, elm.scrollHeight - elm.clientHeight, -this.vY);
+    if (!dt) return;
+    let ms = animMs(dt), t0 = performance.now(), stopped = false;
+    if (!ms) return void (elm.scrollTop = to);
+    listen(elm, "pointerdown", () => stopped = true, { once: true });
+    let step = (t) => {
+      if (stopped) return;
+      let f = Math.min(1, (t - t0) / ms);
+      elm.scrollTop = from + (to - from) * (1 - (1 - f) ** 2); // Ease-out, as a steady deceleration slows it.
+      if (f < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   power(exp = 1.5) {
     // experimental: currenly unused
     let apply = v => Math.sign(v) * Math.pow(Math.abs(v), exp);

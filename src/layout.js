@@ -1768,6 +1768,7 @@ class ScrollLayout extends Layout {
 
   destructor() {
     super.destructor();
+    this.commitAnimId++; // Stops a page slide in flight (see pgCommit).
     this.pagerLeft.destructor();
     this.pagerRight.destructor();
     unlisten(this.pointerListener);
@@ -2332,6 +2333,7 @@ class TableLayout extends Layout {
   destructor() {
     this.buildDialog?.remove();
     this.buildDialog = null;
+    this.bMarkTimer.cancel(); // A long press under way mustn't bookmark after the layout is gone.
     super.destructor();
     unlisten(this.pointerListener);
   }
@@ -2982,6 +2984,7 @@ class Pager {
   destructor() {
     // Called when containing layout is about to be removed from dom.
     this.resizeObserver.disconnect();
+    this.bMarkTimer.cancel(); // A long press under way mustn't bookmark after the pager is gone.
     unlisten(this.pnListener, this.bookmarkListener, this.pointerListener);
   }
 

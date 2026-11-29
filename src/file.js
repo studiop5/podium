@@ -1872,7 +1872,7 @@ class LocalFileView {
     // Open the native file picker. It requires the transient activation of a user
     // gesture, which a browser (notably Safari) may consider expired by the time a
     // deferred call runs (see select()). Then nothing opens; the user can still tap
-    // to pick, so that's not an error. (Monkey seed 1612, WebKit.)
+    // to pick, so that's not an error.
     try { this.dialog.showPicker(); }
     catch (err) { if (err.name != "NotAllowedError" && err.name != "InvalidStateError") throw err; }
   }

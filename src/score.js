@@ -78,14 +78,18 @@ class Pg {
   static paddingColor = "#fff";
   // Max size (width OR height) of Pg thumbnails, in px  
   static thumbSize = 192;
-  static thumbTurn = Promise.resolve(); // see renderThumb
+  // A queue that thumbnail renders take turns through, one step every other frame (see renderThumb).
+  // It starts empty: a promise that's already fulfilled, for the first step to follow at once.
+  static thumbTurn = Promise.resolve();
   // Crop window limits (see cropBy): at least this share of the page's width or height,
   // and at most this many times the frame. Also bound a saved crop (see cropOf).
   static cropMin = 1 / 64;
   static cropMax = 4;
+  // The most, in degrees, a crop turns a page's printed content (see tiltBy). Beyond that, it's a
+  // quarter turn (see turnBy).
+  static tiltMax = 45;
   // Auto crop (see contentBox): the size its pages are drawn at to find their content (px, of
   // the longer side), and the margin it leaves around it (a share of the longer side)
-  static tiltMax = 45; // the most (degrees) a crop turns a page's printed content (see tiltBy): beyond, a quarter turn (see turnBy)
   static autoSize = 400;
   static autoMargin = .004;
 
@@ -97,8 +101,9 @@ class Pg {
     //  @mozPn Iff page loaded from a pdf file, this is the pdf file's page number
     //  (1-based). When this value is 0, it means the page was newly
     //  created, and does not have a "backing" file in the pdf.
-    //  @background: optional, rgb color to set as pg's background color.
-    //   Visible only if this page is backed by a pdf file.
+    //  @background: optional, the pg's background color, as #rrggbb or #rrggbbaa. Used only
+    //   for a pg with no pdf page behind it, such as a New score's: shown, and painted in when
+    //   saved.
     this.background = background;
     this.canvas = null; // fabricjs canvas
     this.isCut = false; // marker for pgs that are "cut" in the gui
@@ -1177,7 +1182,11 @@ class Pg {
         : [1, 0, 0, 1, box.x, box.y],
       identity: rot == 0 && box.x == 0 && box.y == 0,
     };
-    // A straightened pg's ink is drawn on its turned pdf: where that isn't turned (saved, or printed whole), it's turned back too
+    // Straightening (see tiltBy) turns how a page's printed content is shown, not the pdf, and the
+    // ink was drawn over the turned content. Printed with its crop on, the content is turned in the
+    // pdf too (see tiltPdf), so the ink goes on as drawn. Otherwise, in a save or a print of the
+    // whole page, the content stays unturned, so the ink is turned back by the same angle, about
+    // the page's centre, to land on the music it was drawn on.
     if (this.mozPn && this.crop?.a && !(crop == "print" && this.crop.on)) {
       let t = this.crop.a * Math.PI / 180, [c, s] = [Math.cos(t), Math.sin(t)], [cx, cy] = [xform.width / 2, xform.height / 2]; // Y-up, so anticlockwise is positive.
       xform.matrix = fabric.util.multiplyTransformMatrices(xform.matrix, [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy]);
@@ -1266,7 +1275,9 @@ class Pg {
 
         case "path": {
           if (!obj.path || obj.path.length == 0) {
-            console.warn("Path object has empty path, skipping"); // Not obj: a logged object stays alive, and with it its canvas, pg and score.
+            // Don't log obj itself: the console would keep it, and with it its whole score, from
+            // being garbage-collected.
+            console.warn("Path object has empty path, skipping");
             break;
           }
           // Create an svg-style path string. Path points are stored in path
@@ -1400,8 +1411,12 @@ class Pg {
     }
 
     if (crop && this.crop?.on) {
-      // Save the crop as the CropBox: the part of the page it shows (see cropBy) in display
-      // space, which is y-up and (for a /UserUnit) not quite in pg units, mapped to the page's
+      // Save the crop as the page's CropBox, so other readers show the same part of the page.
+      // The crop's window (see cropBy) is in page points, y down, and may reach past the page
+      // when zoomed out. Printed, it's kept whole, so a zoomed-out crop's margins print, with
+      // any ink drawn there. Saved, it's clipped to the page. Then it's scaled by k, which
+      // differs from 1 only for a page with a pdf's /UserUnit, turned y-up, and its corners mapped
+      // through xform.matrix into the page's own coordinates, rotation included.
       let k = xform.width / this.width, { x, y, w, h } = this.crop;
       if (crop != "print") [x, y, w, h] = [Math.max(0, x), Math.max(0, y), Math.min(this.width, x + w) - Math.max(0, x), Math.min(this.height, y + h) - Math.max(0, y)];
       [w, h] = [w * k, h * k];
@@ -1512,8 +1527,11 @@ class Score
   manages a most-recently-used list of score file references that is
   stored in browser-local storage.
 
-  Because Scores can consume a lot of memory, only one Score, referenced
-  as Score.activeScore, or by window._score_, can be loaded at a time.
+  Scores can use a lot of memory, so only one is active: Score.activeScore, or
+  window._score_. Activating a score disposes the one that was active. Others exist
+  only alongside it: a score being opened, or a merge's result, until it's activated;
+  and the shared buffer's score (see sharedBuffer.js), the pages copied for Import,
+  which is never displayed and is kept while it has pages.
 **/
 
 
@@ -1580,23 +1598,22 @@ class Score {
   });
 
   static async newScore(pgKnt, width, height, color) {
-    // Create a new score that consists entirely of empty pages,
-    // not backed by and pdf.
-    // @pgKnt number of pages in the new score
-    // @width in px
-    // @height in px
+    // Make a new score of blank pages, with no pdf behind them: what the New panel creates.
+    // @pgKnt the number of pages
+    // @width, @height each page's size, in page points (see class Pg)
+    // @color each page's background color, as #rrggbbaa
     let score = new Score();
     for (let i = 1; i <= pgKnt; i++) {
       let pg = new Pg(score, width, height, null, null, color);
 
        /*
-        // for testing only, add a page number to each page:
+        // for testing only, add a page number to each pg:
         await pg.inflate();
         pg.canvas.add(new fabric.Textbox("pg " + i, { left:80, top:80, fontSize:80}));
         pg.deflate();
       */
       /*
-        // For testing only, add a small and large pages to test the
+        // For testing only, add  small and large pg to test the
         // Pg padding mechanism provided by layouts:
         if (i == 1) pg = new Pg(score, width / 10, height / 2, null, null, "#f00");
 
@@ -2080,8 +2097,9 @@ class Score {
   }
 
   pgCropped(pg) {
-    // @pg's crop gesture paused (see Pg.cropBy): its crop goes to the pgs the layout's scope
-    // gives it (Table's Marked: its section), as a page undo entry
+    // A crop gesture on @pg has paused (see Pg.cropBy). Give its new crop to every page the
+    // layout says the crop covers: in Table's Marked, the whole section, elsewhere just @pg.
+    // The change is a page undo entry.
     let [was] = pg.cropWas;
     pg.cropWas = null;
     this.pgCrop(Layout.activeLayout?.cropPgs(pg) ?? [pg], () => ({ ...pg.crop }), pg, was);
@@ -2089,8 +2107,11 @@ class Score {
   }
 
   pgCrop(pgs, cropOf, src = null, was = null) {
-    // Set each of @pgs' crop to cropOf(pg), as a page undo entry. A gesture's on @src (with
-    // @was, its crop before) adds to the last entry, if that was its own, on the same pgs.
+    // Set the crop of each of @pgs to cropOf(pg), as a page undo entry. When the change comes
+    // from a gesture on page @src, the gesture has already cropped @src, and @was is its crop
+    // before. A gesture that pauses and goes on makes several calls: if the last undo entry is
+    // this gesture's own, on the same pages, the call adds to it rather than making a new one,
+    // so one undo takes back the whole gesture.
     let top = this.undoStack.at(-1);
     if (!(src && top?.src === src && top.crops.length == pgs.length && top.crops.every(([pg], i) => pg === pgs[i]))) {
       this.undoStack.push({ crops: pgs.map((pg) => [pg, pg === src ? was : pg.crop && { ...pg.crop }]), src });
@@ -2102,17 +2123,19 @@ class Score {
   }
 
   async pgCropAuto(pgs) {
-    // Crop each of @pgs to its printed content (see Pg.autoCrop), as one page undo entry. A
-    // page with none (or that fails to draw) keeps its crop.
+    // Crop each of @pgs to its printed content (see Pg.autoCrop), all as one page undo entry.
+    // A page with no printed content, or one that fails to draw, keeps the crop it had.
     let crops = new Map();
     for (let pg of pgs) crops.set(pg, await pg.autoCrop().catch(() => null));
     if (!this.disposed) this.pgCrop(pgs, (pg) => crops.get(pg) ?? pg.crop);
   }
 
   async pgTurn(pgs, q = 1, was = null) {
-    // Turn @pgs @q quarter turns clockwise (see Pg.turnBy), as a page undo entry (unless an undo,
-    // with @was, their crops before). The frame (the largest page) can change: the turned pgs'
-    // crops are reshaped to it (the entry keeps them as they were), and every shown pg refit.
+    // Turn @pgs @q quarter turns clockwise (see Pg.turnBy), as a page undo entry. An undo calls
+    // this too, with @was, the pages' crops before the turn, to put back; it makes no entry.
+    // Turning can change the frame, which is sized to the score's largest page. Then the turned
+    // pages' crops are reshaped to the new frame's shape, while the undo entry keeps them as
+    // they were, and every page on screen is fitted again.
     let crops = pgs.map((pg) => pg.crop && { ...pg.crop });
     for (let pg of pgs) await pg.turnBy(q);
     if (this.disposed) return;
@@ -2128,18 +2151,22 @@ class Score {
   }
 
   trimUndo() {
-    // Keep the last maxUndo page undo entries: a pg that only a dropped one held (cut, and not
-    // pasted back or in the Paste cell) is released
+    // Keep only the last maxUndo page undo entries. A dropped entry may hold the only reference
+    // to a page that was cut: if that page isn't back in the score or in the Paste cell, it's
+    // released.
     while (this.undoStack.length > this.maxUndo)
       for (let pg of this.undoStack.shift().cut ?? [])
         if (!this.pgs.includes(pg) && !_menu_.rings.page.cells.paste.pgs?.includes(pg)) pg.deflate(true);
   }
 
   async pgUndo() {
+    // Undo the last page operation, each kind its own way: a turn is turned back, cropped pages
+    // get their old crops, cut pages go back where they were, and added pages are cut again.
     if(this.undoStack.length) {
-      // What to undo is kept in the entry, not on its pgs: a cut pg may be pasted, that is, added,
-      // too. And an added pg is cut wherever it's been moved to, as moves aren't undone: a
-      // merge's pgs, for one, all at once.
+      // Each entry records what to undo itself, rather than marking its pages, since one page can
+      // be in two entries: cut, and then pasted back in. Added pages are cut from wherever they
+      // are now, because moves aren't undone and they may have been moved since. A merge's
+      // pages, for one, are all cut together.
       let entry = this.undoStack.pop();
       this.setDirty();
       if(entry.turned) await this.pgTurn(entry.turned, -entry.q, entry.crops);
@@ -2151,16 +2178,16 @@ class Score {
   }
 
   async pgUse(pn, nonblocking=true) {
-    // Layouts "use" a Pg when they want to actively display it,
-    // and "unuse" when they are done actively displaying it.
-    // A Pg is inflated (if not inflated) when it is
-    // marked inUse, and has its lastUsed timestamp updated.
-    // @pn  1-based pg number to be used. Can also be a Pg
-    //    instance: if so, its pn is determined.
-    // @nonblocking when true, if the pg is backed by a mozilla
-    //    pdf page, the pg's elm will be a tmp div, and the pg's pdf rendering 
-    //    will happen after this call returns, eventually replacing the tmp div
-    // @return that Pg.
+    // A layout "uses" a pg while it has it mounted, and "unuses" it when it unmounts it (see
+    // pgUnuse). Mounted isn't only shown: a layout mounts pages it expects to show soon, such as
+    // Book's pages either side of the open spread, ready for a flip, and Scroll's pages around
+    // the current one. A pg in use is inflated, given its canvases, if it isn't already, and its
+    // lastUsed time is updated. Unused pgs aren't deflated at once either: pgUnuse keeps the most
+    // recently used of them inflated, up to Score.MAX_INFLATED, in case they're shown again.
+    // @pn the pg's number, 1-based
+    // @nonblocking when true, a pg with a pdf page behind it first shows a placeholder, and its
+    //   pdf is drawn after this returns, replacing the placeholder
+    // @return the pg, or null if there's no page @pn
     pn = parseInt(pn);
     if (pn > this.pgs.length || pn < 1) return null;
     let pg = this.pgs[pn - 1]; // this.pgs is 0-based
@@ -2171,13 +2198,14 @@ class Score {
   }
 
   pgUnuse(pg) {
-    // "unuse" the given @pg, making it a candidate for deflation
+    // Stop using @pg (see pgUse): a layout has unmounted it, so it may now be deflated.
     if (!pg.inUse) return;
     pg.inUse = false;
 
-    // We don't immediately deflate an unused pg: instead, deflate least recently
-    // used unused pg's, allowing at most Score.MAX_INFLATED inflated but unused pg's.
-    // Pages with magnifierHold are excluded (being viewed in magnifier panel).
+    // It isn't deflated at once. Up to Score.MAX_INFLATED unused pgs stay inflated, in case
+    // they're shown again, and beyond that the least recently used are deflated. A pg is never
+    // deflated here while the Magnify panel is showing it (magnifierHold), or while it's being
+    // written into a pdf, for a save, print or copy, or drawn as a thumbnail (tempHolds).
     let deflatable = this.pgs.filter((pg) => pg.inflated && !pg.inUse && !pg.magnifierHold && pg.tempHolds == 0);
     deflatable.sort((a, b) => b.lastUsed - a.lastUsed);
     while (deflatable.length > Score.MAX_INFLATED) {

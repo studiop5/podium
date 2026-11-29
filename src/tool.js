@@ -196,64 +196,72 @@ class Piano {
     .Piano__button-active {
       background: #3336;
    }
-    /* a face's list of options takes what height is left, and scrolls if that's too little */
-    .Piano__options-face {
-      font-size:.75em;
-      height:100%;
-      box-sizing:border-box;
-      display:flex;
-      flex-direction:column;
-    }
+    /* The settings: one strip of controls lying over the tops of the keys, shorter than the black
+       keys (8em) so the rest of the keys still play, and dragged left and right to bring a control
+       into view (see buildOptions). Slightly see-through, so the keys show through it. */
     .Piano__options {
       position:absolute;
-      width:27em;
-      height:10.25em; /* The Size face's height: the lists in the other faces scroll. */
-      top:6em; /* Centered on the keys, which show above and below it, so you can watch them move. */
-      z-index:150;
-      background: var(--panel-bg);
-      border-radius: var(--border-radius);
-      overflow:hidden;
-      left: calc(50% - 13.5em);
-      filter: var(--body-shadow);
-      visibility:hidden;
-      text-align:center;
-      box-shadow: var(--panel-inset-shadow);
-      color: var(--body-color);
-    }
-    .Piano__options__options {
-      margin: .6em 2.5em .6em 2.5em;
-      padding: 1em;
-      font-size: .93em;
-      line-height: 1.45em;
-      text-align:left;
-      background: var(--color-surface-selected);
-      border-radius:var(--border-radius);
-      position:relative;
-      min-height:0;
-      overflow-y:auto;
-      scrollbar-width:none;
-      touch-action:none; /* A drag scrolls it: see buildOptions. */
-    }
-    .Piano__options__options::-webkit-scrollbar {
-      display:none;
-    }
-    .Piano__options .TabView__faces { /* So a face fills what's below the tabs, not the whole panel. */
-      position:relative;
       top:0;
+      left:0;
+      z-index:150;
+      display:flex;
+      align-items:center;
+      height:7em;
+      font-size:.75em;
+      white-space:nowrap;
+      background: var(--panel-bg);
+      opacity:.94;
+      border-radius:0 0 var(--border-radius) var(--border-radius);
+      box-shadow: var(--panel-inset-shadow);
+      filter: var(--body-shadow);
+      color: var(--body-color);
+      visibility:hidden;
+      touch-action:none;
     }
-    .Piano__options .Tab__tag { /* Four tabs share the width. */
-      width:auto;
-      flex:1;
-      padding:0 .3em;
-      margin:.4em .2em;
+    /* a group of controls that belong together, set apart from the next by a thin rule */
+    .Piano__group {
+      display:flex;
+      align-items:center;
+      gap:1.5em;
+      height:100%;
+      padding:0 1.5em;
+      box-sizing:border-box;
     }
-    .Piano__options__option {
-       /* marker only */
+    .Piano__group + .Piano__group {
+      border-left:.08em solid #0002;
     }
-    .Piano__options__option-active {
-      background: var(--color-accent);
-      border-radius: .2em;
-     }
+    .Piano__group .SliderGroup {
+      width:13em;
+    }
+    .Piano__group .SliderGroup--grid {
+      width:24em;
+    }
+    /* Where the strip runs on past the Piano's edge, its content fades into its own background
+       there (see placeStrip), whatever the content's color: a sign that there's more to drag into
+       view. A see-through mask would fade light controls into the white keys below, unseen, and
+       would clip the drop-downs' lists to the strip. */
+    .Piano__fade {
+      position:absolute;
+      top:0;
+      height:100%;
+      width:6em;
+      z-index:1;
+      pointer-events:none;
+      display:none;
+      background:linear-gradient(to right, var(--panel-bg), #0000);
+    }
+    .Piano__fade-right {
+      background:linear-gradient(to left, var(--panel-bg), #0000);
+    }
+    .Piano__select {
+      width:14em;
+      text-align:left;
+    }
+    .Piano__label {
+      font-size:var(--font-size-sm);
+      color:var(--label-color);
+      margin:0 0 .3em .2em;
+    }
     `
   );
 
@@ -267,10 +275,17 @@ class Piano {
     Meanquar: { description: "1/4-comma meantone scale. Pietro Aaron's temp. (1523). 6/5 beats twice 3/2", frequencies: [261.6255653006, 273.37431312998, 292.50627485027, 312.977175335, 327.03195662575, 349.91912034749, 365.63284274659, 391.22147055517, 408.78994578219, 437.39890198442, 468.01003810189, 489.02683710225, 523.2511306012], name: "Meanquar" },
     Werck3: { description: "Andreas Werckmeister's temperament III (the most famous one, 1691)", frequencies: [261.6255653006, 275.62199471997, 292.34127285051, 310.07474405997, 327.77163799145, 348.83408706747, 367.49599295996, 391.11111150212, 413.43299207996, 437.02884834934, 465.11211608996, 491.65745674141, 523.2511306012], name: "Werck3" },
     Kirnberger: { description: "Kirnberger's well-temperament, also called Kirnberger III, letter to Forkel 1779", frequencies: [261.6255653006, 275.62199471997, 292.50627485027, 310.07474405997, 327.03195662575, 348.83408706747, 367.91095120397, 391.22147055517, 413.43299207996, 437.39890198442, 465.11211608996, 490.54793493862, 523.2511306012], name: "Kirnberger" },
-    Young: { description: "Thomas Young well temperament (1807), also Luigi Malerbi nr.2 (1794)", frequencies: [261.6255653006, 275.62199471997, 293.00227310437, 310.07474405997, 328.14198392915, 348.83408706747, 367.49599295996, 391.5530240856, 413.43299207996, 438.51190905657, 465.11211608996, 491.10256480205, 523.2511306012], name: "Young" },
+    Young: { description: "Thomas Young's second temperament (letter of 1799, corrected 1807), also Luigi Malerbi nr.2 (1794)", frequencies: [261.6255653006, 275.62199471997, 293.00227310437, 310.07474405997, 328.14198392915, 348.83408706747, 367.49599295996, 391.5530240856, 413.43299207996, 438.51190905657, 465.11211608996, 491.10256480205, 523.2511306012], name: "Young" },
+    // These are computed from their definitions: a chain of fifths from the first note named, each
+    // pure (3:2) or narrowed by the part of a comma given, and the last fifth what closes the circle.
+    Pyth: { description: "Pythagorean: pure fifths from Eb to G#, the wolf fifth G#-Eb", frequencies: [261.6255653006, 279.38237857051, 294.32876096317, 310.07474405997, 331.11985608357, 348.83408706747, 372.50983809402, 392.4383479509, 419.07356785577, 441.49314144476, 465.11211608996, 496.67978412536, 523.2511306012], name: "Pyth" },
+    MeanquarAb: { description: "1/4-comma meantone with Ab for G#: fifths from Ab to C#, the wolf C#-Ab", frequencies: [261.6255653006, 273.37431301368, 292.50627433198, 312.97717616685, 327.03195662575, 349.9191206575, 365.63284291497, 391.22147020857, 418.60090448096, 437.39890082188, 468.01003893116, 489.02683776071, 523.2511306012], name: "MeanquarAb" },
+    Meansixth: { description: "1/6-comma meantone: fifths from Eb to G# each 1/6 syntonic comma narrow, the wolf G#-Eb", frequencies: [261.6255653006, 275.36250676444, 293.1125125397, 312.00669262077, 328.38895124268, 349.55706831708, 367.91095120397, 391.6266762872, 412.18947075896, 438.75941149796, 467.04206398959, 491.5646273209, 523.2511306012], name: "Meansixth" },
+    Vallotti: { description: "Vallotti, as now commonly tuned (Tartini 1754): F-C-G-D-A-E-B each 1/6 Pythagorean comma narrow, the rest pure", frequencies: [261.6255653006, 276.24519201072, 293.00227281144, 310.77584101206, 328.14198327304, 349.62282113857, 368.32692268096, 391.55302388988, 414.36778801608, 438.51190839898, 466.16376151809, 491.10256357462, 523.2511306012], name: "Vallotti" },
+    Lehman: { description: "Bradley Lehman's Bach temperament (2005): F-C-G-D-A-E 1/6 Pythagorean comma narrow, E-B-F#-C# pure, C#-G#-D#-A# 1/12 narrow, Bb-F 1/12 wide", frequencies: [261.6255653006, 276.86979838663, 293.00227281144, 310.77584101206, 328.14198327304, 349.62282113857, 369.15973118218, 391.55302388988, 414.83597829611, 438.51190839898, 465.63764191067, 492.21297490957, 523.2511306012], name: "Lehman" },
   };
 
-  elm = helm(`<div style="justify-content:flex-start;display:flex;" data-tag="body">
+  elm = helm(`<div style="justify-content:flex-start;display:flex;position:relative;" data-tag="body">
                 <div data-tag="keyboard" class="Piano__keyboard">${this.buildKeyboard()}</div>
                 <div data-tag="options" class="Piano__options"></div>
              </div>`);
@@ -301,7 +316,10 @@ class Piano {
       for (let i = 0; i < 12; i++) {
         cents.push(toCents(val.frequencies[i + 1], val.frequencies[i]) + cents[i]);
       }
-      this.temperaments[key] = cents;
+      // The tunings are given from C. Shift each so its A is where equal temperament's is: A then
+      // sounds at the Pitch setting's A in every temperament, and the other notes move around it.
+      let shift = cents[9] - 900;
+      this.temperaments[key] = cents.map((c) => c - shift);
     }
 
     // pedal button...swaps Pedal and PedalUp icons
@@ -335,7 +353,7 @@ class Piano {
 
     this.panel.listeners.push(
       listen(document, ["keydown", "keyup"], (e) => {
-        if (e.code == "Space" && !e.repeat && !e.target.closest?.("input, textarea, [contenteditable]")) {
+        if (e.key == " " && !e.repeat && !e.target.closest?.("input, textarea, [contenteditable]")) {
           let e2 = new PointerEvent("spacebar");
           if (e.type == "keydown") pedalDownButton.dispatchEvent(e2);
           else pedalUpButton.dispatchEvent(e2); // keyup
@@ -353,16 +371,7 @@ class Piano {
       listen(this.optionsButton, "pointerdown", (e) => {
         e.stopPropagation();
         e.taken = true ;
-        if (this.optionsButton.firstElementChild.classList.contains("Piano__button-active")) {
-          this.optionsButton.firstElementChild.classList.remove("Piano__button-active");
-          this.optionsView.elm.style.visibility = "hidden";
-        } else {
-          this.optionsButton.firstElementChild.classList.add("Piano__button-active");
-          this.optionsView.elm.style.top = "" ;
-          this.optionsView.elm.style.left = "calc(50% - 13.5em)";
-          this.optionsView.elm.style.visibility = "visible";
-          this.syncOptions();
-        }
+        this.showOptions(!this.optionsButton.firstElementChild.classList.contains("Piano__button-active"));
       })
     );
 
@@ -451,14 +460,13 @@ class Piano {
 
     delay(1, async() => {
       if(this.closed) return;
-      let self = this;
       let [actx] = Actx.get();
       this.yin = new Yin((arg) => {
-        if (!self.pitchButton.firstElementChild.classList.contains("Piano__button-active")) {
-          self.marker.remove();
+        if (!this.pitchButton.firstElementChild.classList.contains("Piano__button-active")) {
+          this.marker.remove();
           return;
         }
-        let key = arg.freq > 0 ? dataIndex("midi",self.elm)["" + arg.midi] : null;
+        let key = arg.freq > 0 ? dataIndex("midi",this.elm)["" + arg.midi] : null;
         if(key) {
           let isBlack = [1,3,6,8,10].includes(arg.midi % 12);
           this.marker.style.color = isBlack ? "#ffffff" : "#000000";
@@ -466,7 +474,7 @@ class Piano {
           this.marker.style.top = isBlack ? "30%" : "50%";
           this.marker.style.opacity = 0.5 + (arg.confidence || 0.3) * 0.5;
           this.marker.children[1].innerText = arg.cents;
-          key.append(self.marker);
+          key.append(this.marker);
           // Bring the key into view, once the same one is heard twice running (so a
           // stray reading doesn't throw the keys about)
           if (arg.midi == this.heardMidi) this.showKey(key);
@@ -478,6 +486,7 @@ class Piano {
       });
       try {
         await this.yin.init(actx);
+        this.syncTuner();
       } catch(error) {
         this.yin.release();
         this.yinFailed = true;
@@ -525,8 +534,11 @@ class Piano {
     });
 
     let noteOff = (tag, force=false) => {
+      // A released key comes up, as a piano's does with the pedal holding its note; but a latched
+      // steady tone's (see the key press handler) stays down while it sounds.
+      let latched = !force && this.sustaining && this.cell.stash.timbre != "piano";
       let keyElm = this.keyboard.querySelector(`[data-sample="${tag}"]`);
-      if (keyElm) keyElm.classList.remove("pressed");
+      if (keyElm && !latched) keyElm.classList.remove("pressed");
 
       let note = this.activeNotes.get(tag);
       if(note && (force || !(this.sustaining || this.tuning)))  {
@@ -536,17 +548,17 @@ class Piano {
       }
     }
 
-    listen([this.pedalUpButton, this.repeatButton], ["pointerdown","spacebar"], (e)=> {
+    this.panel.listeners.push(listen([this.pedalUpButton, this.repeatButton], ["pointerdown","spacebar"], (e)=> {
        this.activeNotes.forEach((note, tag) => noteOff(tag, true));
        this.repeater.cancel();
        this.damper.cancel();
        this.looper.cancel();
-    });
+    }));
 
 
     let noteOn = (midiOffset) => {
       let [midiNum, centsOffset] = midiOffset.split("/");
-      let piano = this.cell.stash.timbre == "piano";
+      let timbre = this.cell.stash.timbre, piano = timbre == "piano";
       let now = actx.currentTime;
       let source;
 
@@ -559,20 +571,22 @@ class Piano {
        source = new AudioBufferSourceNode(actx);
        source.buffer = pianoSamples[midiNum];
       }
+      else if (timbre == "organ") {
+        // An organ flue pipe's steady tone: the fundamental and its harmonics, fading upward.
+        // They're what make an interval's beats audible: a major third's, for one, are between
+        // the lower note's 5th harmonic and the upper's 4th, which a pure sine doesn't have.
+        this.organWave ??= new PeriodicWave(actx, {
+          real: new Float32Array(11), imag: Float32Array.of(0, 1, .6, .35, .25, .18, .12, .08, .06, .04, .03),
+        });
+        source = new OscillatorNode(actx, { frequency: 440 * (2 ** ((midiNum - 69) / 12)), periodicWave: this.organWave });
+      }
       else
         source = new OscillatorNode(actx, {
           frequency: 440 * (2 ** ((midiNum - 69) / 12)),
           type: "sine",
         });
 
-      // Adjust source frequency for value of a4 and temperament.
-      // For our sampled piano, we use 4 samples per octave, not 12, so
-      // one midiNumber is used for 3 piano keys. The centsOffset value indicates how
-      // much extra to tune/detune the sample to get the correct pitch.
-      let midi0 = midiNum % 12; // midiNum in lowest octave
-
-      source.detune.value = parseInt(centsOffset) + this.cell.stash.a4 
-          + this.temperaments[this.cell.stash.temperament][midi0] - midi0 * 100;
+      source.detune.value = this.detuneOf(midiOffset);
       source.connect(envelope);
       envelope.connect(bus);
 
@@ -587,15 +601,19 @@ class Piano {
       else {
         if (!piano) {
           envelope.gain.setValueAtTime(0, now);
-          envelope.gain.setTargetAtTime(1.0, now, 0.005);
-          envelope.gain.setTargetAtTime(0.0, now + 1.0, 3.0);
-          let noteSource = source;
-          schedule(12000, () => {
-            let currentNote = this.activeNotes.get(midiOffset);
-            if (currentNote && currentNote.source === noteSource) {
-              noteOff(midiOffset, true);
-            }
-          });
+          envelope.gain.setTargetAtTime(1.0, now, timbre == "organ" ? 0.02 : 0.005);
+          // A tuning fork fades, and is cut off once it's faded; a pipe speaks for as long as it's
+          // held, or with the pedal down, until its key is tapped again (see the key press handler).
+          if (timbre == "sine") {
+            envelope.gain.setTargetAtTime(0.0, now + 1.0, 3.0);
+            let noteSource = source;
+            schedule(12000, () => {
+              let currentNote = this.activeNotes.get(midiOffset);
+              if (currentNote && currentNote.source === noteSource) {
+                noteOff(midiOffset, true);
+              }
+            });
+          }
         } else {
           envelope.gain.setTargetAtTime(1.0, now, 0.005);
         }
@@ -621,6 +639,11 @@ class Piano {
       e.stopPropagation();
       this.keyboard.setPointerCapture(e.pointerId);
       let midiOffset = key.dataset.sample;
+      // With the pedal down, a steady tone (Organ, Tuning Fork) latches: a tap starts a note, and a
+      // tap on a sounding one stops it, so an interval can be built a key at a time, with a mouse
+      // too, and listened to as long as you like. Lifting the pedal stops them all.
+      if (this.sustaining && this.cell.stash.timbre != "piano" && this.activeNotes.has(midiOffset))
+        return noteOff(midiOffset, true); // and no glissando from here: the pointer isn't tracked
       this.pointerKeys.set(e.pointerId, midiOffset);
       noteOn(midiOffset);
     }));
@@ -653,6 +676,39 @@ class Piano {
       if (currentMidiOffset) noteOff(currentMidiOffset);
       this.pointerKeys.delete(e.pointerId);
     }, { capture: true }));
+  }
+
+  showOptions(on) {
+    // Open or close the settings strip, over the tops of the keys (see buildOptions)
+    this.optionsButton.firstElementChild.classList.toggle("Piano__button-active", on);
+    this.options.style.visibility = on ? "visible" : "hidden";
+    if (on) this.syncOptions();
+  }
+
+  tuningChanged() {
+    // The Pitch or Temperament has changed: notes sounding glide to their new pitches, so a held
+    // interval can be heard in one temperament and then another, and the tuner measures against them.
+    for (let note of this.activeNotes?.values() ?? [])
+      note.source.detune.setTargetAtTime(this.detuneOf(note.midiOffset), note.source.context.currentTime, 0.03);
+    this.syncTuner();
+  }
+
+  detuneOf(midiOffset) {
+    // How far, in cents, to tune the sample or tone for key @midiOffset (see buildKeyboard), for
+    // the Pitch (a4) and Temperament settings. For our sampled piano, we use 4 samples per octave,
+    // not 12, so one midiNumber is used for 3 piano keys: centsOffset is how much extra to tune
+    // the sample to get the key's pitch. The temperament's offset is the key's own, not its
+    // sample's: the key's note is the sample's, moved by centsOffset.
+    let [midiNum, centsOffset] = midiOffset.split("/").map(Number);
+    let key0 = (midiNum + centsOffset / 100) % 12; // the key's note, C being 0
+    return centsOffset + this.cell.stash.a4 + this.temperaments[this.cell.stash.temperament][key0] - key0 * 100;
+  }
+
+  syncTuner() {
+    // The tuner measures each note against its pitch as the piano plays it: A at the Pitch
+    // setting, and every note offset from equal temperament as the Temperament setting says.
+    let t = this.temperaments[this.cell.stash.temperament] ?? this.temperaments.Equal;
+    this.yin?.setTuning(centsToHz(this.cell.stash.a4), t.slice(0, 12).map((c, k) => c - k * 100));
   }
 
   buildKeyboard() {
@@ -697,304 +753,153 @@ class Piano {
   }
 
   buildOptions() {
-    // build the options tabview
-    let optionsView = new TabView(this.panel, "Size", "Pitch", "Temperament", "Timbre");
-    let elm = optionsView.elm;
-    elm.classList.add("Piano__options");
-    this.options.replace(elm);
-    this.options = elm;
-
-    // options panel is draggable by its frame left/right, with fling to close.
-    optionsView.frame.style.marginTop = 0;
-    optionsView.draggable = false; // defeat default l-r sash dragging of tabs
-    this.panel.listeners.push(
-      listen(optionsView.sash, "pointerdown", (e) => {
-        optionsView.sash.classList.add("Panel__header-selected");
-        let offsetX = e.clientX - optionsView.frame.offsetLeft;
-        let limit = this.body.offsetWidth - optionsView.frame.offsetWidth;
-        let drag = new Drag(e) ;
-        let mv = listen(optionsView.frame, "pointermove", (emv) => {
-          drag.mv(emv) ;
-          if(drag.moved) {
-            if(emv.movementX) optionsView.sash.setPointerCapture(e.pointerId);
-            optionsView.frame.style.left = clamp(emv.clientX - offsetX, 0, limit) + "px";
-            e.emv = emv;
-          }
-        });
-        listen(optionsView.sash, "pointerup", (eup) => {
-          drag.up(eup) ;
-          if(!drag.lift && !drag.jab && drag.vXY > 0.75) {
-            hide(elm, this.optionsButton);
-            delay(10, () => this.optionsButton.firstElementChild.classList.remove("Piano__button-active"));
-          }
-          optionsView.sash.classList.remove("Panel__header-selected");
-          unlisten(mv)},
-        {once:true});
+    // The settings: one strip of controls lying over the tops of the keys (see the css), its groups
+    // side by side: Size, Pitch, Temperament, Timbre. Dragged by its background, it moves left and
+    // right to bring a control into view; narrower than the Piano, it's centered.
+    let strip = helm(`<div class="Piano__options">
+        <div data-tag="size" class="Piano__group"></div>
+        <div data-tag="pitch" class="Piano__group"></div>
+        <div data-tag="temperament" class="Piano__group"></div>
+        <div data-tag="timbre" class="Piano__group"></div>
+        <div data-tag="fadeLeft" class="Piano__fade"></div>
+        <div data-tag="fadeRight" class="Piano__fade Piano__fade-right"></div>
+      </div>`);
+    this.options.replace(strip);
+    this.options = strip;
+    let groups = dataIndex("tag", strip);
+    let placeStrip = (left = strip.offsetLeft) => {
+      let W = this.elm.clientWidth, room = W - strip.offsetWidth;
+      left = room >= 0 ? room / 2 : clamp(left, room, 0);
+      strip.style.left = left + "px";
+      // Where the strip runs on past the Piano's edge, its controls melt into its background there
+      // (see the css). The fades are in the strip's own coordinates: the Piano shows -left to
+      // -left + W of it.
+      Object.assign(groups.fadeLeft.style, { display: left < -.5 ? "block" : "none", left: -left + "px" });
+      Object.assign(groups.fadeRight.style, { display: left > room + .5 ? "block" : "none", left: `calc(${W - left}px - 6em)` });
+    };
+    this.panel.listeners.push(listen(strip, "pointerdown", (e) => {
+      if (e.target.closest("pod-slider, .Select__toggle, .Select__frame")) return; // they take their own
+      e.taken = true;
+      strip.setPointerCapture(e.pointerId);
+      let left = strip.offsetLeft - e.clientX;
+      let mv = listen(strip, "pointermove", (emv) => placeStrip(left + emv.clientX));
+      listen(strip, "pointerup", () => unlisten(mv), { once: true });
     }));
-
-    let option = (tag, optText, prefix=" ", url=null, urlText="") => {
-      // Used to format a tab's options: a function avoids tedious repetition
-      let txt1 =`<div ${tag} class="Piano__options__option">&nbsp;${optText}<span style="position:absolute;left:18em;">${prefix}`;
-      // link texts name external pages, so they're never translated
-      let txt2 = url ? noTranslate(`<a href="https:/\/${url}">${urlText}</a>`) + "</span></div>"
-      : "</span></div>";
-      return txt1 + txt2
+    // A drop-down of @options (each [label, value]) for stash property @prop, under @label. Its
+    // labels are translated only if @translatable says so. @return its Select.
+    let dropDown = (group, label, options, prop, translatable = () => false, onSelect = null) => {
+      let select = new Select(options.map(([l]) => l), null, this.panel, translatable);
+      select.focusOnBuild = false;
+      let box = helm(`<div class="Piano__select"><div class="Piano__label">${label}</div></div>`);
+      box.append(select.elm);
+      group.append(box);
+      this.panel.listeners.push(listen(select.toggle, "SELECTED", (e) => {
+        let value = options.find(([l]) => l == e.detail)?.[1];
+        if (value === undefined) return;
+        if (onSelect) onSelect(value);
+        else this.cell.stash[prop] = value;
+      }));
+      select.show = () => select.set(options.find(([, v]) => v == this.cell.stash[prop])?.[0]);
+      return select;
     };
 
-    // Pitch tab
-    {
-      let tags = dataIndex("tag", helm(`      
-        <div data-tag="pitch" class="Piano__options-face">
-          <div data-tag="a4" style="width:50em;margin-top:.4em;"></div>
-          <div data-tag="options" class="Piano__options__options">
-            ${option("data-hz=\"415\"", noTranslate("A = 415 Hz"),  "",
-             "en.wiktionary.org/wiki/baroque_pitch", "Baroque Pitch")}
-            ${option("data-hz=\"430.54\"", noTranslate("A = 430.54 Hz"), "",
-              "en.wikipedia.org/wiki/Scientific_pitch","Scientific Pitch")}
-            ${option("data-hz=\"432\"", noTranslate("A = 432 Hz"), "",
-              "www.youtube.com/watch?v=LjR0WpWwLrE","Verdi's A")}
-            ${option("data-hz=\"440\"", noTranslate("A = 440 Hz"), "Standard, ",
-               "www.iso.org/standard/3601.html", "ISO 16:1975")}
-            ${option("data-hz=\"442\"", noTranslate("A = 442 Hz"), noTranslate("New York Philharmonic"))}
-            ${option("data-hz=\"443\"", noTranslate("A = 443 Hz"), noTranslate("Berliner Philharmoniker"))}
-            ${option("data-hz=\"466\"", noTranslate("A = 466 Hz"), "",
-              "boulderbachbeat.wordpress.com/tag/chorton/","Chorton")}
-          </div>
-        </div>`)
-      );
-
-      optionsView.tabs.Pitch.face.append(tags.pitch);
-
-      let a4msg = (tag, cents) => {
-        let hz = centsToHz(cents).toFixed(2);
-        cents = Math.round(cents);
-        hz = parseInt(hz * 100) / 100;
-        let inHz = `A4 = ${hz} Hz `;
-        let inCents = cents == 0 ? "" :
-           cents > 0 ? `(440 Hz + ${cents} cents)`:
-                       `(440 Hz - ${-cents} cents)`;
-        return noTranslate(inHz + inCents); // Hz and cents are units, never translated
-      };
-
-      let optionElms = Object.values(dataIndex("hz", tags.options));
-
-      let a4Group = new SliderGroup(this.cell.stash,
-        { a4:
-          { // + or - cents offset from 440
-            slope: 0.2,
-            min: -1200,
-            max: 1200,
-            msg: a4msg,
-            step: 1,
+    // Size: the Piano's width, and which keys it shows when they don't all fit. Both are counted
+    // in white keys, from the lowest: the keys overlap, so a key's share of the keyboard is its
+    // width / the number of white keys.
+    let whites = [...this.keyboard.querySelectorAll(".Piano__key-white")];
+    let keyName = (i) => {
+      let midi = Number(whites[i].dataset.midi);
+      return noTranslate("C D EF G A B"[midi % 12] + (Math.floor(midi / 12) - 1));
+    };
+    let size = { width: 0, range: 0 };
+    let sizeGroup = new SliderGroup(size, {
+        width: { min: 7, max: whites.length, step: .1, col: 1,
+          msg: (tag, value) => `Width: ${Math.round(value)} keys`,
+        },
+        range: { min: 0, max: 0, step: .1, col: 2,
+          msg: (tag, value) => {
+            let first = clamp(Math.round(value), 0, whites.length - 1);
+            let last = clamp(Math.round(value + size.width), first + 1, whites.length) - 1;
+            return `Keys: ${keyName(first)} – ${keyName(last)}`;
           },
         },
-        (e, tag, value) => {
-           optionElms.forEach((elm) => elm.classList.remove("Piano__options__option-active"));
+      },
+      (e, tag, value) => {
+        let w = this.keyboard.offsetWidth / whites.length;
+        if (tag == "width") {
+          // The panel grows about its middle, so the keys move by half the change to stay put
+          let W = this.panel.panel.clientWidth, left = parseFloat(getComputedStyle(this.keyboard).left) || 0;
+          this.panel.panel.style.width = pxToEm(value * w, this.panel.elm); // In em, so zooming scales it.
+          this.placeKeyboard(left + (this.panel.panel.clientWidth - W) / 2);
+          placeStrip();
         }
-      );
-
-      tags.a4.replace(a4Group.elm);
-
-      this.panel.listeners.push(listen(tags.options, "click", (e) => {
-        let active = e.target.closest(".Piano__options__option");
-        if (!active) return;
-        optionElms.forEach((elm) => elm.classList.remove("Piano__options__option-active"));
-        active.classList.add("Piano__options__option-active");
-        this.cell.stash.a4 = hzToCents(active.dataset.hz);
-        a4Group.refresh();
-      }));
-
-      // establish current pitch
-      for(let elm of optionElms) 
-        if (elm.dataset.hz == centsToHz(this.cell.stash.a4)) {
-           elm.classList.add("Piano__options__option-active");
-           break;
-      };
-
-    }
-
-    // Temperament tab
-    {
-      let tags = dataIndex("tag", helm(
-        `<div data-tag="temperament" style="padding-top:.8em" class="Piano__options-face">
-           <div data-tag="options" class="Piano__options__options">
-              ${option("data-temper=\"Equal\"", noTranslate("Equal"),  noTranslate("<sup>12</sup>\u221A2, "), // a formula: translator <font> wrappers inherit the <sup>'s vertical-align and shift the line
-                "en.wikipedia.org/wiki/12_equal_temperament", "12-ET")}
-              ${option("data-temper=\"Meanquar\"", noTranslate("\u00bc Comma Meantone"), "1523, ",
-                 "en.wikipedia.org/wiki/Pietro_Aron", "Pietro Aron")}
-              ${option("data-temper=\"Werck3\"", noTranslate("Werckmeister III"), "1691, ",
-               "www.hpschd.nu/index.html?nav/nav-4.html&t/welcome.html&https:/\/www.hpschd.nu/tech/tmp/werckmeister.html",
-               "Werckmeister III")}
-              ${option("data-temper=\"Kirnberger\"", noTranslate("Kirnberger III"), "1779, ",
-                "en.wikipedia.org/wiki/Kirnberger_temperament", "Kirnberger Temperament")}
-              ${option("data-temper=\"Young\"", noTranslate("Vallotti Young"),"1799, ","en.wikipedia.org/wiki/Young_temperament", "Young Temperament")}
-        </div>
-      </div>`)
-      );
-
-
-      optionsView.tabs.Temperament.face.append(tags.temperament);
-      let optionElms = Object.values(dataIndex("temper", tags.options));
-
-      this.panel.listeners.push(listen(tags.options, "click", (e) => {
-        let active = e.target.closest(".Piano__options__option");
-        if (!active) return;
-        optionElms.forEach((elm) => elm.classList.remove("Piano__options__option-active"));
-        active.classList.add("Piano__options__option-active");
-        this.cell.stash.temperament = active.dataset.temper;
-      }));
-
-      // establish current temperament
-      for(let elm of optionElms) 
-        if (elm.dataset.temper == this.cell.stash.temperament) {
-           elm.classList.add("Piano__options__option-active");
-           break;
-      };
-    }
-
-    //  Timbre tab
-    {
-      let tags = dataIndex("tag", helm(
-        `<div data-tag="timbre" class="Piano__options-face">
-           <div data-tag="voices" style="width:50em;padding-bottom:1.5em;"></div>
-           <div data-tag="options" class="Piano__options__options">
-             ${option("data-timbre=piano","Piano",noTranslate("Yamaha C5") + ", ", "archive.org/details/SalamanderGrandPianoV3","Salamander V3")}
-             ${option("data-timbre=sine","Tuning Fork", "Pure Sine Wave, ",
-              "www.whipplemuseum.cam.ac.uk/explore-whipple-collections/acoustics/historical-notes-brief-chronicle-tuning-fork",
-              "Brief Chronicle")}
-          </div>
-       </div>`));
-
-
-      let voicesGroup = new SliderGroup(this.cell.stash,
-      { voices:
-        { slope: 0.5,
-          min: 1,
-          max: 16,
-          msg: (tag, value) => value == 1 ? "Monophonic": value + " Voices",
-          step: 1,
-          value: 1,
-        } }, (e, tag, value) => {}
-      );
-
-      voicesGroup.elm = tags.voices.replace(voicesGroup.elm);
-      voicesGroup.elm.style.paddingBottom = ".5em";
-
-      optionsView.tabs.Timbre.face.append(tags.timbre);
-      let optionElms = Object.values(dataIndex("timbre", tags.options));
-
-      this.panel.listeners.push(listen(tags.options, "click", (e) => {
-        let active = e.target.closest(".Piano__options__option");
-        if (!active) return;
-        optionElms.forEach((elm) => elm.classList.remove("Piano__options__option-active"));
-        active.classList.add("Piano__options__option-active");
-        this.cell.stash.timbre = active.dataset.timbre;
-      }));
-
-      // establish current timbre
-      for(let elm of optionElms) 
-        if (elm.dataset.timbre == this.cell.stash.timbre) {
-           elm.classList.add("Piano__options__option-active");
-           break;
-      };
-    }
-
-    // Size tab: the Piano's width, and which keys it shows when they don't all fit. Both are
-    // counted in white keys, from the lowest: the keys overlap, so a key's share of the
-    // keyboard is its width / the number of white keys.
-    {
-      let tags = dataIndex("tag", helm(
-        `<div data-tag="size" style="padding-top:1em" class="Piano__options-face">
-           <div data-tag="sliders"></div>
-         </div>`));
-      optionsView.tabs.Size.face.append(tags.size);
-
-      let whites = [...this.keyboard.querySelectorAll(".Piano__key-white")];
-      let keyName = (i) => {
-        let midi = Number(whites[i].dataset.midi);
-        return noTranslate("C D EF G A B"[midi % 12] + (Math.floor(midi / 12) - 1));
-      };
-      let size = { width: 0, range: 0 };
-      let sizeGroup = new SliderGroup(size, {
-          width: { min: 7, max: whites.length, step: .1,
-            msg: (tag, value) => `Width: ${Math.round(value)} keys`,
-          },
-          range: { min: 0, max: 0, step: .1,
-            msg: (tag, value) => {
-              let first = clamp(Math.round(value), 0, whites.length - 1);
-              let last = clamp(Math.round(value + size.width), first + 1, whites.length) - 1;
-              return `Keys: ${keyName(first)} \u2013 ${keyName(last)}`;
-            },
-          },
-        },
-        (e, tag, value) => {
-          let w = this.keyboard.offsetWidth / whites.length;
-          if (tag == "width") {
-            // The panel grows about its middle, so the keys move by half the change to stay put
-            let W = this.panel.panel.clientWidth, left = parseFloat(getComputedStyle(this.keyboard).left) || 0;
-            this.panel.panel.style.width = pxToEm(value * w, this.panel.elm); // In em, so zooming scales it.
-            this.placeKeyboard(left + (this.panel.panel.clientWidth - W) / 2);
-            // ...and so do these settings, if they were dragged (else they're centered)
-            let frame = optionsView.frame;
-            if (frame.style.left.endsWith("px")) {
-              let dx = (parseFloat(getComputedStyle(this.keyboard).left) || 0) - left;
-              frame.style.left = clamp(frame.offsetLeft + dx, 0, this.body.offsetWidth - frame.offsetWidth) + "px";
-            }
-          }
-          else this.placeKeyboard(-value * w);
-        }
-      );
-      tags.sliders.replace(sizeGroup.elm);
-
-      // Bring the sliders up to date with the Piano (see placeKeyboard): the width goes from
-      // an octave of white keys (about 27.2em: just wider than this panel) to all of them (past the window's edges, if the user wants); the
-      // range only moves when the keys are wider than the panel.
-      this.syncSize = () => {
-        let K = this.keyboard.offsetWidth, W = this.panel.panel.clientWidth, w = K / whites.length;
-        if (!w) return; // Not laid out yet.
-        Object.assign(sizeGroup.defs.range, { max: Math.max(0, (K - W) / w), disabled: K <= W });
-        size.width = W / w;
-        size.range = Math.max(0, -(parseFloat(getComputedStyle(this.keyboard).left) || 0) / w);
-        sizeGroup.refresh();
-      };
-    }
-
-    // A list of options that doesn't fit its face scrolls when dragged (no scrollbar is
-    // shown). The pointer is captured right away (see TabView), which sends the click to
-    // the list: a tap is passed on to the option, or link, under it.
-    let lists = [...elm.querySelectorAll(".Piano__options__options")];
-    for (let list of lists)
-      this.panel.listeners.push(listen(list, "pointerdown", (e) => {
-        e.taken = true;
-        e.preventDefault(); // no text selection, nor dragging a link away
-        list.setPointerCapture(e.pointerId);
-        let startY = e.clientY;
-        let startTop = list.scrollTop;
-        let dragged = false;
-        let mv = listen(list, "pointermove", (emv) => {
-          let dy = emv.clientY - startY;
-          if (Math.abs(dy) > 4) dragged = true;
-          if (dragged) list.scrollTop = startTop - dy;
-        });
-        listen(list, "pointerup", (eup) => {
-          unlisten(mv);
-          let target = document.elementFromPoint(eup.clientX, eup.clientY);
-          if (!dragged && target != list && list.contains(target)) (target.closest("a") ?? target).click();
-        }, { once: true });
-      }));
-
-    // Each face's current option is scrolled into view when it shows
-    this.syncOptions = () => {
-      for (let list of lists) {
-        let active = list.querySelector(".Piano__options__option-active");
-        if (active) list.scrollTop = active.offsetTop - (list.clientHeight - active.offsetHeight) / 2;
+        else this.placeKeyboard(-value * w);
       }
-      this.syncSize();
+    );
+    groups.size.append(sizeGroup.elm);
+    // Bring the sliders up to date with the Piano (see placeKeyboard): the width goes from an
+    // octave of white keys to all of them (past the window's edges, if the user wants); the range
+    // only moves when the keys are wider than the panel.
+    this.syncSize = () => {
+      let K = this.keyboard.offsetWidth, W = this.panel.panel.clientWidth, w = K / whites.length;
+      if (!w) return; // Not laid out yet.
+      Object.assign(sizeGroup.defs.range, { max: Math.max(0, (K - W) / w), disabled: K <= W });
+      size.width = W / w;
+      size.range = Math.max(0, -(parseFloat(getComputedStyle(this.keyboard).left) || 0) / w);
+      sizeGroup.refresh();
     };
-    for (let tab of Object.values(optionsView.tabs)) tab.onSelect = () => this.syncOptions();
 
-    optionsView.tabs.Size.select();
-    this.optionsView = optionsView;
+    // Pitch: A4, by a slider (cents from 440 Hz) or a preset; off a preset, the drop-down says Other.
+    let presets = [[415, "Baroque"], [430.54, "Scientific"], [432, "Verdi's A"], [440, "Standard"],
+      [442, "NY Phil."], [443, "Berlin Phil."], [466, "Chorton"]].map(([hz, name]) => [`A = ${hz} Hz, ${name}`, hz]);
+    let presetOf = (cents) => presets.find(([, hz]) => Math.abs(centsToHz(cents) - hz) < .005);
+    // The slider shows just the pitch; its floating message, while it's dragged, adds the cents from
+    // 440 Hz (after "...": see SliderGroup.formatMsg). Hz and cents are units, never translated.
+    let a4msg = (tag, cents) => {
+      let hz = Math.floor(centsToHz(cents) * 100) / 100;
+      cents = Math.round(cents);
+      let inCents = cents == 0 ? "" : cents > 0 ? ` (440 Hz + ${cents} cents)` : ` (440 Hz - ${-cents} cents)`;
+      return noTranslate(`A4 = ${hz} Hz`) + (inCents && "..." + noTranslate(inCents));
+    };
+    let a4Group = new SliderGroup(this.cell.stash,
+      { a4: { slope: 0.2, min: -1200, max: 1200, step: 1, msg: a4msg } }, // a4: cents from 440 Hz
+      () => { pitchSelect.show(); this.tuningChanged(); }
+    );
+    groups.pitch.append(a4Group.elm);
+    let pitchSelect = dropDown(groups.pitch, "Reference Pitch", [...presets, ["Other", null]], "a4", () => false, (hz) => {
+      if (hz == null) return; // Other: the slider sets it
+      this.cell.stash.a4 = hzToCents(hz);
+      a4Group.refresh();
+      this.tuningChanged();
+    });
+    pitchSelect.show = () => pitchSelect.set((presetOf(this.cell.stash.a4) ?? ["Other"])[0]);
+
+    // Temperament (its names are proper names, never translated)
+    let temperSelect = dropDown(groups.temperament, "Temperament", [
+      ["Equal", "Equal"], ["Pythagorean", "Pyth"], ["¼ Comma Meantone", "Meanquar"],
+      ["¼ Comma Meantone, A♭", "MeanquarAb"], ["⅙ Comma Meantone", "Meansixth"],
+      ["Werckmeister III", "Werck3"], ["Vallotti", "Vallotti"], ["Kirnberger III", "Kirnberger"],
+      ["Young", "Young"], ["Lehman Bach", "Lehman"],
+    ], "temperament", () => false, (key) => { this.cell.stash.temperament = key; this.tuningChanged(); });
+
+    // Timbre, and how many notes sound at once
+    let timbreSelect = dropDown(groups.timbre, "Timbre",
+      [["Piano", "piano"], ["Organ", "organ"], ["Tuning Fork", "sine"]], "timbre", () => true);
+    let voicesGroup = new SliderGroup(this.cell.stash,
+      { voices: { slope: 0.5, min: 1, max: 16, step: 1, value: 1,
+          msg: (tag, value) => value == 1 ? "Monophonic" : value + " Voices" } },
+      () => {}
+    );
+    groups.timbre.append(voicesGroup.elm);
+
+    // On opening, the controls show the settings as they are, and the strip finds its place
+    this.syncOptions = () => {
+      for (let select of [pitchSelect, temperSelect, timbreSelect]) select.show();
+      a4Group.refresh();
+      voicesGroup.refresh();
+      this.syncSize();
+      placeStrip();
+    };
   }
 
   placeKeyboard(left = parseFloat(getComputedStyle(this.keyboard).left) || 0) {
@@ -1170,13 +1075,24 @@ class Stopwatch extends Surface {
   running = false;
   timeBasis = 0;
   stopTimeBasis = 0;
-  splitCount = 0;
+  splits = []; // the split times, in tenths of a second, oldest first
 
   constructor(panel) {
     super(panel, ScreenPanel);
+    // The hands run on the svg's own clock, which can drift from the true time: a browser may
+    // stop it while the window is hidden, and catch it up by too much when it's shown again. So
+    // while the watch runs, check it each second against the time the watch has run (see start),
+    // and set it if it's off by more than a twentieth of a second.
+    this.syncer = setInterval(() => {
+      if (!this.running || document.hidden) return;
+      let t = this.beginTime + (performance.now() - this.timeBasis) / 1000;
+      if (Math.abs(this.watch.getCurrentTime() - t) > .05) this.watch.setCurrentTime(t);
+    }, 1000);
   }
 
   destructor() {
+    clearInterval(this.syncer);
+    unlisten(...(this.areaListeners ?? []));
     this.stop();
   }
 
@@ -1274,10 +1190,13 @@ class Stopwatch extends Surface {
        </svg>`);
     this.surface.prepend(watch);
     Object.assign(this, dataIndex("tag", watch));
-    this.panel.listeners.push(
+    // A reset builds the watch anew: drop the old watch's listeners, rather than let them pile up
+    // in the panel's, holding on to the old svg, until the panel closes.
+    unlisten(...(this.areaListeners ?? []));
+    this.areaListeners = [
        listen(this.resetArea, ["pointerdown"], () => this.reset()),
        listen(this.crownArea, ["pointerdown"], () => (this.running ? this.stop() : this.start())),
-       listen(this.splitArea, ["pointerdown"], () => this.split()));
+       listen(this.splitArea, ["pointerdown"], () => this.split())];
   }
 
   animatePusher(pusher) {
@@ -1288,36 +1207,36 @@ class Stopwatch extends Surface {
 
   reset() {
     clearChildren(this.surface);
-    this.panel.splits.value = "";
+    this.panel.splits.textContent = "";
     this.build();
     this.started = false;
     this.running = false;
     this.stopTimeBasis = 0;
-    this.splitCount = 0;
-    this.panel.cell.stash.state = "Pause";
+    this.splits = [];
+    this.panel.cell.stash.state = "Start"; // Reset, it's stopped: its button offers Start.
+    this.panel.optionsGroup.refresh();
     this.animatePusher(this.resetPusher);
   }
 
   split() {
     if (!this.watch) return; // not built yet: see start()
     this.animatePusher(this.splitPusher);
-    let split = this.started ? (performance.now() - this.timeBasis) / 1000 : 0;
-    let formatNumber = (num) =>
-      num.toLocaleString("en-US", {
-        minimumIntegerDigits: 2,
-        useGrouping: false,
-      });
-
-    let hours = formatNumber(Math.floor(split / (60 * 60)));
-    let minutes = formatNumber(Math.floor(split / 60) % 60);
-    let seconds = formatNumber(split % 60);
-    this.panel.splits.value = `${++this.splitCount}. ${hours}:${minutes}:${seconds}\r\n` + this.panel.splits.value;
+    this.splits.push(this.started ? Math.floor((performance.now() - this.timeBasis) / 100) : 0);
+    // List them newest first, as h:mm:ss.t, truncated as a stopwatch's time is, each after its
+    // split number in grey: no punctuation, which the time has plenty of. Every line is the same
+    // length, so the centered list stays in columns: the split numbers are padded to the widest,
+    // and the list is rebuilt when that grows. It's all digits made here, so safe as html.
+    let two = (n) => String(n).padStart(2, "0"), w = String(this.splits.length).length;
+    this.panel.splits.innerHTML = this.splits.map((t, i) =>
+      `<span class="Stopwatch__splitNumber">${String(i + 1).padStart(w)}</span>  ` +
+      `${Math.floor(t / 36000)}:${two(Math.floor(t / 600) % 60)}:${two(Math.floor(t / 10) % 60)}.${t % 10}`
+    ).reverse().join("\n");
   }
 
   start() {
     // The watch svg builds a couple of frames after the Stopwatch is constructed
     // (Surface's constructor defers build()), and the panel's buttons can be tapped
-    // before that: ignore them until then. WebKit monkey seeds 1727 and 1773 found this.
+    // before that: ignore them until then.
     if (!this.watch) return;
     this.animatePusher(this.crownPusher);
     let now = performance.now();
@@ -1327,6 +1246,7 @@ class Stopwatch extends Surface {
       this.hourPointerRotation.beginElement();
       this.minutePointerRotation.beginElement();
       this.secondPointerRotation.beginElement();
+      this.beginTime = this.watch.getCurrentTime(); // the svg clock's time when the hands began
       this.started = true;
     }
     // Increase timeBasis by stopTimeBasis
@@ -1496,8 +1416,10 @@ conductor = `<defs>
     let svg = `<svg style="width:100%;height:100%;transform:scale(1.75, 1.75);position:relative;pointer-events:none;" viewBox="0 0 1024 1024">`;
     // Display the background
     svg += beatPattern.background;
-    // pause indicator at top of metronome
-    svg += `<text data-tag="pause" width="4em" style="font-family:Bravura;font-size:100px;fill:var(--body-color);" x="505" y="280" text-anchor="middle">\ue4c0</text>`;
+    // pause indicator at top of metronome: the fermata, only while stopped (see play). The stash's
+    // state is the Play button's label, so "Pause" means playing.
+    let fermata = this.panel.cell.stash.state == "Pause" ? "" : "\ue4c0";
+    svg += `<text data-tag="pause" width="4em" style="font-family:Bravura;font-size:100px;fill:var(--body-color);" x="505" y="280" text-anchor="middle">${fermata}</text>`;
     // bpm (beats/minute) readout on bottom of metronome
     svg += `<text data-tag="bpm" width="4em" style="font-family:Bravura;font-size:60px;fill:var(--body-color);" x="505" y="780" text-anchor="middle">${Math.round(this.tempo)}</text>`;
     // Define the "marker", i.e.  the object to animate along the conducting paths
@@ -1550,8 +1472,11 @@ conductor = `<defs>
 
   play(bool) {
     this.ticker.cancel();
-    // this.pause is part of the svg that build() creates once the pattern is known, a moment
-    // after the panel opens, and its Play button can be tapped before that.
+    // this.pause is the fermata at the top of the metronome's face, shown while it's stopped as
+    // a sign that it's holding, and cleared while it plays. It's part of the svg that build()
+    // creates once the beat pattern is known, a moment after the panel opens. The panel's Play
+    // button can be tapped before that, so there may be no fermata yet to set: build() then
+    // draws it as the stash's state says.
     if (this.pause) this.pause.textContent = bool ? "" : "\ue4c0";
     this.playGen = (this.playGen | 0) + 1;
     if (bool) {
@@ -2232,7 +2157,8 @@ class Review {
 
     // Build slidergroup to set video replay time:
     this.videoReplayGroup = new SliderGroup(this.stash, {
-      // up to 10 minutes; the curve keeps the short lengths easy to set
+      // 5s to 10 minutes. With curve 2 the slider's position is squared, so the short lengths,
+      // the ones most used, get most of its travel: halfway is about 2.5 minutes.
       replay: { min: 5, max: 600, step: 5, curve: 2, value: 15, msg: (tag, value) => {
         let time = (s) => s < 60 ? `${s}s` : `${Math.floor(s / 60)}m` + (s % 60 ? ` ${s % 60}s` : "");
         return `Last ${time(value)}`;

@@ -5,6 +5,7 @@ export { Yin } ;
 class Yin {
   audioContext = null;
   a4Freq = 440;
+  offsets = new Array(12).fill(0); // each note's offset from equal temperament, in cents, C first
   currentStream = null;
   currentSource = null;
   highPassFilter = null;
@@ -230,10 +231,11 @@ class Yin {
     this.lastValidFreq = null;
   }
 
-  setA4Frequency(freq) {
-    if (freq > 0) {
-      this.a4Freq = freq;
-    }
+  setTuning(a4Freq, offsets) {
+    // Measure notes against A4 at @a4Freq (Hz), and each note offset from equal temperament by
+    // @offsets[n] cents, n being its place in the octave from C (see Piano.syncTuner)
+    if (a4Freq > 0) this.a4Freq = a4Freq;
+    if (offsets?.length == 12) this.offsets = offsets;
   }
 
   smoothFrequency(freq, confidence) {
@@ -272,7 +274,7 @@ class Yin {
   freqToMidi(freq, a4Freq = 440) {
     let halfSteps = 12 * Math.log2(freq / a4Freq);
     let noteNum = Math.round(halfSteps) + 69;
-    let targetFreq = a4Freq * Math.pow(2, (noteNum - 69) / 12);
+    let targetFreq = a4Freq * Math.pow(2, (noteNum - 69 + this.offsets[noteNum % 12] / 100) / 12);
     let cents = Math.round(1200 * Math.log2(freq / targetFreq));
     return { cents, midi: noteNum };
   }
