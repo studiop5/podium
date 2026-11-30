@@ -1274,10 +1274,43 @@ class Menu {
     if(_score_) _score_.setEditable(ring.key == "ink" && ring.activeCell);
   }
 
+  // The Edit pad's Cut, Copy, Paste and Undo buttons (see EditPad) are their Ink cells: a press on
+  // one is a press on its cell. The Ink ring's state when the pad first turned one of them on (its
+  // active cell, usually Edit, and whether that was locked), to come back when it's turned off,
+  // by a tap or by autoOff (see activateCell). Turning on any other Ink cell forgets it.
+  static padCells = ["cut", "copy", "paste", "undo"];
+  padReturn = null;
+
+  padCell(key, long) {
+    // A tap (or, @long, a long press) on the Edit pad's button for the Ink cell @key
+    let ring = this.rings.ink, cell = ring.cells[key];
+    if (cell.elm.classList.contains("Menu__cell-disabled")) return;
+    let from = ring.activeCell;
+    if (!this.padReturn && from !== cell && !(long && cell.locked))
+      this.padReturn = Menu.padCells.includes(from?.key) ? { cell: null } : { cell: from, locked: !!from?.locked };
+    this.notify(`ink/${key}/${long ? "long" : "up"}`);
+  }
+
   activateCell(cell, fallbackRing = null) {
+    // Turn @cell on, or with no @cell, its ring's active cell off: see switchCell. And on the Ink
+    // ring, bring back what a cell the Edit pad turned on took the place of (see padCell).
+    let ring = cell?.ring || fallbackRing || this.activeRing;
+    let back = null;
+    if (ring === this.rings.ink && this.padReturn && !Menu.padCells.includes(cell?.key)) {
+      back = cell ? null : this.padReturn; // Turned off: back as it was. Another cell: forgotten.
+      this.padReturn = null;
+    }
+    this.switchCell(cell, ring);
+    if (back?.cell) {
+      this.switchCell(back.cell, ring);
+      if (back.locked) this.toggleLock(back.cell);
+    }
+  }
+
+  switchCell(cell, ring) {
     // Overlay a div onto given cell of active ring visually mark it as active.
     // Call with cell = null to deactivate active cell (if any) on the active ring
-    // (or, if a cell's own ring isn't otherwise known, on fallbackRing - needed
+    // (or, if a cell's own ring isn't otherwise known, on activateCell's fallbackRing - needed
     // when deactivating, since a null cell carries no ring of its own; without it
     // this falls back to whatever ring is currently visually active in the menu
     // disk, which is wrong whenever that isn't the ring being deactivated - e.g.
@@ -1289,7 +1322,6 @@ class Menu {
     //  -  if currently editing a fabric text object, exit text editing
     //  -  when the ink/edit cell activates/deactivates, must call Score's setSelectable method
     this.checkEditing();
-    let ring = cell?.ring || fallbackRing || this.activeRing;
 
     // Will this operation toggle the edit cell?
     let editCell = this.rings.ink.cells.edit;
@@ -1593,6 +1625,7 @@ class Menu {
     // reset cells to state for new score:
     // i.e. deactivate active cell (if any) on ink and page rings
     // is deactivated
+    this.padReturn = null;
     this.activateCell(null, this.rings.ink);
     this.activateCell(null, this.rings.page);
   }
@@ -1762,15 +1795,12 @@ class Menu {
     }
   }
 
-  pasteAt(canvas, at = null, addObj = null) {
-    // Paste the ink last cut or copied onto @canvas: at @at, a point on its page (a tap, see pgEvent,
-    // with its @addObj, which leaves it to be dragged), or, from the Edit panel's pad, a step from
-    // where it was copied, and selected
+  pasteAt(canvas, at, addObj) {
+    // Paste the ink last cut or copied onto @canvas at @at, a point on its page tapped (see pgEvent,
+    // with its @addObj, which leaves it to be dragged)
     if (!this.pasteObj) return;
-    addObj ??= (obj) => { canvas.add(obj); obj.clampToPage(); canvas.setActiveObject(obj); return obj; };
     this.pasteObj.clone((clone) => {
-      let step = 20, c = clone.getCenterPoint();
-      let {x,y} = at ?? (clone.type == "activeSelection" ? { x: c.x + step, y: c.y + step } : { x: clone.left + step, y: clone.top + step });
+      let {x,y} = at;
       if(clone.type == "activeSelection") {
         clone._objects.forEach(obj => {
           obj.set({ left: obj.left+x, top:obj.top+y});
@@ -1780,14 +1810,14 @@ class Menu {
         canvas.setActiveObject(actSel);
         actSel.clampToPage();
         this.newlyCreated = actSel;
-        if (at) canvas._target = actSel;
+        canvas._target = actSel;
       }
       else {
         clone.set({ left:x, top: y});
         addObj(clone);
         canvas.requestRenderAll();
 
-        if(clone.type == "image" && at) {
+        if(clone.type == "image") {
           // images need special race condition workaround:
           canvas.selection = false;
           let onMove = (opt) => {

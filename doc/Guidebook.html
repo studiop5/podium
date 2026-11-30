@@ -562,7 +562,7 @@ try { document.documentElement.style.fontSize = (localStorage.getItem("guidebook
     <path fill="currentColor" transform="translate(3,17) scale(0.02,-0.02) translate(-35,-81)" d="M244 518Q244 499 236.5 479.5Q229 460 229 457Q229 439 267 439Q288 439 335.5 424.5Q383 410 421 393L733 511Q793 533 834 533Q861 533 880.0 524.5Q899 516 926 492L549 348L927 206Q888 166 832 166Q787 166 730 187L421 301Q321 262 251 251Q240 249 236.5 248.0Q233 247 231.5 244.5Q230 242 230.0 236.0Q230 230 238.0 212.5Q246 195 246 175Q246 135 216.0 108.0Q186 81 141.0 81.0Q96 81 67.0 107.5Q38 134 38 175Q38 222 73.5 251.5Q109 281 165 281L233 280Q277 280 310.0 298.5Q343 317 354 348Q325 413 230 413L160 411Q105 411 70.0 439.5Q35 468 35.0 512.0Q35 556 64.0 583.5Q93 611 139 611Q183 611 213.5 584.0Q244 557 244 518ZM146 443Q174 443 192.5 462.0Q211 481 211.0 510.0Q211 539 190.0 559.0Q169 579 138.0 579.0Q107 579 87.5 561.0Q68 543 68.0 514.0Q68 485 91.0 464.0Q114 443 146 443ZM148 249Q117 249 94.0 226.5Q71 204 71 175Q71 148 90.0 130.5Q109 113 138 113Q172 113 192.5 132.5Q213 152 213 185Q213 213 194.5 231.0Q176 249 148 249Z"/>
   </symbol>
   <symbol id="gb-copy" viewBox="0 0 24 24">
-    <text y="12" x="4" font-size="11px" font-family="Bravura" fill="#888">&#xE050;</text>
+    <text y="13.5" x="4" font-size="11px" font-family="Bravura" fill="currentColor" fill-opacity="0.45">&#xE050;</text>
     <text y="16" x="8" font-size="11px" font-family="Bravura" fill="currentColor">&#xE050;</text>
   </symbol>
   <symbol id="gb-paste" viewBox="0 0 24 24">
@@ -2051,15 +2051,16 @@ function closeVideo(event, container) {
         <li><strong>Decrescendo button</strong> — shrinks the target.</li>
         <li><strong>Rotation buttons</strong> — rotate the target clockwise or counterclockwise.</li>
         <li><strong>Runner buttons</strong> — target the next or previous annotation on the page.</li>
-        <li><strong>Cut button</strong> (top left) — cuts the target annotation, placing it in the paste buffer. The next annotation in stacking order automatically becomes the new target.</li>
-        <li><strong>Copy button</strong> (top right) — copies the target annotation into the paste buffer.</li>
-        <li><strong>Paste button</strong> (bottom left) — pastes the annotation in the paste buffer a little below and to the right of where it was cut or copied, and makes it the new target, ready to move into place. It works on the target's page, or on the current page when there is no target, and is unavailable until you've cut or copied something.</li>
-        <li><strong>Undo button</strong> (bottom right) — undoes the last change to the annotations on the target's page, or on the current page when there is no target, like the Ink Ring's <a href="#ink-undo" class="chapter-link">Undo</a> cell. Each tap or hold of a button that changes an annotation is one change to undo.</li>
+        <li><strong>Cut, Copy, Paste, and Undo buttons</strong> (the four corners) — the Ink Ring's <a href="#ink-cut-copy-paste" class="chapter-link">Cut, Copy, Paste</a>, and <a href="#ink-undo" class="chapter-link">Undo</a> cells, close at hand: see below.</li>
     </ul>
+
+    <p id="edit-panel-cells"><strong>Cut, Copy, Paste, and Undo:</strong> Each of the panel's corner buttons works exactly as its cell on the Ink Ring does. Tap it to activate that tool: Cut (top left) turns your finger or stylus into scissors, so any annotation you then touch, on any page shown, is cut; Copy (top right) copies each annotation you touch; Paste (bottom left) pastes the paste buffer wherever you touch a page; and Undo (bottom right) undoes the last change on whichever page you touch. If an annotation is selected when you activate Cut or Copy, it's cut or copied straight away. Tap the button again to deactivate the tool; otherwise it deactivates by itself after a few seconds without use, as the cells do. Long-press it to lock the tool on, and long-press again to unlock it. A button is marked as its cell is: highlighted while active, with a small circle while locked. Paste and Undo are unavailable until there is something to paste or undo.</p>
+
+    <p>When a tool you activated from the panel deactivates, the Edit cell returns to how it was before: inactive, active, or active and locked. So with the Edit cell locked, you can cut a few annotations, tap Cut again, and carry on editing. Moving straight from one of the four tools to another (Cut, then Paste) still returns to that same Edit state at the end; activating any other Ink cell, such as Pencil, leaves Edit as it is. The selection is left as the tool left it.</p>
 
     <p>Small labels behind the panel's controls name the Cut, Copy, Paste, and Undo buttons. You can read them through the controls while the panel is open; detached controls don't show them.</p>
 
-    <p><strong>Keyboard shortcut:</strong> When an annotation is selected, pressing <kbd>Delete</kbd> or <kbd>Backspace</kbd> cuts it&mdash;equivalent to tapping the Cut button.</p>
+    <p><strong>Keyboard shortcut:</strong> When an annotation is selected, pressing <kbd>Delete</kbd> or <kbd>Backspace</kbd> cuts it.</p>
 
     <h3>Annotations and Workflow Tips</h3>
 

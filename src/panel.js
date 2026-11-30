@@ -2737,6 +2737,30 @@ class EditPad extends Surface {
      .EditPad__control-active:not(.ButtonGroup__button-disabled) {
        transform: scale(1.2);
      }
+     /* An Ink cell's button (see syncCells): marked active and locked as the cell is on the menu. */
+     /* The highlight, a tile behind an active button (.EditPad__control-cellActive): a little
+        smaller than its grid cell, to keep clear of the label above. */
+     .EditPad__tile {
+       place-self: center;
+       width: 1.4em;
+       height: 1.4em;
+       background: var(--menu-cell-active-bg);
+       border-radius: var(--border-radius);
+       pointer-events: none;
+     }
+     /* The menu's lock ring, centred below the button, clear of the label above it. */
+     .EditPad__lock {
+       align-self: end;
+       justify-self: center;
+       width: 0.4em;
+       height: 0.4em;
+       margin-bottom: -0.38em;
+       border: 0.08em solid #444;
+       border-radius: 50%;
+       box-sizing: border-box;
+       pointer-events: none;
+     }
+     [data-theme="Dark"] .EditPad__lock { border-color: #fff; }
   `) ;
 
   // Positions in the 5x5 ui grid that have svg elements:
@@ -2782,7 +2806,7 @@ class EditPad extends Surface {
     `);
 
   slots = [0,2,4,6,8,10,11,12,13,14,16,18,20,22,24] ;
-  free = [20, 24]; // Paste and Undo: they need no selected ink, see doStep.
+  static cellKeys = {0: "cut", 4: "copy", 20: "paste", 24: "undo"}; // The Ink cells' buttons: see pressCell.
   targets = [] ;
   labels = null; // see addLabels
 
@@ -2806,10 +2830,12 @@ class EditPad extends Surface {
       let pos = row * 5 + col ;
       if(row < 0 || row > 4 || col < 0 || col > 4 || !this.slots.includes(pos)) return ; // no control at this location
       e.taken = true;
+      let key = this.cellKey(pos);
+      if (key) return this.pressCell(e, key);
       _menu_.busy = true ;
       // add active marker. Note: can't add style to <path.../>, must be parent <svg.../>
       let target = e.target.closest("svg"); // None in a gap between controls.
-      if(this.getTargets() || this.free.includes(pos)) {
+      if(this.getTargets()) {
         target?.classList.add("EditPad__control-active") ;
         e.stopPropagation();
         e.target.setPointerCapture(e.pointerId);
@@ -2864,25 +2890,40 @@ class EditPad extends Surface {
     this.iconSvg = tmp ;
   }
 
+  cellKey(pos) {
+    // The Ink cell whose button is at @pos, if this pad has it (CropPad and ScreenPad don't: their
+    // cellKeys, static so that this constructor's update sees them too, are empty)
+    return this.constructor.cellKeys[pos] ?? null;
+  }
+
+  pressCell(e, key) {
+    // A press on an Ink cell's button is a press on the cell (see Menu.padCell): a tap turns it
+    // on or off, and a long press, held as long as on the menu, locks or unlocks it.
+    let btn = this[key + "Btn"];
+    if (btn.classList.contains("ButtonGroup__button-disabled")) return;
+    e.stopPropagation();
+    e.target.setPointerCapture(e.pointerId);
+    btn.classList.add("EditPad__control-active");
+    let long = new Schedule(_gs_, () => {
+      long = null;
+      btn.classList.remove("EditPad__control-active");
+      _menu_.padCell(key, true);
+    });
+    long.run();
+    let lift = listen(this.grid, ["pointerup", "pointercancel"], (up) => {
+      unlisten(lift);
+      btn.classList.remove("EditPad__control-active");
+      if (!long) return;
+      long.cancel();
+      if (up.type == "pointerup") _menu_.padCell(key, false);
+    });
+  }
+
   doStep(pos) {
     let obj = EditPanel.pzrTarget;
-    if (pos == 20 || pos == 24) { // paste, undo: on the selected ink's page, or else the current one
-      this.repeater.cancel();
-      let pg = obj?.canvas.pg ?? _score_?.pgs[_score_.numbers.pn - 1];
-      if (!pg?.canvas || (pos == 20 ? this.pasteBtn : this.undoBtn).classList.contains("ButtonGroup__button-disabled")) return;
-      if (pos == 24) return pg.undo();
-      this.changed = pg;
-      return _menu_.pasteAt(pg.canvas);
-    }
     if(!obj) return;
-    if (pos != 4 && pos != 16 && pos != 18) this.changed = obj.canvas.pg; // An undo entry once let go: see the constructor.
+    if (pos != 16 && pos != 18) this.changed = obj.canvas.pg; // An undo entry once let go: see the constructor.
     let elapsed = performance.now() - this.opStartTime;
-
-    if (pos == 0 || pos == 4) { // cut, copy
-      this.repeater.cancel();
-      _menu_.cutCopyObject(obj, obj.canvas, pos == 0);
-      return;
-    }
 
     // Warning: unorthodox coding pattern follows: nested switch statements with intentional fallthrough.
     // Each level tests pos for the cases that diverge at that level; unmatched
@@ -2945,9 +2986,20 @@ class EditPad extends Surface {
   }
 
   syncCells() {
-    // Paste and Undo are disabled as their Ink cells are (see Menu.enableCells)
-    for (let [btn, key] of [[this.pasteBtn, "paste"], [this.undoBtn, "undo"]])
-      btn?.classList.toggle("ButtonGroup__button-disabled", _menu_.rings.ink.cells[key].elm.classList.contains("Menu__cell-disabled"));
+    // The Ink cells' buttons show their cells' state: disabled (see Menu.enableCells), active, and
+    // locked, with the menu's marks (see Menu.mirrorCells, which calls this through the panel)
+    let ring = _menu_?.rings.ink;
+    if (!ring) return;
+    for (let [pos, key] of Object.entries(this.constructor.cellKeys)) {
+      let btn = this[key + "Btn"], cell = ring.cells[key];
+      btn.classList.toggle("ButtonGroup__button-disabled", cell.elm.classList.contains("Menu__cell-disabled"));
+      let active = ring.activeCell === cell, area = `grid-area:${btn.style.gridRow} / ${btn.style.gridColumn};`;
+      btn.classList.toggle("EditPad__control-cellActive", active);
+      if (active && !btn.tile) btn.before(btn.tile = helm(`<div class="EditPad__tile" style="${area}"></div>`)); // Before: painted under it.
+      if (btn.tile) btn.tile.hidden = !active;
+      if (cell.locked) btn.lockMark ??= this.grid.appendChild(helm(`<div class="EditPad__lock" style="${area}"></div>`));
+      if (btn.lockMark) btn.lockMark.hidden = !cell.locked;
+    }
   }
 
   addLabels(labels) {
@@ -2999,6 +3051,7 @@ class CropPad
   crop on and off, showing which it is; and Auto (top right) crops to the page's printed content.
 */
 class CropPad extends EditPad {
+  static cellKeys = {}; // Its corners are its own: see cellKey.
   slots = [0,2,4,6,8,10,11,13,14,16,18,20,22] ;
   pn = null; // the page cropped (see update)
 
@@ -3109,7 +3162,7 @@ class ScreenPad
   the whole screen (see getTargets).
 */
 class ScreenPad extends EditPad {
-
+  static cellKeys = {}; // No Ink cells' buttons: see cellKey.
   slots = [2,10,11,13,14,16,18,22] ;
 
   constructor(panel) {
@@ -3265,6 +3318,11 @@ class EditPanel extends SurfacePanel {
   constructor(cell) {
     super(cell);
     this.surface.addLabels([[1, 1, "Cut"], [1, 5, "Copy"], [5, 1, "Paste"], [5, 5, "Undo"]]);
+  }
+
+  mirrorCell() {
+    super.mirrorCell();
+    this.surface.syncCells(); // Its Cut, Copy, Paste and Undo buttons are Ink cells too.
   }
 }
 

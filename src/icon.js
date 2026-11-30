@@ -150,8 +150,8 @@ Curtain:
   inPage(`<path fill="currentColor" transform="translate(5.5,16) scale(0.013,-0.013) translate(-35,-81)" d="${scissorsD}"/>`, 11.3, 12.55, .95),
 
 "Copy":
-  `<text y="12" x="6" font-size="11px" font-family="Bravura" fill="#888">\ue050</text>
-   <text y="16" x="10" font-size="11px" font-family="Bravura" fill="#currentColor">\ue050</text>`,
+  `<text y="13.5" x="6" font-size="11px" font-family="Bravura" fill="currentColor" fill-opacity="0.45">\ue050</text>
+   <text y="16" x="10" font-size="11px" font-family="Bravura" fill="currentColor">\ue050</text>`,
 
 Details:
   `<defs><mask id="details">
