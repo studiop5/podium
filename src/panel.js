@@ -410,11 +410,9 @@ class Panel {
       box-shadow: var(--panel-inset-shadow);
       background: var(--panel-bg);
       z-index: 90;
-      /* Never let a panel exceed the viewport (dvh/dvw track the iOS URL bar).
-         Oversized panels are capped here; ones that want their overflow to
-         scroll (e.g. AboutPanel) cap their body to the viewport too. */
-      max-width: calc(100vw - 1em);
-      max-height: calc(100dvh - 1em);
+      /* No cap to the viewport: a panel larger than the screen is drawn whole, s.t. moving it
+         or pinching it smaller brings the rest on screen. A capped panel hid what didn't fit,
+         wherever it was moved. AboutPanel, whose faces scroll, caps its own body. */
     }
     .Panel__header {
       background: var(--panel-header-bg);
@@ -1300,7 +1298,7 @@ class FilePanel extends Panel {
       margin: 0,
       width: "90vw",
       maxWidth: "30em",
-      height: "90vh",
+      height: "calc(90dvh - 3em)", // and room for the 3em header, s.t. the panel fits the screen
       maxHeight: "30em",
     });
     // overflow:hidden doesn't prevent programmatic scrollTop changes — browser extensions
@@ -1521,7 +1519,7 @@ class GuidePanel extends Panel {
       else h = Math.max(Math.min(h, room[side] - 3 * em), 200); // 3em is about the header's height.
     }
     w = Math.min(w, innerWidth);
-    h = Math.min(h, innerHeight);
+    h = Math.min(h, innerHeight - 3 * em); // and room for the header
     Object.assign(this.body.style, {
       margin: 0,
       padding: 0,
@@ -3806,8 +3804,6 @@ class SymbolsPanel extends Panel {
 class PianoPanel extends Panel {
   constructor(cell) {
     super(cell);
-    this.panel.style.maxWidth = "none";
-    this.panel.style.maxHeight = "none";
     this.piano = new Piano(this, cell);
     this.body.replaceWith(this.piano.elm);
     this.panel.style.width = "95vw";
