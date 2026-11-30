@@ -2125,9 +2125,12 @@ class Score {
   async pgCropAuto(pgs) {
     // Crop each of @pgs to its printed content (see Pg.autoCrop), all as one page undo entry.
     // A page with no printed content, or one that fails to draw, keeps the crop it had.
+    // @return the number of pages cropped, or null if the score was closed meanwhile
     let crops = new Map();
     for (let pg of pgs) crops.set(pg, await pg.autoCrop().catch(() => null));
-    if (!this.disposed) this.pgCrop(pgs, (pg) => crops.get(pg) ?? pg.crop);
+    if (this.disposed) return null;
+    this.pgCrop(pgs, (pg) => crops.get(pg) ?? pg.crop);
+    return pgs.filter((pg) => crops.get(pg)).length;
   }
 
   async pgTurn(pgs, q = 1, was = null) {

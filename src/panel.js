@@ -3141,10 +3141,13 @@ class CropPad extends EditPad {
   }
 
   async autoCrop(pg, pgs) {
-    // Crop @pgs to their printed content: their pages are drawn first, which takes a moment
+    // Crop @pgs to their printed content: their pages are drawn first, which takes a moment.
+    // A toast then says how many were cropped, since a quick crop flashes no shade.
+    let n = null;
     _shade_.show("Cropping");
-    try { await pg.score.pgCropAuto(pgs); }
+    try { n = await pg.score.pgCropAuto(pgs); }
     finally { _shade_.pop(); }
+    if (n != null) toast(n == 0 ? "No pages cropped" : `${n} page${n == 1 ? "" : "s"} cropped`);
     this.update();
   }
 
