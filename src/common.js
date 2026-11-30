@@ -562,10 +562,11 @@ css( // common css declarations.
     text-align:center;
     outline:none;
   }
-  /* A dialog stays light grey in every theme (see .dialog), so in the Dark theme its buttons and
-     sliders take the Light theme's colors: else the on/off buttons' dark tiles hardly differ on
-     the light grey, and the slider labels fade into it */
-  [data-theme="Dark"] .dialog {
+  /* A dialog stays light grey in every theme (see .dialog), so in the other themes its buttons,
+     icons and sliders take the Light theme's colors too, and a dialog looks the same in all of
+     them: else in Dark the on/off buttons' dark tiles hardly differ on the light grey, and the
+     slider labels fade into it */
+  [data-theme="Dark"] .dialog, [data-theme="Glass"] .dialog {
     --color-text: #333;
     --color-text-muted: #999;
     --label-color: #50555b;
@@ -581,6 +582,7 @@ css( // common css declarations.
     --button-on-bg: radial-gradient(#ffffff 60%, #e6e6e6 100%);
     --button-shadow: 0 .05em .1em #0003, inset 0 .05em 0 #fff6;
     --button-on-shadow: inset 0 .05em .15em #0003;
+    --menu-drawer-front: #e8e8e8; /* the light front of an icon, e.g. Open's drawers */
   }
   /* showModal() focuses a dialog's first link, and the browser rings it as if tabbed to */
   .dialog a { outline: none; }
