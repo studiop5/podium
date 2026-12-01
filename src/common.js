@@ -1963,7 +1963,9 @@ class Surface {
       }
       _body_.setPointerCapture(e.pointerId);
       longPresser.run(_gs_, () => this.onSurfaceEvent("press")) ;
-      let dX = e.offsetX, dY = e.offsetY; // warning: e can be gc'ed before mv references it.
+      // Where the surface was grabbed, from its own top left: not e.offsetX/Y, which are from
+      // whatever was touched, such as the Edit pad's middle icon, and made the surface jump.
+      let grab = getBox(surface), dX = e.clientX - grab.x, dY = e.clientY - grab.y; // e can be gc'ed before mv references it.
       let fling = new Drag(e);
       let mv = listen(_body_, "pointermove", (emv) => {
         // subclasses can set e.frozeon=true to disable move processing
