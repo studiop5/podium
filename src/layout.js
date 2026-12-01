@@ -1959,7 +1959,6 @@ class ScrollLayout extends Layout {
     this.sash.setPointerCapture(e.pointerId);
     let frameBox = getBox(this.frame);
     let drag = new Drag(e, { minvelocity: 0.01 });
-    let prevSashStart = this.sashStart ; // Used by pgAlert logic(...)
 
     this.navMv = listen(
       this.frame,
@@ -1969,10 +1968,14 @@ class ScrollLayout extends Layout {
         // disallow dragging sash when pointer outside of frame, as it can expose
         // sash locations where no Pg is mounted
         if (clientX < frameBox[X] || clientX > frameBox[X] + frameBox[WIDTH]) return;
-        // follow the user's move:
-        this.sashStart = clamp(this.sashStart + clientX - drag.mvBuf.at(-1)[CLIENTX], sashLimit, 0); // drag.mvBuf.at(-1) is previous mv event
-        if(this.sashStart == prevSashStart) // no motion means were at the start or end
-        { Layout.pgAlert(drag.mvBuf.at(-1)[CLIENTX] < clientX ? "start" : "end");
+        // follow the user's move (drag.mvBuf.at(-1) is the previous mv event):
+        let dx = clientX - drag.mvBuf.at(-1)[CLIENTX], to = this.sashStart + dx;
+        this.sashStart = clamp(to, sashLimit, 0);
+        // Past the start or end: only a move the clamp held back. A move with no motion along
+        // the scroll (a touch's pointermoves often have none) is not one, nor is a return to
+        // where the drag began, which mid-score flashed the alert.
+        if (dx && this.sashStart != to) {
+          Layout.pgAlert(dx > 0 ? "start" : "end");
           e.taken = true ;
         }
         this.sash.style[LEFT] = toEm(this.sashStart);
