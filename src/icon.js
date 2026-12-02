@@ -71,7 +71,7 @@ Alpha:
    <circle style="fill:#8888;" cx="14" cy="12" r="6"/>`,
 
 About:
-  `<text font-size="24px" y="20" x="7" font-family="Bravura" fill="currentColor">\ued19</text>`,
+  `<text font-size="24px" y="20" x="7" font-family="Brava" fill="currentColor">\ued19</text>`,
 
 "Blank Page":
   `<path style="fill:none;stroke:#000;stroke-width:.6" d="M3 3h17v20h-17Z"/>`,
@@ -128,11 +128,11 @@ Curtain:
   `<path fill="#aaa" stroke-width="0.6" stroke="currentColor" d="${circlePath(2,12,3)} ${circlePath(2,4,10)} ${circlePath(2,20,10)} ${circlePath(2,4,20)} ${circlePath(2,20,20)} M4,10h16v10h-16zM12,10v-6.5" />`,
 
 "Export Page":
-  inPage(`<text x="10.5" y="21.5" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE634</text>`, 11.6, 14.22, .83),
+  inPage(`<text x="10.5" y="21.5" style="fill:currentColor;font-family:Brava;font-size:12px">\uE634</text>`, 11.6, 14.22, .83),
 
 "Import Page":
-  inPage(`<text x="7.5" y="21" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE635</text>
-    <text x="14" y="21" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE635</text>`, 11.85, 13.82, .83),
+  inPage(`<text x="7.5" y="21" style="fill:currentColor;font-family:Brava;font-size:12px">\uE635</text>
+    <text x="14" y="21" style="fill:currentColor;font-family:Brava;font-size:12px">\uE635</text>`, 11.85, 13.82, .83),
 
 "Copy Page":
   `<g style="transform:scale(.85)">
@@ -150,8 +150,8 @@ Curtain:
   inPage(`<path fill="currentColor" transform="translate(5.5,16) scale(0.013,-0.013) translate(-35,-81)" d="${scissorsD}"/>`, 11.3, 12.55, .95),
 
 "Copy":
-  `<text y="13.5" x="6" font-size="11px" font-family="Bravura" fill="currentColor" fill-opacity="0.45">\ue050</text>
-   <text y="16" x="10" font-size="11px" font-family="Bravura" fill="currentColor">\ue050</text>`,
+  `<text y="13.5" x="6" font-size="11px" font-family="Brava" fill="currentColor" fill-opacity="0.45">\ue050</text>
+   <text y="16" x="10" font-size="11px" font-family="Brava" fill="currentColor">\ue050</text>`,
 
 Details:
   `<defs><mask id="details">
@@ -205,10 +205,10 @@ File:
   `<path fill="currentColor" d="M9,11H15V8L19,12L15,16V13H9V16L5,12L9,8V11M2,20V4H4V20H2M20,20V4H22V20H20Z" />`,
 
 Flatten:
-  `<text y="11" x="5" font-size="14px" font-family="Bravura" fill="currentColor">\ue1d4</text>
+  `<text y="11" x="5" font-size="14px" font-family="Brava" fill="currentColor">\ue1d4</text>
    <path stroke="currentColor" fill="#9998" stroke-width=".6" d="M4 12L0 20L24 20L20 12Z"/>
    <path fill="none" stroke="currentColor" stroke-width="0.3" d="M4 12.5L20 12.5M3.5 14L20.5 14M3 15.5L21 15.5M2.5 17L21.5 17M2 18.5L22 18.5M1.5 20L22.5 20"/>
-   <text transform="translate(19 16) rotate(130) skewX(40)" y="6px" x="0" font-size="14px" font-family="Bravura" fill="currentColor">\ue1d4</text>`,
+   <text transform="translate(19 16) rotate(130) skewX(40)" y="6px" x="0" font-size="14px" font-family="Brava" fill="currentColor">\ue1d4</text>`,
 
 "Flute Mirrored":
   `<path fill="none" stroke="currentColor" stroke-width="0.5" d="m12.7,12.3c0.3,0.7 1.6,0.8 2.8,0.8 1.1,-0.8 1.5,-2.3 1.8,-3.57L5.38,8.22V7.4L17.7,8.56c0.2,-0.67 2.1,-0.49 2.5,0.16L23.3,9.05 23,10.3 19.9,9.71c-1.3,2.19-2.6,5.69-4.1,5.89-1.5,-0.1-3.7,-0.2-4.5,-1.1m-1.55,1C8.82,17.9 8.5,21.8 8.5,23.1 6.2,23.3 3.41,24.3 1.1,22.6 1.1,17.5 0.939,10 1.25,9.71 4.57,10.4 6.87,11.7 8.82,13.4 10.8,11.8 11.2,9.54 12.7,9.71c1.6,0-1.4,5.79-2.95,5.79zM9.13,8.71C7.52,11.7 0.939,7.57 0.618,5.27 0.275,1.64 2.44,0.329 4.72,0.329 8.92,1.15 9.96,4.6 9.23,7.57" />`,
@@ -226,10 +226,10 @@ Free:
   `<path fill="#aaa" stroke="currentColor" stroke-width="0.9"  d="m4.99,18.9 3.1,-3.3m-3.1,0v3.3h3.1m10.21,0-3.1,-3.3m3.1,0v3.3H15.2M5.06,5.18 8.16,8.42M4.99,8.3V5.06h3.1m10.21,0-3.1,3.24m3.1,0V5.06H15.2M8.99,9.01a0.4,0.4 0 0 0-0.4,0.4v5.39a0.4,0.4 0 0 0 0.4,0.4h5.41a0.4,0.4 0 0 0 0.4,-0.4V9.41a0.4,0.4 0 0 0-0.4,-0.4z" />`,
 
 Grid:
-  `<text font-size="28px" y="12" x="-9" font-family="Bravura" fill="currentColor">\uee37</text>`,
+  `<text font-size="28px" y="12" x="-9" font-family="Brava" fill="currentColor">\uee37</text>`,
 
 Guide:
-  `<g transform="translate(24, 0) scale(-1, 1) rotate(-20 12 12)"><text font-size="22px" x="2" y="18" font-family="Bravura" fill="currentColor" stroke="currentColor" stroke-width="0.6" style="paint-order:stroke;">\uec46</text></g>`,
+  `<g transform="translate(24, 0) scale(-1, 1) rotate(-20 12 12)"><text font-size="22px" x="2" y="18" font-family="Brava" fill="currentColor" stroke="currentColor" stroke-width="0.6" style="paint-order:stroke;">\uec46</text></g>`,
 
 "Horizontal Scroll":
   `<path fill="#888" stroke="currentColor" stroke-width="0.6" d="M16.7,9.6H7.48m9.22,5.2H7.48m9.22,2.5H7.37M16.7,12.2H7.48M16.7,6.98H7.37M1.44,20.2a0.545,0.519 0 0 0 0.53,0.5 0.545,0.519 0 0 0 0.52,-0.5H1.97Zm20.46,0.1a0.545,0.519 0 0 0 0.6,0.5 0.545,0.519 0 0 0 0.5,-0.5H22.5ZM1.55,3.92A0.545,0.519 0 0 1 2.07,3.4 0.545,0.519 0 0 1 2.6,3.92H2.07ZM21.8,4.03a0.545,0.519 0 0 1 0.5,-0.52 0.545,0.519 0 0 1 0.6,0.52H22.3ZM21.4,20C15.1,19.3 9.01,19.4 3.12,20M21.4,4.35C15,5.16 9.01,4.75 3.02,4.35M23.4,4V20.3H21.5V4.06ZM3.02,3.92V20.2H1.13V3.98Z" />`,
@@ -242,7 +242,7 @@ Ink:
 
 Jpg:
   `<rect width="24" height="24" rx="2" fill="#aaa" />
-   <text y="14" x="8" font-family="Bravura" font-size="12px">\ueb1b</text>
+   <text y="14" x="8" font-family="Brava" font-size="12px">\ueb1b</text>
    <text y="22" x="4.5" font-size="6px">JPEG</text>`,
 
 Keyboard:
@@ -343,8 +343,8 @@ Menu:
 
 Merge:
   inPage(`<g transform-origin="center" transform="rotate(-90)">
-    <text x="5.5" y="19" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE635</text>
-    <text x="12" y="19" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE635</text>
+    <text x="5.5" y="19" style="fill:currentColor;font-family:Brava;font-size:12px">\uE635</text>
+    <text x="12" y="19" style="fill:currentColor;font-family:Brava;font-size:12px">\uE635</text>
   </g>`, 11.82, 14.15, .76),
 
 Metric:
@@ -400,17 +400,17 @@ More:
 
 "Not Pdf":
   `<rect width="24" height="24" rx="2" fill="#aaa" />
-   <text y="12" x="9" font-family="Bravura" font-size="10px">\ue01a\ue01a\ue01a</text>
-   <text y="12.125" x="9.75" font-family="Bravura" font-size="10px">\ue050</text>
+   <text y="12" x="9" font-family="Brava" font-size="10px">\ue01a\ue01a\ue01a</text>
+   <text y="12.125" x="9.75" font-family="Brava" font-size="10px">\ue050</text>
    <text y="22" x="6" font-size="6px">PDF</text>
    <path stroke="currentColor" stroke-width=".9" d="M0 0l24 24M24 0l-24 24"/>`,
 
 Mute:
-   `<text y="16" x="6" stroke="black" stroke-width=".4" paint-order="stroke fill" font-size="16px" font-family="Bravura" fill="currentColor">\ueb26</text>`,
+   `<text y="16" x="6" stroke="black" stroke-width=".4" paint-order="stroke fill" font-size="16px" font-family="Brava" fill="currentColor">\ueb26</text>`,
 
 
 Numbers:
-  inPage(`<text style="fill:currentColor;font-family:Bravura;" font-size="22" x="9.50" y="21">\uE262</text>`, 11.7, 12.18, .97),
+  inPage(`<text style="fill:currentColor;font-family:Brava;" font-size="22" x="9.50" y="21">\uE262</text>`, 11.7, 12.18, .97),
 
 OK:
   `<circle cx="12" cy="12" r="9.5" fill="none" stroke="#000" stroke-width="1.2"/>
@@ -447,15 +447,15 @@ Pause:
 
 Pdf: 
   `<rect width="24" height="24" rx="2" fill="#aaa" />
-   <text y="12" x="9" font-family="Bravura" font-size="10px">\ue01a\ue01a\ue01a</text>
-   <text y="12.125" x="9.75" font-family="Bravura" font-size="10px">\ue050</text>
+   <text y="12" x="9" font-family="Brava" font-size="10px">\ue01a\ue01a\ue01a</text>
+   <text y="12.125" x="9.75" font-family="Brava" font-size="10px">\ue050</text>
    <text y="22" x="6" font-size="6px">PDF</text>`,
 
 Pedal:
-  `<text y="17" x="3" font-size="14px" font-family="Bravura">\ue650</text>`,
+  `<text y="17" x="3" font-size="14px" font-family="Brava">\ue650</text>`,
 
 "Pedal Up":
-  `<text y="18" x="6.5" font-size="20px" font-family="Bravura">\ue655</text>`,
+  `<text y="18" x="6.5" font-size="20px" font-family="Brava">\ue655</text>`,
 
 Pen:
   `<path fill="#aaa" stroke="currentColor" stroke-width="0.5" d="m14.9,3.18 1.4,-1.25 5.4,5.26-1.3,1.29zM2.21,20.5C4.18,18.1 5.33,14.7 5.99,10.7 9.09,8.87 12.2,7.09 14.8,4.6L19,8.77c-2.3,2.33-4.2,5.63-6.2,8.93-5.34,0.5-7.49,2.1-9.78,3.6l7.08,-7.1c1,0.1 1.5,-0.9 0.8,-1.6-0.7,-0.6-1.75,0-1.49,0.9z"  />`,
@@ -472,20 +472,20 @@ Play:
 
 Png:
   `<rect width="24" height="24" rx="2" fill="#aaa" />
-   <text y="14" x="6" font-family="Bravura" font-size="12px">\ueb1b</text>
+   <text y="14" x="6" font-family="Brava" font-size="12px">\ueb1b</text>
    <text y="22" x="6" font-size="6px">PNG</text>`,
 
 Podium:
   `<g transform="translate(1),scale(0.9,0.9)">
    <path  fill="#aaa" stroke="currentColor" stroke-width=".6" stroke-linejoin="round"
    d="M4 23v-3h16v3h1.5h-19ZM7 20v-14h10v14M7 12h-2l-3-10h20l-3 10h-2"/>
-   <text x="9.5" y="14" font-family="Bravura" font-size="10px">\ue520</text></g>`,
+   <text x="9.5" y="14" font-family="Brava" font-size="10px">\ue520</text></g>`,
 
 Print:
   `<path fill="#aaa" stroke="currentColor" stroke-width=".5" d="m14.3,12h2.2M18.6,15.6 17.5,13M6.18,12H7.97M3.37,15.6 5.17,13M11.1,1.96h1M10.7,3.13 11.4,2.57 11.1,2M11.8,3.12 12.4,2.53 12.1,1.96M11.1,6.91 10.6,6.28 11.2,5.88 10.6,5.19 11.1,4.75 10.7,4.18M12.4,6.86 12,6.23 12.6,5.82 12,5.13 12.4,4.69 12.1,4.12m0.8,2.85H9.85V8.83H12.9V8.28L20.8,8.15V7.69L12.9,7.58ZM7.02,8.82H15.7V10.3H7.01ZM8.19,11.6 6.63,14.4H15.3L14.1,11.6ZM3.56,22.9V15.6H18.4V23H16.5V18.6H15.6V17H6.03v1.6H5.14v4.3zM16.6,8.23V13h0.9L17.6,8.24ZM5.14,13V2.1H6.16V3.15H16.6v-1.1h1.1l-0.1,5.57h-1V4.09H6.16V13Z" />`,
 
 Range:
-  `<text y="17" x="4" font-size="12px" font-family="Bravura">\ue512</text>`,
+  `<text y="17" x="4" font-size="12px" font-family="Brava">\ue512</text>`,
 
 Rastrum:
   `<path fill="#aaa" stroke="currentColor" stroke-width=".6" d="M15.6,2.74 17,1.48 22.4,6.75 21.1,8.04ZM0.472,17.8 6.59,10C9.69,8.18 12.9,6.65 15.5,4.16l4.2,4.17C17.4,10.7 15.5,14 13.5,17.3l-7.55,6.2 6.15,-7.6-7.56,6C4.31,22.1 11.1,14 10.6,14.4l-7.49,6.1 6.21,-7.6-7.65,6.2c-0.59,0.5 6.51,-8.2 6.06,-7.8z"/>`,
@@ -501,11 +501,11 @@ Reload:
   `<path d="M 12.00,10.80 L 12.34,10.72 L 12.72,10.75 L 13.11,10.89 L 13.46,11.16 L 13.75,11.53 L 13.93,12.00 L 13.98,12.53 L 13.88,13.09 L 13.62,13.62 L 13.21,14.09 L 12.66,14.45 L 12.00,14.66 L 11.28,14.69 L 10.55,14.51 L 9.86,14.14 L 9.27,13.57 L 8.84,12.85 L 8.61,12.00 L 8.61,11.09 L 8.85,10.18 L 9.34,9.34 L 10.06,8.64 L 10.97,8.14 L 12.00,7.88 L 13.10,7.90 L 14.18,8.22 L 15.17,8.83 L 15.99,9.70 L 16.57,10.78 L 16.85,12.00 L 16.80,13.29 L 16.41,14.55 L 15.69,15.69 L 14.67,16.62 L 13.41,17.27 L 12.00,17.58 L 10.52,17.51 L 9.09,17.04 L 7.80,16.20 L 6.75,15.03 L 6.02,13.60 L 5.69,12.00 L 5.79,10.34 L 6.32,8.72 L 7.28,7.28 L 8.60,6.11 L 10.21,5.32 L 12.00,4.96 L 13.85,5.08 L 15.64,5.69 L 17.24,6.76 L 18.52,8.24 L 19.39,10.02 L 19.77,12.00 L 19.62,14.04 L 18.94,16.01 L 17.75,17.75 L 16.13,19.15 L 14.17,20.09 L 12.00,20.50" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="20.5" r="1.8" fill="currentColor"/>`,
 
 Repeat:
-  `<text y="19" x="6.5" font-family="Bravura" font-size="16px" fill="currentColor">\ue040</text>
-   <text y="19" x="13.5" font-family="Bravura" font-size="16px" fill="currentColor">\ue041</text>`,
+  `<text y="19" x="6.5" font-family="Brava" font-size="16px" fill="currentColor">\ue040</text>
+   <text y="19" x="13.5" font-family="Brava" font-size="16px" fill="currentColor">\ue041</text>`,
 
 Replay:
-  `<text y="18" x="2" font-family="Bravura" font-size="21px">\ueb18</text>`,
+  `<text y="18" x="2" font-family="Brava" font-size="21px">\ueb18</text>`,
 
 Reset:
   `<path fill="none" stroke="currentColor" stroke-width="1.5" d="${circlePath(9,12,12)} M10 2 l4 0 M12 12 l0 -7 M7 5 l-1.75 -2.25"/>`,
@@ -558,11 +558,11 @@ Storage:
    <path d="M4 19v-2M6 19v-2M8 19v-2M10 19v-2M16 19v-2M18 19v-2M20 19v-2" stroke="currentColor" stroke-width="0.6"/>`,
 
 Stretcher:
-  `<text y="26" x="6.5" font-size="32px" font-family="Bravura">\ue0a1</text>`,
+  `<text y="26" x="6.5" font-size="32px" font-family="Brava">\ue0a1</text>`,
 
 
 Symbols:
-  `<text y="15" x="7" font-size="13px" font-family="Bravura" fill="currentColor">\ue050</text>`,
+  `<text y="15" x="7" font-size="13px" font-family="Brava" fill="currentColor">\ue050</text>`,
 
 Table:
   `<path fill="none" stroke="currentColor" stroke-width="0.5" d="M22.8,3.78C22.6,4.12 22.3,4.46 22.4,4.8M17,5.25V6.02M2.4,4.17C2.49,3.91 2.22,3.65 2.04,3.39L7.79,2.03 22.9,3.81 17,5.12 2.09,3.45v0M20.5,7.44c-0.4,1.58 0.6,7.66 0.4,11.26 0.2,0.5-0.4,1.2 0.4,1.5 0.5,0.3 0.5,0.7 1.2,-0.4 0.3,-0.4-0.2,-0.7-0.5,-1.5-0.5,-4 1.2,-8 0.4,-11.4M17,6.21 2.41,4.19V6.52M17,8.51 22.4,6.84V4.82L17,6.16ZM14.9,8.26c0.7,0.47 1,1.15 1.1,2.44 0.8,3.6 0.6,7.1 0.7,10.7-0.1,0.7 0.3,0.7 0.7,0.8 0.4,-0.1 0.4,-0.3 0.5,-0.5C17.8,19 17.1,18.3 18.4,10.6 18.5,10.1 18.6,8.88 19,7.91M9.01,7.63C8.45,10 8.51,13.1 8.6,15.8c0,1.1-0.1,1.1-0.76,1C7.46,16.8 7.6,16.1 7.6,15.6 7.39,12.8 7.29,8.91 6.11,6.92M5.09,6.81C4.35,8.45 4.4,13.9 4.39,17.4c0,1.2 0.89,1.2-1.1,1.3-0.37,0-0.55,-0.9 0.18,-1.5C3.8,12.1 1.75,8.65 2.53,6.48l14.37,2.1">`,
@@ -582,13 +582,13 @@ TuningFork:
 
 
 Undo:
-  `<text font-size="20px" y="16" x="6" fill="currentColor" stroke="currentColor" font-family="Bravura">\uedf0</text>`,
+  `<text font-size="20px" y="16" x="6" fill="currentColor" stroke="currentColor" font-family="Brava">\uedf0</text>`,
 
 "Undo Page":
-  inPage(`<text font-size="20px" y="16" x="6" fill="currentColor" font-family="Bravura">\uedf0</text>`, 10.6, 11.1, 1),
+  inPage(`<text font-size="20px" y="16" x="6" fill="currentColor" font-family="Brava">\uedf0</text>`, 10.6, 11.1, 1),
 
 Unmute:
-   `<text y="16" x="6" stroke="black" stroke-width=".4" paint-order="stroke fill" font-size="16px" font-family="Bravura" fill="currentColor">\ueb27</text>`,
+   `<text y="16" x="6" stroke="black" stroke-width=".4" paint-order="stroke fill" font-size="16px" font-family="Brava" fill="currentColor">\ueb27</text>`,
 
 
 
@@ -606,7 +606,7 @@ Void:
 
 
 Volume:
-   `<text y="13" x="6" font-size="16px" font-family="Bravura" fill="currentColor">\ue534</text>`,
+   `<text y="13" x="6" font-size="16px" font-family="Brava" fill="currentColor">\ue534</text>`,
 
 Video:
   `<path fill="none" stroke="currentColor" stroke-width="0.6" d="m14,16.6 3.8,-0.9M10.3,3.42c1.5,0.44 2.3,0.5 2.4,1.18L16.3,4.11C15.9,3.58 14.8,3.16 13.4,3.15ZM7.92,14.9 8.2,14.2 9.38,15.1 9.29,16ZM4.31,6.48C4.27,7.12 3.85,7.6 3.38,7.56 2.92,7.52 2.59,6.99 2.63,6.37c0,-0.63 0.45,-1.12 0.92,-1.08 0.46,0 0.8,0.56 0.76,1.19zM3.9,11.6 2.39,11.5v1.7l1.61,1.3 2.27,1v-2zM18.6,9.78V8.6l-5.9,1.1v9.7l5.9,-1.7V15M16,5.92 13.3,6.3V8.99L16,8.49Zm4.9,9.48c-1.4,-0.2-2.8,-0.3-4.5,-1m5.7,-3.6C20.9,10.3 19.9,10 18.4,9.8m3.6,1.4c-0.6,-0.1-1.1,0.2-1.5,0.5-0.3,0.5-0.5,1-0.5,1.5 0,0.4 0.1,0.8 0.3,1.2 0.2,0.3 0.5,0.6 0.9,0.6 0.9,0 1.7,-0.8 1.7,-1.8 0,-0.4 0,-0.9-0.2,-1.3 0,-0.3-0.4,-0.6-0.7,-0.7zm0,0.2c0.3,0 0.5,0.3 0.7,0.6 0,0.3 0,0.8 0,1.2 0,0.8-0.8,1.6-1.5,1.6-0.4,0-0.7,-0.1-0.8,-0.5-0.2,-0.3-0.2,-0.7-0.2,-1.1 0,-0.4 0.2,-0.9 0.5,-1.3 0.2,-0.4 0.8,-0.6 1.3,-0.5zm0,-0.7c-0.7,-0.1-1.3,0.2-1.8,0.7-0.4,0.6-0.7,1.2-0.7,1.8 0,0.6 0.1,1.1 0.4,1.6 0.3,0.4 0.7,0.7 1.2,0.7 1.1,0 2.1,-1 2.2,-2.2 0,-0.6 0,-1.2-0.2,-1.7-0.2,-0.4-0.6,-0.8-1.1,-0.9zm0,0.2c0.4,0.1 0.7,0.4 0.9,0.8 0.2,0.4 0.2,1 0.2,1.6-0.1,1-1.1,2-2,2-0.5,0-0.8,-0.2-1,-0.6-0.3,-0.4-0.4,-1-0.4,-1.5 0,-0.5 0.3,-1.1 0.7,-1.6 0.4,-0.5 1,-0.8 1.6,-0.7zm-5.4,3.6C15.4,13.9 15.1,12.4 15.5,11.1 16,10 17.1,9.5 18.4,9.8m0.7,5.3v3.1C19,18.5 19,18.6 18.9,18.6l-7.4,2.3M19,4.64V9.89M1.7,3.35 9.35,2.03M19,4.69 11.5,5.72M9.31,2.03c3.09,0.93 8.89,0 9.69,2.63M11.5,5.72V20.8C11,21.8 4.84,17.3 1.71,15.5V3.39C4.94,4.32 10.7,3.16 11.5,5.72Z"/>`,
@@ -636,7 +636,7 @@ Wave:
   `<defs><mask id="scope"><rect x="0" y="0" height="24" width="24" fill="white"></rect>
     <rect x="0" y="16" height="8" width="24" fill="black"/></mask></defs>
     </def>
-    <text mask="url(#scope)" y="24" x="2" font-family="Bravura" font-size="22px">\ueb4a</text>`,
+    <text mask="url(#scope)" y="24" x="2" font-family="Brava" font-size="22px">\ueb4a</text>`,
 
 Webcam:
   `<path fill="none" stroke="currentColor" stroke-width="0.6" d="M8.3,18.8C8.48,19.8 6.55,20.9 3.74,22 8.77,20.9 14,20.7 20.2,22 18,21.1 15.8,20.2 15.1,19.1M20,11.5c0,4.5-3.7,8.2-8.2,8.2-4.29,0-7.96,-3.7-7.96,-8.2 0,-4.62 3.67,-8.29 7.96,-8.29 4.5,0 8.2,3.67 8.2,8.29zm-2.7,0.3a2.95,2.95 0 0 1-3,3 2.95,2.95 0 0 1-2.9,-3 2.95,2.95 0 0 1 2.9,-2.69 2.95,2.95 0 0 1 3,2.69zm1.4,0a4.51,4.63 0 0 1-4.5,4.6 4.51,4.63 0 0 1-4.38,-4.6 4.51,4.63 0 0 1 4.38,-4.4 4.51,4.63 0 0 1 4.5,4.4z"/>`,

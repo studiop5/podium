@@ -177,14 +177,14 @@ class Piano {
        inner pair sit far enough out that the gaps between buttons and title are about equal (for "Piano") */
     .Piano__button-holder { 
       position: absolute;
-      font-family: Bravura;
+      font-family: Brava;
       height: 4em;
       width: 3.2em;
       top: -.5em;
     }
     .Piano__button {
       position: absolute;
-      font-family: Bravura; 
+      font-family: Brava; 
       height: 2em;
       width: 2em;
       top: calc(50% - 1em);
@@ -462,7 +462,7 @@ class Piano {
 
     this.marker = helm(`<div style="z-index:1000;position:relative;top:50%;left:calc(50% - 1.75em);width:3.5em;
         display:flex;flex-direction:column;align-items:center;pointer-events:none;">
-      <div style="font-family:Bravura;font-size:3.5em;line-height:1;">\uE0A2</div>
+      <div style="font-family:Brava;font-size:3.5em;line-height:1;">\uE0A2</div>
       <div style="font-size:0.8em;font-weight:bold;margin-top:-0.3em;"></div>
     </div>`);
 
@@ -1442,9 +1442,9 @@ conductor = `<defs>
     // pause indicator at top of metronome: the fermata, only while stopped (see play). The stash's
     // state is the Play button's label, so "Pause" means playing.
     let fermata = this.panel.cell.stash.state == "Pause" ? "" : "\ue4c0";
-    svg += `<text data-tag="pause" width="4em" style="font-family:Bravura;font-size:100px;fill:var(--body-color);" x="505" y="280" text-anchor="middle">${fermata}</text>`;
+    svg += `<text data-tag="pause" width="4em" style="font-family:Brava;font-size:100px;fill:var(--body-color);" x="505" y="280" text-anchor="middle">${fermata}</text>`;
     // bpm (beats/minute) readout on bottom of metronome
-    svg += `<text data-tag="bpm" width="4em" style="font-family:Bravura;font-size:60px;fill:var(--body-color);" x="505" y="780" text-anchor="middle">${Math.round(this.tempo)}</text>`;
+    svg += `<text data-tag="bpm" width="4em" style="font-family:Brava;font-size:60px;fill:var(--body-color);" x="505" y="780" text-anchor="middle">${Math.round(this.tempo)}</text>`;
     // Define the "marker", i.e.  the object to animate along the conducting paths
     svg += beatPattern.marker;
     // Stroke the conducting paths

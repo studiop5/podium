@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Podium's embedded Bravura font from the pristine upstream original.
+"""Build Brava, Podium's embedded music font, from the pristine upstream Bravura Text.
 
 Everything that turns the one tracked font binary (lib/BravuraText.otf, the
 unmodified upstream BravuraText) into the glyph set Podium ships lives here:
@@ -12,18 +12,18 @@ unmodified upstream BravuraText) into the glyph set Podium ships lives here:
        default, which renders blank/overlapping on iOS)
     -> merge the 24 composed key/time-signature glyphs (build_composites), which
        are stacked from pristine components and don't exist upstream
-    => build/BravuraText.otf  (transient; build.py --font base64-embeds it in font.js)
+    => build/Brava.otf       (transient; build.py --font base64-embeds it in font.js)
 
 The pristine original is the only tracked font binary; the subset, the
 composites, and the embedded font are all derived here into build/.
 
-build.py --font calls build_bravura(); there is no manual step.
+build.py --font calls build_brava(); there is no manual step.
 """
 import os
 import sys
 
 PRISTINE = 'lib/BravuraText.otf'
-FAMILY, PS_NAME = 'Brava', 'Brava'  # (not Bravura: see build_bravura)
+FAMILY, PS_NAME = 'Brava', 'Brava'  # (not Bravura: see build_brava)
 SMUFL_JS = 'src/smufl.js'   # the symbol palette; defines what glyphs the app can show
 
 
@@ -105,7 +105,7 @@ TS_RPAD      = 29      # right sidebearing past the widest row's ink
 
 
 def build_composites(pristine_path=PRISTINE,
-                     out_path='build/bravura-composites.otf'):
+                     out_path='build/brava-composites.otf'):
     """Compose the key/time-sig glyphs from pristine and write a CFF OTF to merge."""
     try:
         from fontTools.ttLib import TTFont
@@ -205,7 +205,7 @@ def build_composites(pristine_path=PRISTINE,
     print(f"  built {out_path}: {len(glyph_order)} glyphs")
 
 
-def build_bravura(out_path='build/BravuraText.otf'):
+def build_brava(out_path='build/Brava.otf'):
     """Subset pristine, fix time-sig digit advances, merge composites -> out_path."""
     try:
         from fontTools.ttLib import TTFont
@@ -228,8 +228,8 @@ def build_bravura(out_path='build/BravuraText.otf'):
         gn = cmap.get(0xE080 + d)
         pen = BoundsPen(gs); gs[gn].draw(pen); b = pen.bounds
         _, lsb = hmtx[gn]; hmtx[gn] = (round(b[2] - b[0]), lsb)
-    tmp = 'build/_bravura_main.otf'; pr.save(tmp)
-    composites = 'build/bravura-composites.otf'
+    tmp = 'build/_brava_main.otf'; pr.save(tmp)
+    composites = 'build/brava-composites.otf'
     build_composites(PRISTINE, composites)
     merged = Merger().merge([tmp, composites])
     # This is a Modified Version under the SIL OFL, which reserves the name "Bravura" for
@@ -248,4 +248,4 @@ def build_bravura(out_path='build/BravuraText.otf'):
 
 
 if __name__ == '__main__':
-    build_bravura(*sys.argv[1:])
+    build_brava(*sys.argv[1:])

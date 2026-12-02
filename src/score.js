@@ -262,7 +262,7 @@ class Pg {
     // without effecting the size of the outer div)) until the pg's inflation completes,
     // at which point inflateTracked replaces it with the fabric canvas's container div.
     this.deferred = true;
-    this.canvas = helm(`<div style="text-align:center;color:#eee;background:white;font-family:Bravura"><div style="font-size:5em;"><div></div>`);
+    this.canvas = helm(`<div style="text-align:center;color:#eee;background:white;font-family:Brava"><div style="font-size:5em;"><div></div>`);
     this.elm = this.canvas;
     this.elm.pg = this; // backref on the placeholder too: it's mounted into layouts
       // immediately, while the real canvas (which also sets .pg) only replaces it
@@ -335,10 +335,19 @@ class Pg {
   
       if (this.json) {
         // Fonts renamed or dropped in 3.0 (licences): Vercetti (no public distribution) becomes
-        // Helvetica, and the Text tool's Bravura (a reserved name) is now Music Symbols
+        // Helvetica, the Text tool's Bravura (a reserved name) is now Music Symbols, and the
+        // music font's CSS family, once "Bravura", is "Brava" (see build_font.py)
         let renamed = { Vercetti: "Helvetica", Bravura: "Music Symbols" };
+        let families = { Vercetti: "Helvetica", Bravura: "Brava" };
+        let family = (style) => {
+          if (Object.hasOwn(families, style?.fontFamily ?? "")) style.fontFamily = families[style.fontFamily];
+        };
         let rename = (objs) => objs?.forEach?.((obj) => {
-          if (obj?.fontFamily == "Vercetti") obj.fontFamily = "Helvetica";
+          family(obj);
+          // A textbox's per-character styles: [{start, end, style}] (fabric 5.3), or {line: {char: style}}
+          let styles = obj?.styles;
+          if (Array.isArray(styles)) styles.forEach((run) => family(run?.style));
+          else for (let line of Object.values(styles ?? {})) for (let style of Object.values(line ?? {})) family(style);
           if (Object.hasOwn(renamed, obj?.podiumStash?.font ?? "")) obj.podiumStash.font = renamed[obj.podiumStash.font];
           rename(obj?.objects);
         });

@@ -1629,7 +1629,7 @@ class Shade {
       z-index: var(--z-shade);
       }
       .Shade__body {
-       font-family: Bravura;
+       font-family: Brava;
        font-size: ${60 / _smallScreen_}px;
        line-height: ${60 / _smallScreen_}px;
        animation: colors calc(3s * var(--anim)) linear infinite;
@@ -2454,7 +2454,7 @@ let fontMap = {
     fontStyle: "italic",
     fontWeight: "bold",
   },
-  "Music Symbols": { fontFamily: "Bravura", fontStyle: "normal", fontWeight: "normal" }, // Our Bravura: see build_font.py.
+  "Music Symbols": { fontFamily: "Brava", fontStyle: "normal", fontWeight: "normal" }, // Brava, our Bravura Text: see build_font.py.
   "Patrick Hand": { fontFamily: "Patrick Hand", fontStyle: "normal", fontWeight: "normal" },
 };
 
@@ -2834,7 +2834,7 @@ function numbed(target) {
 
 
 function pnToDiv(pn, div, autoSize = true) {
-  // Standard way to display a page number in a div using Bravura font,
+  // Standard way to display a page number in a div using the Brava font,
   // or using Times Italic roman numerals for front matter. It pulls
   // data from the active score
   // @pn the page number: when number + pnOffset < 0 (front matter),
@@ -2843,16 +2843,16 @@ function pnToDiv(pn, div, autoSize = true) {
   //   page number will fit the div without overflow.
   let prelim = _score_?.numbers?.prelim ?? 0;
   let roman = pn - prelim <= 0;
-  div.style.fontFamily = roman ? "Times" : "Bravura";
+  div.style.fontFamily = roman ? "Times" : "Brava";
   div.style.fontStyle = roman ? "italic" : "normal";
   // The time-sig digits (E080-E089) now carry real advance widths (set by
-  // build_bravura() in build.py), so they flow as normal text — no
+  // build_brava() in build_font.py), so they flow as normal text — no
   // letter-spacing hack, which also fixes the multi-digit overlap/blank on iOS.
   div.style.letterSpacing = "normal";
-  if(!roman) div.style.paddingTop = 0 ; // this keeps or bravura chars more centererd
+  if(!roman) div.style.paddingTop = 0 ; // this keeps or Brava chars more centererd
   let str = pnToString(pn, true);
   // Page numbers are exempt from the browser's auto-translation (which Podium relies on
-  // for i18n): it turns both roman numerals (e.g. "vi", "mix") and Bravura's digit glyphs
+  // for i18n): it turns both roman numerals (e.g. "vi", "mix") and Brava's digit glyphs
   // (private-use code points, meaningless to a translator) into garbage, e.g. "NaN".
   div.translate = false;
 
@@ -2941,7 +2941,7 @@ function pnToString(pn, useSMuFL = false, numbers = _score_?.numbers) {
     }
   } else str = "" + (pn + first - prelim - 1);
   if (!useSMuFL) return "" + str;
-  // convert str to use Bravura font's time signature
+  // convert str to use Brava font's time signature
   let encoded = "";
   for (let i = 0; i < str.length; i++) {
     // 48 is ascii "0" character

@@ -73,12 +73,12 @@ class Select {
       background-color: #aaa;
     }
     /* The toggle is a tile like a ButtonGroup button. Text is in the UI font, with
-       Bravura behind it for any music glyphs in an option. */
+       Brava behind it for any music glyphs in an option. */
     .Select__toggle {
       border-radius: .45em;
       background-image: var(--button-bg);
       box-shadow: var(--button-shadow);
-      font-family: var(--body-font-family), Bravura;
+      font-family: var(--body-font-family), Brava;
       display:flex;
       align-items:center;
       justify-content:center;
@@ -89,7 +89,7 @@ class Select {
     }
     .Select__toggle:after {
       content: "\ueb7c";
-      font-family: Bravura;
+      font-family: Brava;
       color: var(--label-color);
       position:absolute;
       right:.2em;
@@ -112,7 +112,7 @@ class Select {
       color: var(--select-option-text);
       text-align:left;
       background: var(--select-option-bg);
-      font-family: var(--body-font-family), Bravura;
+      font-family: var(--body-font-family), Brava;
       position:absolute;
     }
     .Select__option {
@@ -3085,7 +3085,7 @@ class CropPad extends EditPad {
     this.pn = pg ? pg.score.pnOf(pg) : null;
     if (this.pn) pnToDiv(this.pn, this.pnElm, false);
     else this.pnElm.textContent = "";
-    this.pnElm.style.top = this.pnElm.style.fontFamily == "Bravura" ? "-.33em" : 0; // Its digits sit low.
+    this.pnElm.style.top = this.pnElm.style.fontFamily == "Brava" ? "-.33em" : 0; // Its digits sit low.
     this.cropBtn.innerHTML = iconPaths[pg?.crop?.on ? "Crop On" : "Crop Off"]; // A toggle shows its state.
     for (let b of [this.ccw, this.cw]) b.classList.toggle("ButtonGroup__button-disabled", !!pg && this.inked(pg));
   }
@@ -3630,7 +3630,7 @@ class SymbolsPanel extends Panel {
       display: none;
     }
     .SymbolsPanel__grid {
-      font-family: Bravura;
+      font-family: Brava;
       font-size: 2em;
       display: grid;
       color: black;

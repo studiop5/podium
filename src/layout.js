@@ -235,10 +235,10 @@ class Layout {
         background:repeating-linear-gradient(to bottom,currentColor 0 1.5px,transparent 1.5px 8.43px);"></div>`;
     toast(which == "start"
       ? `${staff(23.5, 33, 30)}
-         <div style="position:absolute;font:2em/.2 Bravura;top:42px;left:33px;">\ue033</div>`
+         <div style="position:absolute;font:2em/.2 Brava;top:42px;left:33px;">\ue033</div>`
       : `<div translate="no" style="position:absolute;top:5px;left:28px;font:italic bold 0.9em/1 'Times New Roman',serif";>Fine</div>
          ${staff(36.5, 34.5, 24)}
-         <div style="position:absolute;font:2em/.4 Bravura;left:55px;top:50px;">\ue032</div>`,
+         <div style="position:absolute;font:2em/.4 Brava;left:55px;top:50px;">\ue032</div>`,
       "Layout__alert", 300) ;
   }
 

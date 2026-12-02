@@ -88,9 +88,9 @@ if args.font:
     #      (re)build font.js        #
     #################################
 
-    # Build the embedded font (build/BravuraText.otf) from pristine lib/BravuraText.otf.
-    from build_font import build_bravura
-    build_bravura()
+    # Build the embedded font (build/Brava.otf) from pristine lib/BravuraText.otf.
+    from build_font import build_brava
+    build_brava()
 
     outFileName = 'build/font.js'
 
@@ -98,22 +98,22 @@ if args.font:
         outFile.write(b"""
   { window.fontData = {} ;
 
-    // Our Bravura Text (see build_font.py): CSS family "Bravura", PDF font "Music Symbols"
-    const bravuraBase64 = \"""")
+    // Brava, our Bravura Text (see build_font.py): CSS family "Brava", PDF font "Music Symbols"
+    const bravaBase64 = \"""")
 
-        with open('build/BravuraText.otf','rb') as inFile:
+        with open('build/Brava.otf','rb') as inFile:
             outFile.write(base64.b64encode(inFile.read()))
 
         outFile.write(b"""\";
 
-    let fontFile = new FontFace("Bravura", "url(data:font/otf;charset=utf-8;base64," + bravuraBase64 + ")");
+    let fontFile = new FontFace("Brava", "url(data:font/otf;charset=utf-8;base64," + bravaBase64 + ")");
     document.fonts.add(fontFile);
     await fontFile.load();
 
     // Lazy loading: convert base64 to Uint8Array only when PDF-lib needs it
     window.fontData["Music Symbols"] = function() {
       if (!this._bytes) {
-        const binary = atob(bravuraBase64);
+        const binary = atob(bravaBase64);
         this._bytes = new Uint8Array(binary.length);
         for (let i = 0; i < binary.length; i++) {
           this._bytes[i] = binary.charCodeAt(i);
