@@ -128,11 +128,11 @@ Curtain:
   `<path fill="#aaa" stroke-width="0.6" stroke="currentColor" d="${circlePath(2,12,3)} ${circlePath(2,4,10)} ${circlePath(2,20,10)} ${circlePath(2,4,20)} ${circlePath(2,20,20)} M4,10h16v10h-16zM12,10v-6.5" />`,
 
 "Export Page":
-  inPage(`<text x="10.5" y="21.5" style="fill:currentColor;font-family:Bravura;font-size:12">\uE634</text>`, 11.6, 14.22, .83),
+  inPage(`<text x="10.5" y="21.5" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE634</text>`, 11.6, 14.22, .83),
 
 "Import Page":
-  inPage(`<text x="7.5" y="21" style="fill:currentColor;font-family:Bravura;font-size:12">\uE635</text>
-    <text x="14" y="21" style="fill:currentColor;font-family:Bravura;font-size:12">\uE635</text>`, 11.85, 13.82, .83),
+  inPage(`<text x="7.5" y="21" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE635</text>
+    <text x="14" y="21" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE635</text>`, 11.85, 13.82, .83),
 
 "Copy Page":
   `<g style="transform:scale(.85)">
@@ -343,8 +343,8 @@ Menu:
 
 Merge:
   inPage(`<g transform-origin="center" transform="rotate(-90)">
-    <text x="5.5" y="19" style="fill:currentColor;font-family:Bravura;font-size:12">\uE635</text>
-    <text x="12" y="19" style="fill:currentColor;font-family:Bravura;font-size:12">\uE635</text>
+    <text x="5.5" y="19" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE635</text>
+    <text x="12" y="19" style="fill:currentColor;font-family:Bravura;font-size:12px">\uE635</text>
   </g>`, 11.82, 14.15, .76),
 
 Metric:
@@ -378,7 +378,7 @@ More:
   `<path fill="#aaa" stroke="currentColor" stroke-width="1.0" d="M15.3,12.7A4.42,4.06 0 0 1 10.9,16.8 4.42,4.06 0 0 1 6.48,12.7 4.42,4.06 0 0 1 10.9,8.64 4.42,4.06 0 0 1 15.3,12.7ZM10.9,9.73V15.7M7.98,12.6H14M2.2,18.9V5.14h5.89c2.11,0 1.19,1.42 1.84,1.46l9.97,0.1v12.1z" />`,
 
 "New Page":
-  inPage(`<text x="7.5" y="15.5" style="fill:currentColor;font-size:11">\u2295</text>`, 11.57, 12.43, 1.4),
+  inPage(`<text x="7.5" y="15.5" style="fill:currentColor;font-size:11px">\u2295</text>`, 11.57, 12.43, 1.4),
 
 "New Score":
   `<path fill="none" stroke="currentColor" stroke-width=".4" stroke-linecap="square" d="m8.45,15.1v0.2m0,0.8v0.2M6.12,15.7c-0.68,0.4-0.68,-1.1 0.48,-0.9 0.83,0 0.96,0.4 1.04,0.9 0.13,1-0.9,2-2.1,2.6v0M6.79,9.67c0.8,-0.2 1.3,-0.8 0.9,-1.6-0.5,-0.8-1.1,-0.7-1.6,-0.3-0.7,0.6-0.1,1.3 0.2,1.3v0M5.69,11c0.3,1.3 1.3,0.8 1.3,0-0.2,-2.03-0.4,-3.93-0.4,-5.93 0,-0.4 0.3,-0.9 0.5,-1 0.9,0.2 0.4,1.9-0.5,2.3-2.3,1-2.2,3.2 0.3,3.3M2.82,18.7c19.98,0 19.98,0 19.98,0v-0.1 0M2.82,17.7c19.98,0 19.98,0 19.98,0v-0.1 0M2.82,16.8c19.98,0 19.98,0 19.98,0v-0.2 0M2.82,15.7c19.98,0 19.98,0 19.98,0v-0.2 0M2.82,14.7c19.98,0 19.98,0 19.98,0v-0.2 0M3.04,9.57c19.76,0 19.76,0 19.76,0v-0.11 0M3.03,8.75c19.77,0 19.77,0 19.77,0v-0.29 0M3.03,7.65c19.77,0 19.77,0 19.77,0v-0.21 0M3.03,6.6c19.77,0 19.77,0 19.77,0v-0.21 0M3.03,5.51c19.77,0 19.77,0 19.77,0v-0.19 0m-19.71,0c0,13.38 0,13.38 0,13.38H2.97v0M2.12,4.72c-1.795,2.14 0.76,3.34-0.86,7.68 1.6,4.5-0.859,6.3 1.03,7.5" />`,
@@ -414,7 +414,7 @@ Numbers:
 
 OK:
   `<circle cx="12" cy="12" r="9.5" fill="none" stroke="#000" stroke-width="1.2"/>
-   <text x="12" y="16.5" text-anchor="middle" style="font-size:12;fill:#000">\u2713</text>`,
+   <text x="12" y="16.5" text-anchor="middle" style="font-size:12px;fill:#000">\u2713</text>`,
 
 
 OneDrive:
