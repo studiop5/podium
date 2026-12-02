@@ -165,43 +165,12 @@ class Menu {
   );
 
   activeRing = null;
+  busy = false; // while true, autoOff waits (see autoOff, under cell functionality)
 
   collapsed = false;
   listeners = {};
   rings = {};
   scale = 1;
-
-  // The autoOff scheduler  (_menu_.autoOff.run()) will deactivate the
-  // current cell in the ink or page rings 4000 msecs (or n msecs, if you call run(n).
-  // If its already scheduled, then calling it again will delay the
-  // activation further. 4000 is not magic: it just seems like a good.
-  // value after emperical testing.
-  busy = false;
-  autoOff = new Schedule(4000, () => {
-    if(this.busy) this.autoOff.run();
-    else if (["ink","page"].includes(this.activeRing?.key) && !this.activeRing?.activeCell?.locked)
-      this.activateCell(null);
-  });
-
-  toggleLock(cell) {
-    cell.locked = !cell.locked;
-    cell.elm.classList.toggle("Menu__cell-locked", cell.locked);
-    if (cell.locked) {
-      // Only activate if not already active
-      if (cell.ring?.activeCell !== cell) this.activateCell(cell);
-      this.autoOff.cancel();
-    } else if (cell.ring?.activeCell === cell) {
-      // Unlocking while active - restart autoOff
-      this.autoOff.run();
-    }
-    this.mirrorCells();
-  }
-
-  mirrorCells() {
-    // Show each open panel's cell's state on it (see Panel.mirrorCell). (_panels_ holds the panel
-    // classes, and the panels made from them.)
-    for (let panel of Object.values(window._panels_ ?? {})) panel?.mirrorCell?.();
-  }
 
 
   /*
@@ -1252,6 +1221,17 @@ class Menu {
 
   // cell functionality
 
+  // The autoOff scheduler  (_menu_.autoOff.run()) will deactivate the
+  // current cell in the ink or page rings 4000 msecs (or n msecs, if you call run(n).
+  // If its already scheduled, then calling it again will delay the
+  // activation further. 4000 is not magic: it just seems like a good.
+  // value after emperical testing.
+  autoOff = new Schedule(4000, () => {
+    if(this.busy) this.autoOff.run();
+    else if (["ink","page"].includes(this.activeRing?.key) && !this.activeRing?.activeCell?.locked)
+      this.activateCell(null);
+  });
+
   activateRing(ring) {
     // Potentially, activate the given ring's ring cell by
     // visually to mark it and setting this.activeRing to ring.
@@ -1305,6 +1285,20 @@ class Menu {
       this.switchCell(back.cell, ring);
       if (back.locked) this.toggleLock(back.cell);
     }
+  }
+
+  toggleLock(cell) {
+    cell.locked = !cell.locked;
+    cell.elm.classList.toggle("Menu__cell-locked", cell.locked);
+    if (cell.locked) {
+      // Only activate if not already active
+      if (cell.ring?.activeCell !== cell) this.activateCell(cell);
+      this.autoOff.cancel();
+    } else if (cell.ring?.activeCell === cell) {
+      // Unlocking while active - restart autoOff
+      this.autoOff.run();
+    }
+    this.mirrorCells();
   }
 
   switchCell(cell, ring) {
@@ -1367,6 +1361,12 @@ class Menu {
       }
       if(editToggle) _score_.setSelectable(cell === editCell);
     }
+  }
+
+  mirrorCells() {
+    // Show each open panel's cell's state on it (see Panel.mirrorCell). (_panels_ holds the panel
+    // classes, and the panels made from them.)
+    for (let panel of Object.values(window._panels_ ?? {})) panel?.mirrorCell?.();
   }
 
   enableCells(cellPath, enable = true) {

@@ -382,6 +382,16 @@ class Panel {
     return stash;
   }
 
+  static showGroup(stash, keys, handler = () => {}) {
+    // A Show row of on/off toggles, @keys {tag: stash key}, e.g. Numbers: "pnShow". The group's props
+    // read and write the stash, s.t. the buttons follow it, as radio groups do. @handler(e, key, value)
+    let props = {};
+    for (let [tag, key] of Object.entries(keys))
+      Object.defineProperty(props, tag, { get: () => stash[key], set: (value) => stash[key] = value });
+    let defs = Object.fromEntries(Object.keys(keys).map((tag) => [tag, { svg: tag == "Marked" ? "Mark" : tag, onOff: true }]));
+    return new ButtonGroup(props, defs, (e, _prop, tag) => handler(e, keys[tag], stash[keys[tag]])).elm;
+  }
+
   changed(keys = Object.keys(this.cell.stash)) {
     // A panel's update() also runs when it is shown or loaded, not only when
     // one of its controls is used.
@@ -1409,16 +1419,6 @@ class SavePanel extends FilePanel {
   }
 }
 
-function showGroup(stash, keys, handler = () => {}) {
-  // A Show row of on/off toggles, @keys {tag: stash key}, e.g. Numbers: "pnShow". The group's props
-  // read and write the stash, s.t. the buttons follow it, as radio groups do. @handler(e, key, value)
-  let props = {};
-  for (let [tag, key] of Object.entries(keys))
-    Object.defineProperty(props, tag, { get: () => stash[key], set: (value) => stash[key] = value });
-  let defs = Object.fromEntries(Object.keys(keys).map((tag) => [tag, { svg: tag == "Marked" ? "Mark" : tag, onOff: true }]));
-  return new ButtonGroup(props, defs, (e, _prop, tag) => handler(e, keys[tag], stash[keys[tag]])).elm;
-}
-
 class GridPanel extends Panel {
   content = helm(`
     <div class="Panel__body">
@@ -1485,7 +1485,7 @@ class GridPanel extends Panel {
       this.metricSliders.elm.classList.add("GridPanel__sliders");
     }
 
-    this.numbers.replaceWith(showGroup(this.cell.stash, { Numbers: "numbers" }));
+    this.numbers.replaceWith(Panel.showGroup(this.cell.stash, { Numbers: "numbers" }));
 
     setUnits(this.cell.stash.units); // current units from prefs
   }
@@ -1919,7 +1919,7 @@ class LayoutPanel extends Panel {
     let stash = _menu_.rings.layout.cells.book.stash;
     tags.fitBook.replaceWith(new ButtonGroup(stash, fitGroupDef, handler).elm);
     tags.bookSliders.replaceWith(ruled(new SliderGroup(stash, bookSlidersGroupDef, handler).elm));
-    tags.pnBook.replaceWith(showGroup(stash, { Numbers: "pnShow" }, handler));
+    tags.pnBook.replaceWith(Panel.showGroup(stash, { Numbers: "pnShow" }, handler));
 
     // build horizontal face
     stash = _menu_.rings.layout.cells.horizontal.stash;
@@ -1927,7 +1927,7 @@ class LayoutPanel extends Panel {
       new ButtonGroup(stash, fitGroupDef, handler).elm
     );
     tags.fitHorizontalSliders.replaceWith(ruled(new SliderGroup(stash, horzSlidersGroupDef, handler).elm));
-    tags.pnHorizontal.replaceWith(showGroup(stash, { Numbers: "pnShow" }, handler));
+    tags.pnHorizontal.replaceWith(Panel.showGroup(stash, { Numbers: "pnShow" }, handler));
 
     // build vertical face
     stash = _menu_.rings.layout.cells.vertical.stash;
@@ -1935,14 +1935,14 @@ class LayoutPanel extends Panel {
       new ButtonGroup(stash, fitGroupDef, handler).elm
     );
     tags.fitVerticalSliders.replaceWith(ruled(new SliderGroup(stash, vertSlidersGroupDef, handler).elm));
-    tags.pnVertical.replaceWith(showGroup(stash, { Numbers: "pnShow" }, handler));
+    tags.pnVertical.replaceWith(Panel.showGroup(stash, { Numbers: "pnShow" }, handler));
 
     // build table face
     stash = _menu_.rings.layout.cells.table.stash;
     let def = { Width: fitGroupDef.Width, Height: fitGroupDef.Height };
     tags.fitTable.replaceWith(new ButtonGroup(stash, def, handler).elm);
     tags.tableFlowSliders.replaceWith(ruled(new SliderGroup(stash, tableSlidersGroupDef, handler).elm));
-    tags.pnTable.replaceWith(showGroup(stash, { Numbers: "pnShow", Marked: "marked" }, handler));
+    tags.pnTable.replaceWith(Panel.showGroup(stash, { Numbers: "pnShow", Marked: "marked" }, handler));
   }
 
   show() {
