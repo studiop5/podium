@@ -482,8 +482,9 @@ function initFabric() {
   // corner at left,top. length is the extent along the staff; the other
   // settings are those of the rastrum cell's stash, plus its color as rgba.
   fabric.RastrumBrush.paths = function ({ style, length, gap, lines, width, bars, barWidth, color }, left = 0, top = 0) {
-    // interpret "Auto"  (encoded as 0) to refer to Bravura engravingDefault values (in staff space, i.e. gap)
-    if (width == 0) width = .13 * gap ; // .13 and .16 are from bravura docs
+    // A width of 0 means "Auto": use Bravura's recommended thicknesses (its engravingDefaults
+    // metadata, in staff spaces, i.e. multiples of gap): .13 for a staff line, .16 for a thin barline.
+    if (width == 0) width = .13 * gap ;
     if (barWidth == 0) barWidth = .16 * gap ;
     let d = "";
     for (let y = 0, n = gap * lines; y < n; y += gap)
@@ -507,7 +508,8 @@ function initFabric() {
   // rotation and length; its top-left corner stays put. The group itself is
   // kept, only its contents are swapped, so the selection is undisturbed.
   fabric.RastrumBrush.redraw = function (group, stash) {
-    // rastrums saved before podiumStash existed: staves are longer than tall
+    // A rastrum saved before podiumStash existed doesn't record its style ("L-R" or "T-B"): tell
+    // it from its shape, since its staves run along its longer side.
     let style = group.podiumStash?.style ?? (group.width >= group.height ? "L-R" : "T-B");
     let length = style == "L-R" ? group.width : group.height;
     let color = fabric.Color.fromHex(stash.rgb);
