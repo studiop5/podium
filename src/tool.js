@@ -284,8 +284,10 @@ class Piano {
     Werck3: { description: "Andreas Werckmeister's temperament III (the most famous one, 1691)", frequencies: [261.6255653006, 275.62199471997, 292.34127285051, 310.07474405997, 327.77163799145, 348.83408706747, 367.49599295996, 391.11111150212, 413.43299207996, 437.02884834934, 465.11211608996, 491.65745674141, 523.2511306012], name: "Werck3" },
     Kirnberger: { description: "Kirnberger's well-temperament, also called Kirnberger III, letter to Forkel 1779", frequencies: [261.6255653006, 275.62199471997, 292.50627485027, 310.07474405997, 327.03195662575, 348.83408706747, 367.91095120397, 391.22147055517, 413.43299207996, 437.39890198442, 465.11211608996, 490.54793493862, 523.2511306012], name: "Kirnberger" },
     Young: { description: "Thomas Young's second temperament (letter of 1799, corrected 1807), also Luigi Malerbi nr.2 (1794)", frequencies: [261.6255653006, 275.62199471997, 293.00227310437, 310.07474405997, 328.14198392915, 348.83408706747, 367.49599295996, 391.5530240856, 413.43299207996, 438.51190905657, 465.11211608996, 491.10256480205, 523.2511306012], name: "Young" },
-    // These are computed from their definitions: a chain of fifths from the first note named, each
-    // pure (3:2) or narrowed by the part of a comma given, and the last fifth what closes the circle.
+    // The temperaments below were computed from their published definitions: start at the first
+    // note named and go up a chain of fifths, each either pure (3:2) or narrowed by the stated
+    // fraction of a comma. The last fifth, back to the starting note, takes whatever is left over to
+    // close the circle: in Pythagorean and meantone tuning, that's the out-of-tune "wolf" fifth.
     Pyth: { description: "Pythagorean: pure fifths from Eb to G#, the wolf fifth G#-Eb", frequencies: [261.6255653006, 279.38237857051, 294.32876096317, 310.07474405997, 331.11985608357, 348.83408706747, 372.50983809402, 392.4383479509, 419.07356785577, 441.49314144476, 465.11211608996, 496.67978412536, 523.2511306012], name: "Pyth" },
     MeanquarAb: { description: "1/4-comma meantone with Ab for G#: fifths from Ab to C#, the wolf C#-Ab", frequencies: [261.6255653006, 273.37431301368, 292.50627433198, 312.97717616685, 327.03195662575, 349.9191206575, 365.63284291497, 391.22147020857, 418.60090448096, 437.39890082188, 468.01003893116, 489.02683776071, 523.2511306012], name: "MeanquarAb" },
     Meansixth: { description: "1/6-comma meantone: fifths from Eb to G# each 1/6 syntonic comma narrow, the wolf G#-Eb", frequencies: [261.6255653006, 275.36250676444, 293.1125125397, 312.00669262077, 328.38895124268, 349.55706831708, 367.91095120397, 391.6266762872, 412.18947075896, 438.75941149796, 467.04206398959, 491.5646273209, 523.2511306012], name: "Meansixth" },
@@ -542,8 +544,9 @@ class Piano {
     });
 
     let noteOff = (tag, force=false) => {
-      // A released key comes up, as a piano's does with the pedal holding its note; but a latched
-      // steady tone's (see the key press handler) stays down while it sounds.
+      // Lift the key on screen when it's released, even if the pedal keeps its note sounding, as a
+      // real piano's key comes up. The exception is a latched steady tone (Organ or Tuning Fork with
+      // the pedal down: see the key press handler): its key stays down for as long as it sounds.
       let latched = !force && this.sustaining && this.cell.stash.timbre != "piano";
       let keyElm = this.keyboard.querySelector(`[data-sample="${tag}"]`);
       if (keyElm && !latched) keyElm.classList.remove("pressed");
@@ -687,13 +690,15 @@ class Piano {
   }
 
   showOptions(on) {
-    // Open or close the settings strip, over the tops of the keys (see buildOptions): it slides
-    // down from under the header, and back up, quickly but not in a flash. A transform: the
-    // browser only moves it, with no layout. (An open drop-down's list closes on any press outside
-    // it, the Settings button's included: see Select.) Closing, the strip is hidden at the end only
-    // if it's still closed:
-    // reopened meanwhile, it stays. That end is timed, not awaited: closed before the opening has
-    // moved it, the strip has nowhere to slide, and no transition would end.
+    // Open or close the settings strip that lies over the tops of the keys (see buildOptions). It
+    // slides down from under the header and back up, quickly but visibly. It moves by a css
+    // transform, which the browser can animate without laying out the page again. (An open
+    // drop-down's list closes on any press outside it, including on the Settings button: see
+    // Select.)
+    // When closing, the strip is hidden at the end of the slide, but only if it's still closed
+    // then: if it was reopened meanwhile, it stays visible. The end is found by a timer rather
+    // than by waiting for the transition to end, because if the strip is closed before the opening
+    // slide has moved it at all, there's nothing to animate and transitionend never fires.
     let strip = this.options;
     this.optionsOpen = on;
     this.optionsButton.firstElementChild.classList.toggle("Piano__button-active", on);
@@ -716,11 +721,12 @@ class Piano {
   }
 
   detuneOf(midiOffset) {
-    // How far, in cents, to tune the sample or tone for key @midiOffset (see buildKeyboard), for
-    // the Pitch (a4) and Temperament settings. For our sampled piano, we use 4 samples per octave,
-    // not 12, so one midiNumber is used for 3 piano keys: centsOffset is how much extra to tune
-    // the sample to get the key's pitch. The temperament's offset is the key's own, not its
-    // sample's: the key's note is the sample's, moved by centsOffset.
+    // How far, in cents, to detune the sample (or the steady tone) played for key @midiOffset (see
+    // buildKeyboard), given the Pitch (a4) and Temperament settings. @midiOffset is
+    // "midiNum/centsOffset": the piano has only 4 samples per octave, not 12, so each sample
+    // (midiNum) serves 3 keys, and centsOffset is how far to retune it to reach this key's
+    // equal-tempered pitch. The temperament's offset is looked up for the key's own note (midiNum
+    // moved by centsOffset), not for the sample's.
     let [midiNum, centsOffset] = midiOffset.split("/").map(Number);
     let key0 = (midiNum + centsOffset / 100) % 12; // the key's note, C being 0
     return centsOffset + this.cell.stash.a4 + this.temperaments[this.cell.stash.temperament][key0] - key0 * 100;
@@ -793,9 +799,9 @@ class Piano {
       let W = this.elm.clientWidth, room = W - strip.offsetWidth;
       left = room >= 0 ? room / 2 : clamp(left, room, 0);
       strip.style.left = left + "px";
-      // Where the strip runs on past the Piano's edge, its controls melt into its background there
-      // (see the css). The fades are in the strip's own coordinates: the Piano shows -left to
-      // -left + W of it.
+      // Where the strip runs past the Piano's edges, fade its controls into its background at that
+      // edge (see the css). The fade elements are positioned in the strip's own coordinates: of
+      // the strip, the Piano shows the part from -left to -left + W, so that's where they go.
       Object.assign(groups.fadeLeft.style, { display: left < -.5 ? "block" : "none", left: -left + "px" });
       Object.assign(groups.fadeRight.style, { display: left > room + .5 ? "block" : "none", left: `calc(${W - left}px - 6em)` });
     };
@@ -825,9 +831,9 @@ class Piano {
       return select;
     };
 
-    // Size: the Piano's width, and which keys it shows when they don't all fit. Both are counted
-    // in white keys, from the lowest: the keys overlap, so a key's share of the keyboard is its
-    // width / the number of white keys.
+    // Size: two sliders, for the Piano's width and for which keys it shows when they don't all
+    // fit. Both count white keys from the lowest. (Black keys sit between white ones and take no
+    // width of their own, so the keyboard is as wide as its white keys.)
     let whites = [...this.keyboard.querySelectorAll(".Piano__key-white")];
     let keyName = (i) => {
       let midi = Number(whites[i].dataset.midi);
