@@ -790,13 +790,6 @@ class Layout {
     await this.pgGoTo(pn);
   }
 
-  pgPad(pg) {
-    // Pad pg out to the score's largest page (see Pg.pad), once it's inflated
-    if(pg.deferred) // reschedule the padding...
-      return delay(5, () => this.pgPad(pg));
-    if (pg.inflated) pg.pad();
-  }
-
   pgGoTo(pn) {
     // Subclasses override with logic to display given page number, and post it
     // (pnPost) once they do: callers rely on pgGoTo for that, not on a return value.
@@ -1281,7 +1274,7 @@ class BookLayout extends Layout {
     let pg = await this.whileAlive(this.score.pgUse(pn, nonblocking));
     if (pg) {
       pg.setZoom(this.cell.geo.zoom);
-      this.pgPad(pg);
+      pg.pad();
       this.slots[slot].append(pg.elm);
     }
   }
@@ -2059,7 +2052,7 @@ class ScrollLayout extends Layout {
       let pg = await this.whileAlive(this.score.pgUse(sashPn));
       if (!pg || pg.elm.isConnected) continue; // possibly no page at i, or page already mounted
       pg.setZoom(this.cell.geo.zoom);
-      this.pgPad(pg);
+      pg.pad();
 
       Object.assign(pg.elm.style, {
         position: "absolute",
@@ -2598,7 +2591,7 @@ class TableLayout extends Layout {
     pg.elm.style.display = "block";
     // increase zoom to help distinguish active pg
     pg.setZoom(this.pgHeight / pg.score.maxHeight);
-    this.pgPad(pg);
+    pg.pad();
     elm.append(pg.elm);
     elm.classList.add("TableLayout__pg-active");
     this.active = elm;

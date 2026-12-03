@@ -380,10 +380,10 @@ class Pg {
       this.style = this.elm.style; // convenient shorthand
   
       if(this.deferred) {
-        // We've deferred inflation, so the ui is using a
-        // temporary elm. Copy relevant styles from that elm to the fabric
-        // canvas elm, then replace the temporary elm.
-        ["left","right", "top","bottom","position","clipPath"].forEach((style) => 
+        // The layout has been showing a placeholder (see setPlaceholder) while the pdf rendered.
+        // Give the fabric canvas's element the styles the layout set on the placeholder (its
+        // position, its clip, and its padding: see pad), then swap it in for the placeholder.
+        ["left","right", "top","bottom","position","clipPath","borderWidth","borderStyle","borderColor"].forEach((style) =>
           this.elm.style[style] = this.canvas.style[style]);
         this.canvas.replaceWith(this.elm);
         this.deferred = false;
@@ -721,6 +721,10 @@ class Pg {
     // give this pg's element a border that makes up the difference between the frame and its
     // stretched croppedRect(), split evenly between the two sides, which keeps the page centred.
     // (Math.max: rounding can give a tiny negative width, which would be invalid css.)
+    // A pg still waiting for its pdf to render has a placeholder for its element: the placeholder
+    // is padded too, and the padding is copied to the fabric canvas when it replaces the
+    // placeholder (see inflateTracked).
+    if (!this.elm) return;
     let { w, h } = this.croppedRect();
     let horz = Math.max(0, ((this.score.maxHeight - h * this.stretch) * this.zoom) / 2);
     let vert = Math.max(0, ((this.score.maxWidth - w * this.stretch) * this.zoom) / 2);
