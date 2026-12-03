@@ -156,8 +156,10 @@ class Pg {
       throw new DOMException("Inflation aborted", "AbortError");
     let q = this.score.quality;
     let box = this.box ?? mozPg.view;
-    // Draw just this.view (all of the page, unless cropped), magnified by its res, and turned (see tiltBy)
-    let v = this.view, k = q * this.resOf(v), [emWidth, emHeight] = this.emSize();
+    // Draw only the part of the page this pg shows (its croppedRect(): the whole page unless it's
+    // cropped), at the resolution resOf() gives it. The viewport adds the quarter turns not yet
+    // saved (see turnBy), and the transform the straightening angle, if any (see tiltBy, tilted).
+    let v = this.croppedRect(), k = q * this.resOf(v), [emWidth, emHeight] = this.emSize();
     let viewport = Pg.viewport(mozPg, box, { scale: k, offsetX: -v.x * k, offsetY: -v.y * k }, this.turn);
     // Adopted: a canvas left in helm's template document draws no text, lacking the pdf's fonts.
     let mozCanvas = document.adoptNode(helm(`<canvas width="${Math.round(v.w * k)}" height="${Math.round(v.h * k)}"
@@ -574,10 +576,11 @@ class Pg {
       `<div class="TableLayout__pg" style="width:${maxW / _pxPerEm_}em;height:${maxH / _pxPerEm_}em;"></div>`);
     thumbElm.style.backgroundColor = Pg.paddingColor;
     if(score.details?.pgFit == "Center" && !this.crop?.on)
-      thumbElm.style.backgroundSize = this.view.w * 100 / score.maxWidth + "%";
+      thumbElm.style.backgroundSize = this.croppedRect().w * 100 / score.maxWidth + "%";
 
-    // Drawn at the view's size fitted to the thumbnail (both the ink and pdf: they fit it alike)
-    let v = this.view, k = Math.min(maxW / v.w, maxH / v.h), [w, h] = [Math.round(v.w * k), Math.round(v.h * k)];
+    // The thumbnail shows this pg's croppedRect(), scaled by k to fit the thumbnail's box. The pdf
+    // and the ink are drawn as separate images, both at that scale, so they line up.
+    let v = this.croppedRect(), k = Math.min(maxW / v.w, maxH / v.h), [w, h] = [Math.round(v.w * k), Math.round(v.h * k)];
     let fabBlob = direct ? null : await new Promise(res => this.canvas.toCanvasElement(k / this.resOf(v)).toBlob(res));
     if(cancelled() || !fabBlob && !direct) return null;
     let pdfBlob = null;
@@ -611,7 +614,7 @@ class Pg {
     // thumbnail's size, then shrunk: drawn at thumbnail size, pdf.js's 1px minimum line width
     // turns staves solid black.
     let mozPg = await this.score.mozDoc.getPage(this.mozPn);
-    let box = this.box ?? mozPg.view, v = this.view;
+    let box = this.box ?? mozPg.view, v = this.croppedRect();
     let big = document.adoptNode(helm(`<canvas width="${canvas.width * k}" height="${canvas.height * k}"></canvas>`));
     let task = mozPg.render({
       annotationMode: pdfjsLib.AnnotationMode.DISABLE,
@@ -681,34 +684,44 @@ class Pg {
     }
   }
 
-  get view() {
+  croppedRect() {
     // The part of the page this pg shows, in page points: its crop, if on, else the whole page
     return this.crop?.on ? this.crop : { x: 0, y: 0, w: this.width, h: this.height };
   }
 
   resOf(v) {
-    // Canvas px per page unit that draw view @v as sharp as the whole page is drawn at 1: but
-    // a window larger than the frame shrinks the page in it, and is drawn just as large as it
+    // How many canvas pixels per page point to draw rect @v (e.g. this pg's croppedRect()) at.
+    // A crop is stretched to fill the frame (the score's largest page: see fit), so a crop smaller
+    // than the page is magnified: it gets proportionally more pixels, to look as sharp as the whole
+    // page does at 1 pixel per point. A crop window larger than the frame (zoomed out, so the page
+    // looks smaller than full size) needs fewer: just enough to fill the frame, maxWidth / v.w.
     return Math.max(this.width / v.w, this.height / v.h, Math.min(1, this.score.maxWidth / v.w));
   }
 
   emSize() {
-    // [width, height] of this pg's element: its view, at its zoom and stretch
+    // The [width, height] of this pg's element, in em: its croppedRect(), scaled by its zoom (set
+    // by the layout) and its stretch (see fit). The padding (see pad) is outside this.
     let k = this.zoom * this.stretch / _pxPerEm_;
-    return [this.view.w * k + "em", this.view.h * k + "em"];
+    let { w, h } = this.croppedRect();
+    return [w * k + "em", h * k + "em"];
   }
 
   fit() {
-    // Stretch this pg's view to fit the score's largest page iff it's cropped or the score's
-    // pgFit is "Expand": Center and Expand say what to do with a page that isn't cropped
-    let { w, h } = this.view;
+    // Set this pg's stretch: how much its croppedRect() is enlarged to fill the frame (the score's
+    // largest page). A cropped page is always stretched to fill it. An uncropped page follows the
+    // score's Center/Expand setting (score.details.pgFit, set in the Details panel): Expand
+    // stretches it too, Center leaves it at its own size, centred in the frame by its padding
+    // (see pad).
+    let { w, h } = this.croppedRect();
     this.stretch = this.crop?.on || this.score.details?.pgFit == "Expand" ? Math.min(this.score.maxWidth / w, this.score.maxHeight / h) : 1;
   }
 
   pad() {
-    // Layouts need all pages the same size: pad this pg's element out to the score's largest
-    // page, about its view. (Math.max: a tiny negative from rounding would be invalid css.)
-    let { w, h } = this.view;
+    // Layouts need every page to take up the same space: the frame, the score's largest page. So
+    // give this pg's element a border that makes up the difference between the frame and its
+    // stretched croppedRect(), split evenly between the two sides, which keeps the page centred.
+    // (Math.max: rounding can give a tiny negative width, which would be invalid css.)
+    let { w, h } = this.croppedRect();
     let horz = Math.max(0, ((this.score.maxHeight - h * this.stretch) * this.zoom) / 2);
     let vert = Math.max(0, ((this.score.maxWidth - w * this.stretch) * this.zoom) / 2);
     Object.assign(this.elm.style, {
@@ -837,8 +850,10 @@ class Pg {
   }
 
   tilted(v, k = 1) {
-    // The transform that turns this pg's pdf by view @v's a (see tiltBy) about the page's centre,
-    // drawn at @k px per page unit from @v's corner (for pdf.js's render: applied after its viewport)
+    // The transform that straightens this pg's pdf: it turns the page by @v's angle @v.a (set by
+    // tiltBy; none if it has no angle) about the page's centre. @v is the rect being drawn (e.g. the
+    // croppedRect()), and @k the pixels per page point it's drawn at, so the centre is found in that
+    // drawing's pixels, from @v's corner. pdf.js applies it after its viewport (see renderPdf).
     let t = (v.a ?? 0) * Math.PI / 180, [c, s] = [Math.cos(t), Math.sin(t)];
     let [cx, cy] = [(this.width / 2 - v.x) * k, (this.height / 2 - v.y) * k];
     return [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy];
@@ -972,8 +987,10 @@ class Pg {
       { on: c.on, x: c.x, y: c.y, w: c.w, h: c.h, ...(c.a && { a: c.a }) } : null;
   }
 
-  setCropVpt(canvas = this.canvas, v = this.view) {
-    // Draw the ink (kept in page points) at view @v, by fabric's viewport transform
+  setCropVpt(canvas = this.canvas, v = this.croppedRect()) {
+    // Size the fabric canvas to show rect @v (by default, the croppedRect()) at resOf(@v), and
+    // point it there. The ink objects stay stored in page points: fabric's viewport transform maps
+    // rect @v onto the canvas, so they're drawn in the right place.
     let k = this.resOf(v), [emWidth, emHeight] = this.emSize();
     canvas.setDimensions({ width: Math.round(v.w * k), height: Math.round(v.h * k) });
     canvas.setDimensions({ width: emWidth, height: emHeight }, { cssOnly: true }); // See inflateTracked.
@@ -995,7 +1012,7 @@ class Pg {
     }
     this.cropRender = (this.cropRender ?? Promise.resolve()).then(() => {
       let r = this.mozCanvas?.crop;
-      if (this.inflated && r && (!Pg.same(r, this.view) || this.mozCanvas.turn != this.turn)) return this.renderPdf(this.canvas);
+      if (this.inflated && r && (!Pg.same(r, this.croppedRect()) || this.mozCanvas.turn != this.turn)) return this.renderPdf(this.canvas);
     }).catch(err => {
       if (err.name != "AbortError") console.warn(`Failed to render crop of page ${this.mozPn}:`, err);
     });
@@ -1005,7 +1022,7 @@ class Pg {
     // Preview this.crop (see cropBy) on canvases drawn at another crop (the mozCanvas's,
     // and fabric's viewport transform's) by a css transform, clipped to the pg's frame. The
     // pdf's is turned too (see tiltBy), about the page's centre; the ink's never is.
-    let c = this.view, v = this.canvas.viewportTransform;
+    let c = this.croppedRect(), v = this.canvas.viewportTransform;
     let css = (r) => {
       if (!r || Pg.same(r, c)) return "";
       let t = `translate(${100 * (r.x - c.x) / c.w}%,${100 * (r.y - c.y) / c.h}%) scale(${r.w / c.w},${r.h / c.h})`;

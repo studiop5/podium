@@ -4209,8 +4209,8 @@ class MagnifyPanel extends Panel {
       let srcH = pg.mozCanvas.height;
       let srcX = fracX * srcW;
       let srcY = fracY * srcH;
-      let sourceW = (destCSSW / zoom) * (srcW / pg.view.w);
-      let sourceH = (destCSSH / zoom) * (srcH / pg.view.h);
+      let sourceW = (destCSSW / zoom) * (srcW / pg.croppedRect().w);
+      let sourceH = (destCSSH / zoom) * (srcH / pg.croppedRect().h);
       ctx.drawImage(
         pg.mozCanvas,
         srcX - sourceW/2, srcY - sourceH/2,
@@ -4224,8 +4224,8 @@ class MagnifyPanel extends Panel {
     let fabH = canvas.lowerCanvasEl.height;
     let fabX = fracX * fabW;
     let fabY = fracY * fabH;
-    let fabSourceW = (destCSSW / zoom) * (fabW / pg.view.w);
-    let fabSourceH = (destCSSH / zoom) * (fabH / pg.view.h);
+    let fabSourceW = (destCSSW / zoom) * (fabW / pg.croppedRect().w);
+    let fabSourceH = (destCSSH / zoom) * (fabH / pg.croppedRect().h);
     ctx.drawImage(
       canvas.lowerCanvasEl,
       fabX - fabSourceW/2, fabY - fabSourceH/2,
