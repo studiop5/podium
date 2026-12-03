@@ -1963,9 +1963,10 @@ class Surface {
       }
       _body_.setPointerCapture(e.pointerId);
       longPresser.run(_gs_, () => this.onSurfaceEvent("press")) ;
-      // Where the surface was grabbed, from its own top left: not e.offsetX/Y, which are from
-      // whatever was touched, such as the Edit pad's middle icon, and made the surface jump.
-      let grab = getBox(surface), dX = e.clientX - grab.x, dY = e.clientY - grab.y; // e can be gc'ed before mv references it.
+      // Where the surface was grabbed, measured from its own top left, once, here at the press,
+      // and kept for the whole drag. Not from e.offsetX/Y: those are relative to whatever was
+      // touched, such as the Edit pad's middle icon, and using them made the surface jump.
+      let grab = getBox(surface), dX = e.clientX - grab.x, dY = e.clientY - grab.y;
       let fling = new Drag(e);
       let mv = listen(_body_, "pointermove", (emv) => {
         // subclasses can set e.frozeon=true to disable move processing
@@ -2379,7 +2380,9 @@ function dialog(
   listen(elm, "close", () => elm.remove(), { once: true });
   listen(elm, "cancel", (e) => {
     if (Object.keys(buttonsDef).length == 0) {
-      e.preventDefault(); // Dialogs without buttons require the user to leave the tab.
+      // A dialog with no buttons (a blocking message) can't be dismissed with Escape: the only way
+      // out of it is to leave the tab.
+      e.preventDefault();
     } else if (Object.hasOwn(buttonsDef, "Cancel")) {
       e.preventDefault();
       buttonsElm.self.fire("Cancel", e);
@@ -2849,7 +2852,7 @@ function pnToDiv(pn, div, autoSize = true) {
   // build_brava() in build_font.py), so they flow as normal text — no
   // letter-spacing hack, which also fixes the multi-digit overlap/blank on iOS.
   div.style.letterSpacing = "normal";
-  if(!roman) div.style.paddingTop = 0 ; // this keeps or Brava chars more centererd
+  if(!roman) div.style.paddingTop = 0 ; // keeps Brava's digits better centred
   let str = pnToString(pn, true);
   // Page numbers are exempt from the browser's auto-translation (which Podium relies on
   // for i18n): it turns both roman numerals (e.g. "vi", "mix") and Brava's digit glyphs
@@ -2941,7 +2944,8 @@ function pnToString(pn, useSMuFL = false, numbers = _score_?.numbers) {
     }
   } else str = "" + (pn + first - prelim - 1);
   if (!useSMuFL) return "" + str;
-  // convert str to use Brava font's time signature
+  // Convert the digits in str to Brava's time-signature digits (U+E080 to U+E089, SMuFL's
+  // timeSig0 to timeSig9); any other characters are kept as they are.
   let encoded = "";
   for (let i = 0; i < str.length; i++) {
     // 48 is ascii "0" character
