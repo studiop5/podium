@@ -1139,8 +1139,10 @@ class Menu {
     let obj = isRing ? op.ring : this.disk;
     let spinElm = isRing ? op.ring.elm : this.disk;
     let rotation = 1 / spinElm.childElementCount;
-    // constant deceleration (as Drag.fling): a faster flick spins longer and farther
-    // ms: decelerating at 6.7e-7 turns/ms², which reaches the 3/4-turn cap at the same speed as the 1500ms cap
+    // Coast to a stop at a constant deceleration (as Drag.fling does), so a faster flick spins
+    // longer and farther. dur, in ms, is how long the coast takes at a deceleration of 6.7e-7
+    // turns/ms², kept between 500 and 1500ms. (At that rate, the 1500ms cap on time and the
+    // 3/4-turn cap on distance are reached at the same flick speed.)
     let dur   = clamp(Math.abs(vel) / 0.00000067, 500, 1500);
     let coast = clamp(vel * dur / 2, -0.75, 0.75); // turns travelled while decelerating: at most 3/4 turn
     obj.turn += coast;
@@ -1221,11 +1223,10 @@ class Menu {
 
   // cell functionality
 
-  // The autoOff scheduler  (_menu_.autoOff.run()) will deactivate the
-  // current cell in the ink or page rings 4000 msecs (or n msecs, if you call run(n).
-  // If its already scheduled, then calling it again will delay the
-  // activation further. 4000 is not magic: it just seems like a good.
-  // value after emperical testing.
+  // autoOff turns off the active cell of the Ink or Page ring, unless it's locked, 4000ms after
+  // _menu_.autoOff.run() (or n ms after autoOff.run(n)). Running it again while it's already
+  // scheduled restarts the wait. While busy is true (e.g. while a slider is being dragged), it
+  // waits again instead. 4000 isn't magic: it just seemed about right in testing.
   autoOff = new Schedule(4000, () => {
     if(this.busy) this.autoOff.run();
     else if (["ink","page"].includes(this.activeRing?.key) && !this.activeRing?.activeCell?.locked)
@@ -1254,10 +1255,11 @@ class Menu {
     if(_score_) _score_.setEditable(ring.key == "ink" && ring.activeCell);
   }
 
-  // The Edit pad's Cut, Copy, Paste and Undo buttons (see EditPad) are their Ink cells: a press on
-  // one is a press on its cell. The Ink ring's state when the pad first turned one of them on (its
-  // active cell, usually Edit, and whether that was locked), to come back when it's turned off,
-  // by a tap or by autoOff (see activateCell). Turning on any other Ink cell forgets it.
+  // The Edit pad's Cut, Copy, Paste and Undo buttons (see EditPad) stand for the Ink cells of the
+  // same names: pressing one is pressing its cell, which turns that cell on in place of whatever
+  // Ink cell was on (usually Edit). padReturn remembers that cell, and whether it was locked, so
+  // it can be put back when the pad's cell is turned off again (by a tap, or by autoOff: see
+  // activateCell). Turning on any other Ink cell meanwhile forgets it.
   static padCells = ["cut", "copy", "paste", "undo"];
   padReturn = null;
 
@@ -1272,8 +1274,9 @@ class Menu {
   }
 
   activateCell(cell, fallbackRing = null) {
-    // Turn @cell on, or with no @cell, its ring's active cell off: see switchCell. And on the Ink
-    // ring, bring back what a cell the Edit pad turned on took the place of (see padCell).
+    // Turn @cell on, or with no @cell, turn its ring's active cell off (see switchCell). On the Ink
+    // ring, turning off a cell the Edit pad turned on also puts back the cell it replaced (see
+    // padReturn and padCell).
     let ring = cell?.ring || fallbackRing || this.activeRing;
     let back = null;
     if (ring === this.rings.ink && this.padReturn && !Menu.padCells.includes(cell?.key)) {
@@ -1796,8 +1799,9 @@ class Menu {
   }
 
   pasteAt(canvas, at, addObj) {
-    // Paste the ink last cut or copied onto @canvas at @at, a point on its page tapped (see pgEvent,
-    // with its @addObj, which leaves it to be dragged)
+    // Paste the ink last cut or copied onto @canvas, at @at: the point on the page that was tapped.
+    // @addObj (from pgEvent) adds the copy to the canvas, keeps it on the page, and leaves it ready
+    // to be dragged until the pointer is lifted.
     if (!this.pasteObj) return;
     this.pasteObj.clone((clone) => {
       let {x,y} = at;

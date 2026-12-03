@@ -61,8 +61,9 @@ let errDialog = (error, msg) => {
 
 
 let setMergeRange = (doc) => {
-  // The Merge cell's page range is all of pdf-lib PDFDocument @doc, at first, numbered as it was in
-  // PODIUM, by its Numbers settings, if it has any: see layout.js
+  // Set the Merge cell's page range for pdf-lib PDFDocument @doc: at first, all of its pages. Its
+  // pages are numbered as they were in PODIUM, by the Numbers settings saved in its attachment,
+  // if it has one (see layout.js, which shows the range).
   let pgKnt = doc.getPageCount(), numbers = Score.podiumJson(doc)?.menu?.page?.cells?.numbers;
   _menu_.rings.page.cells.merge.range = { from: 1, to: pgKnt, pgKnt,
     numbers: { prelim: parseInt(numbers?.prelim) || 0, first: parseInt(numbers?.first) || 1 } };

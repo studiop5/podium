@@ -76,7 +76,8 @@ class Yin {
     if(this.released) return;
 
     // The worklet only collects the samples; a Worker, made from the same script, analyses them
-    // (see yin-worklet.js), the two joined by a channel of their own, around the main thread.
+    // (see yin-worklet.js). The two are connected by a MessageChannel of their own, so the samples
+    // go straight from the worklet to the Worker without passing through the main thread.
     this.workletNode = new AudioWorkletNode(this.audioContext, 'yin');
     this.worker = new Worker(workletUrl);
     let channel = new MessageChannel();

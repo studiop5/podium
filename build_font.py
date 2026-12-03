@@ -89,8 +89,10 @@ DIGIT = {str(d): 0xE080 + d for d in range(10)}
 # positions for successive sharps / flats; accidentals step right by *_DX_STEP.
 # There is no standard position past the 7th accidental, so 7 is the maximum.
 STAFF_SPACE = 200  # Bravura Text: 1000 units/em, five staff spaces/em.
-# Treble-clef staff positions, measured from the bottom line. Pristine
-# accidentals sit at y=400; retain the sharp's 1-unit optical correction.
+# Where each accidental of a key signature goes, in font units: its staff position (in staff
+# spaces, counted up from the treble clef's bottom line) times STAFF_SPACE, less 400, since the
+# pristine accidental glyphs are already drawn 400 units up. The sharps' 401 keeps the pristine
+# sharp's 1-unit optical correction.
 SHARP_DY = [STAFF_SPACE * y - 401 for y in (4, 2.5, 4.5, 3, 1.5, 3.5, 2)]
 FLAT_DY  = [STAFF_SPACE * y - 400 for y in (2, 3.5, 1.5, 3, 1, 2.5, .5)]
 SHARP_DX_STEP = 220
