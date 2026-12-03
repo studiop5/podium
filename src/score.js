@@ -28,21 +28,25 @@ export { Grid, Pg, Score };
 
 // -skip
 
-{ 
-  // We monkey-patch setTimeout for use during PDFLib.save():
-  // save() calls setTimeout periodically, so we monkey-patch
-  // setTimeout to throw an exception when window.pdf == "cancel".
-  // This allows us to interrupt the save, allowing users
-  // to "cancel" a long-running save operation.
+// Building a pdf (to save or print a score) can take a while, so the user can cancel it: the
+// shade's Cancel button (see Score.toPdf) sets window.cancelPdf, and the build stops at its next
+// call to checkCancel(), which throws if the flag is set (and clears it, for the next build).
+window.cancelPdf = false;
+function checkCancel() {
+  if (!window.cancelPdf) return;
+  window.cancelPdf = false;
+  throw new Error("PDF save cancelled by user", { cause: "cancelled" });
+}
+
+{
+  // pdf-lib's save() can't call checkCancel, but it calls setTimeout periodically (between
+  // steps, in waitForTick): so setTimeout is monkey-patched to check first, s.t. a cancel
+  // interrupts save() too.
   // NOTE: this is potentially dangerous because of other uses
   // of settimeout (rare in this codebase, and carefully reviewed).
   let sto = window.setTimeout;
-  window.cancelPdf = false;
-  window.setTimeout = function(callback, delay, ...args) { 
-    if(window.cancelPdf) {
-      window.cancelPdf = false;
-      throw new Error("PDF save cancelled by user", { cause: "cancelled"});
-    }
+  window.setTimeout = function(callback, delay, ...args) {
+    checkCancel();
     return sto(callback, delay, ...args);
   }
 }
@@ -2361,7 +2365,7 @@ class Score {
             });
           }
         }
-        setTimeout(_voidFunc_, 0);
+        checkCancel(); // If the user pressed Cancel, stop before adding this page's ink (see checkCancel)
         // add fabric objects to the page (a print straightens a turned pg first: see Pg.tiltPdf)
         if (print == "crop" && pg.mozPn && pg.crop?.on && pg.crop.a) pg.tiltPdf(pLibPg);
         let pgJson = await pg.toPdf(ink, pLibPg, print == "crop" ? "print" : print != "full");
