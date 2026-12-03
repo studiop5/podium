@@ -1198,7 +1198,10 @@ class Pg {
     // unrotated page user space, so build the display-to-page mapping that
     // objToPdf will apply (an identity mapping for the typical unrotated,
     // zero-origin page).
-    // A turned pg's page is turned (see turnBy): it's drawn so, with the ink placed accordingly below
+    // Quarter turns not yet saved (see turnBy): add them to the page's /Rotate, s.t. the saved page
+    // shows turned, as it's displayed. The ink is already in the turned page's coordinates, and the
+    // mapping below is built from the new /Rotate, so it lands where it was drawn. (Only a pg with a
+    // pdf page has turns to save: turning one without, e.g. a New page's, just swaps its size.)
     if (this.mozPn && this.turn) pLibPg.setRotation(PDFLib.degrees((pLibPg.getRotation().angle + 90 * this.turn) % 360));
     // A crop is saved as the page's CropBox (below), so first put back the page's own box
     // (a CropBox from an earlier save), which is the display space the ink is placed in.
@@ -2410,8 +2413,9 @@ class Score {
         if(window.gc) window.gc();
       }
 
-      // Add the pdf attachment, but not to a print: it's just its pages (and with Ink off, it
-      // mustn't carry the ink)
+      // Attach the score's Podium data (its ink, crops, settings etc., as json) to the pdf, but not
+      // if this is a print job: a printed copy needs only its pages, and if it's printed with Ink
+      // off, the ink mustn't come along hidden in the attachment.
       if (!print) await dstPLibDoc.attach(new TextEncoder().encode(JSON.stringify(attachment)), "podium", {
         mimeType: "application/json",
         description: "podium json metadata",
