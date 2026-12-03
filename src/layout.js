@@ -376,24 +376,29 @@ class Layout {
   }
 
   sectionCount(pn) {
-    // the number of pgs a page ring cell acts on at @pn (see TableLayout: its Marked sections)
+    // How many pages a Page ring action (cut, copy, ...) at page @pn acts on: just that page here.
+    // TableLayout's Marked view overrides it: there, a thumbnail stands for a whole section.
     return 1;
   }
 
   cropPgs(pg) {
-    // the pgs a crop of @pg acts on (see TableLayout: its Marked sections)
+    // The pages that a crop of @pg is applied to: just @pg here. TableLayout's Marked view
+    // overrides it: there, a crop applies to @pg's whole section.
     return [pg];
   }
 
   cropTarget(pn = _score_.numbers.pn) {
-    // pg @pn (by default, the current one), for the Crop panel to crop, if it's shown
+    // The page the Crop panel should crop: page @pn (by default, the current page) if it's
+    // shown, else null. (A page can be cropped only while it's on screen.)
     let pg = this.score.pgs[pn - 1];
     return pg && this.shows(pg) ? pg : null;
   }
 
   async cropStep(pn, by) {
-    // For the Crop panel: the pg @by pages from pg @pn, paged to as the layout pages (e.g. by its snap)
-    // if it isn't shown, or if that doesn't show it, gone to. (Past either end: the layout's alert)
+    // For the Crop panel's back and forward buttons: bring the page @by pages from page @pn on
+    // screen, and return it. If it isn't shown already, page there the way this layout normally
+    // pages (e.g. by its snap); if that still doesn't show it, go to it directly. Stepping past
+    // either end of the score shows the layout's start/end alert instead.
     if (pn + by < 1 || pn + by > this.score.pgs.length) Layout.pgAlert(by < 0 ? "start" : "end");
     pn = clamp(pn + by, 1, this.score.pgs.length);
     let settled = async () => { for (let t = 0; t < 40 && this.inOp; t++) await new Promise((res) => delayMs(50, res)); };
@@ -411,9 +416,10 @@ class Layout {
   }
 
   markInserted(score, pn, count, force) {
-    // In Table's Marked, or with @force, the @count pgs inserted at @pn in @score are a section of
-    // their own, and the section after them keeps its own: each starts at a bookmark, which
-    // pn 1 doesn't need.
+    // After @count pages are inserted at @pn in @score: in Table's Marked view (or with @force), make
+    // them a section of their own, and keep the section after them separate too. A section starts
+    // at a bookmark, so bookmark the first inserted page and the page after them, unless they
+    // already are, or are page 1 (which always starts a section).
     if (!this.marked && !force) return;
     for (let pg of [score.pgs[pn - 1], score.pgs[pn - 1 + count]])
       if (pg && score.pnOf(pg) > 1) pg.bookmark ||= nextBkColor(pg);
@@ -573,7 +579,8 @@ class Layout {
       let srcBox = layoutKey == "table" ? (pg.thumbElm ? getBox(pg.thumbElm) : null)
          : pg.elm ? getBox(pg.elm) : null ; 
       pn = score.pnOf(pg);
-      // the pgs acted on: pg, or (Table's Marked) its whole section, and inserts go before or after it
+      // The pages acted on: pg, or in Table's Marked view its whole section. Inserted pages go
+      // before or after all of them.
       let count = this.sectionCount(pn), section = score.pgs.slice(pn - 1, pn - 1 + count);
       if (["add", "paste", "import", "merge"].includes(pageKey)) {
         let box = getBox(e.target);
@@ -1206,8 +1213,10 @@ class BookLayout extends Layout {
         let y = eup.clientY - spineBox.y;
         let flipping = (advancing && x <= 0) || (!advancing && x > 0);
         drag.up(eup) ;
-        // A jab flips. A fling flips or flops by its direction: leftward turns the right page,
-        // rightward the left.
+        // A jab (a short, quick drag) always flips the page over. A fling decides by its direction:
+        // leftward flips the right-hand page, rightward the left-hand one, and a fling the other
+        // way lets the page fall back to where it was (a "flop"). Without either, the page flips
+        // if it was let go past the spine.
         if(drag.jab) flipping = true ;
         else if(drag.vX) flipping = advancing == (drag.vX < 0) ;
         if(drag.vX) drag.boost(1.5, 2) ;
@@ -2369,8 +2378,9 @@ class TableLayout extends Layout {
     this.gridCoords = [];
     let xStep = pgWidth * hStep;
     let yStep = pgHeight * vStep;
-    // the pns shown: every pg, or (Marked) the bookmarked ones, and pn 1, each standing
-    // for its section: its pgs up to the next one shown
+    // The page numbers that get a thumbnail: every page, or in the Marked view only page 1 and
+    // the bookmarked pages. There, each thumbnail stands for its section: its page and the pages
+    // after it, up to the next page shown.
     let shown = score.pgs.map((_pg, i) => i + 1).filter((pn) => !this.marked || pn == 1 || score.pgs[pn - 1].bookmark);
     let pgCount = shown.length;
     for (let i = 0, top = 0; i < pgCount; top += yStep) {
@@ -2397,8 +2407,10 @@ class TableLayout extends Layout {
       let ahead = (k) => {
         if (k >= this.gridCoords.length || cancelled || this.destroyed) return;
         let next = () => { done[k] = performance.now(); ahead(k + 3); };
-        // buildPg awaits it and sees any error. next() also quiets an error that a cancel leaves
-        // unawaited.
+        // next() runs whether the thumbnail succeeds or fails, so a failure doesn't stop the
+        // pipeline. buildPg awaits the same promise and reports any error; passing next as the
+        // rejection handler also keeps an error from going unhandled if a cancel means buildPg
+        // never awaits it.
         (thumbs[k] = this.score.pgs[this.gridCoords[k].pn - 1].getThumbElm(false, () => this.destroyed || cancelled)).then(next, next);
       };
       [0, 1, 2].forEach(ahead);
@@ -2472,30 +2484,34 @@ class TableLayout extends Layout {
   }
 
   coords(pn) {
-    // pn's place in the grid, if shown
+    // The grid position ({ pn, top, left }) of page @pn's thumbnail, or undefined if it has none
     return this.gridCoords.find((c) => c.pn == pn);
   }
 
   sectionCount(pn) {
-    // Marked: the number of pgs in @pn's section (pn is shown: up to the next shown pn)
+    // In the Marked view, the number of pages in the section that starts at page @pn (a page with
+    // a thumbnail): from @pn up to the next page shown. Otherwise 1.
     if (!this.marked) return 1;
     return (this.gridCoords.find((c) => c.pn > pn)?.pn ?? this.score.pgs.length + 1) - pn;
   }
 
   section(pn) {
-    // the shown pn standing for @pn: pn itself, or (Marked) the bookmark (or pn 1) before it
+    // The page number of the thumbnail that stands for page @pn: @pn itself, or in the Marked view
+    // the start of its section (the nearest bookmarked page, or page 1, at or before it).
     return this.gridCoords.findLast((c) => c.pn <= pn)?.pn ?? 1;
   }
 
   cropTarget() {
-    // the active thumbnail's pg (Marked: its section's first), whatever pn the Crop panel asks for
+    // The page the Crop panel should crop: the active thumbnail's page (in the Marked view, the
+    // first page of its section), whatever page number the panel asks for, or null if none.
     let pg = this.active?.pg;
     return pg?.elm?.isConnected ? pg : null;
   }
 
   async cropStep(pn, by) {
-    // the Crop panel steps from thumbnail to thumbnail, as the layout does (see pgOpen), past either end
-    // showing the alert the other layouts do
+    // For the Crop panel's back and forward buttons: step to the previous or next thumbnail, as the
+    // layout's own paging does (see pgOpen). Stepping past either end shows the start/end alert,
+    // as the other layouts do.
     let shown = this.gridCoords.map((c) => c.pn), i = shown.indexOf(this.section(_score_.numbers.pn)) + by;
     if (i < 0 || i >= shown.length) Layout.pgAlert(by < 0 ? "start" : "end");
     else await this.pgOpen(by < 0 ? "prev" : "next");
@@ -2503,7 +2519,8 @@ class TableLayout extends Layout {
   }
 
   cropPgs(pg) {
-    // Marked: @pg's section's pgs
+    // The pages that a crop of @pg is applied to: in the Marked view, all of @pg's section;
+    // otherwise just @pg.
     if (!this.marked) return [pg];
     let first = this.section(this.score.pnOf(pg));
     return this.score.pgs.slice(first - 1, first - 1 + this.sectionCount(first));
@@ -2835,7 +2852,8 @@ e.taken = true ;
     }
     let upper = this.active == elm && elm.pg?.canvas?.upperCanvasEl;
     if (!upper) return;
-    // An event's own fields initialize its copy.
+    // Replay the gesture on the page's canvas. Passing the original event as the second argument
+    // copies its fields (coordinates, pointerId, buttons...) into the new one.
     for (let ev of [e, ...seen]) upper.dispatchEvent(new PointerEvent(ev.type, ev));
   }
 
