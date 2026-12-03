@@ -376,15 +376,17 @@ class Panel {
         stash.height = Math.round(target.fontSize * target.lineHeight);
         break;
       }
-      case "symbols": stash.size = target.fontSize / 5; break; // see SymbolsPanel.update
+      case "symbols": stash.size = target.fontSize / 5; break; // fontSize is 5 x the Size slider: see SymbolsPanel.update
       default: stash.width = target.strokeWidth;
     }
     return stash;
   }
 
   static showGroup(stash, keys, handler = () => {}) {
-    // A Show row of on/off toggles, @keys {tag: stash key}, e.g. Numbers: "pnShow". The group's props
-    // read and write the stash, s.t. the buttons follow it, as radio groups do. @handler(e, key, value)
+    // A row of on/off buttons for a panel's Show section. @keys maps each button's tag to the stash
+    // key it switches, e.g. { Numbers: "pnShow" }. The buttons read and write the stash directly, so
+    // they always show its current values, as radio groups do. @handler(e, key, value) runs after a
+    // button is pressed.
     let props = {};
     for (let [tag, key] of Object.entries(keys))
       Object.defineProperty(props, tag, { get: () => stash[key], set: (value) => stash[key] = value });
@@ -604,8 +606,9 @@ class Panel {
       })
     );
     this.listeners.push(
-      // After main.js rescales panel positions for a rotation: constraining first mixes the old
-      // window's coordinates with the new one's, and the panel drifts.
+      // On a resize or rotation, wait a moment before keeping the panel on screen (see resized):
+      // main.js first rescales every panel's position for the new window. Constraining before
+      // that would mix the old window's coordinates with the new one's, and the panel would drift.
       listen(window, "resize", () => delay(10, () => {
         if (this.elm.style.visibility == "visible") this.resized();
       })));
@@ -613,8 +616,10 @@ class Panel {
   }
 
   cellTaps(upElm) {
-    // A pointerdown on the header (or a detached surface: see Surface): a second tap within 300 ms
-    // is a tap on the panel's cell, and held, a long press on it too. @upElm gets the pointerup.
+    // Called on a pointerdown on the panel's header (or on a detached surface: see Surface). A
+    // second tap within 300ms counts as a tap on the panel's cell, as if the cell on the menu were
+    // tapped; and if that second press is held, it's a long press on the cell too. @upElm is the
+    // element that receives the pointerup.
     let now = performance.now();
     if (now - this.lastTapTime < 300) {
       let path = this.cell.ring?.key + "/" + this.cell.key;
@@ -1912,7 +1917,8 @@ class LayoutPanel extends Panel {
     // must pass shallow copies...deep copies are not required, as the only non-reference
     // value is msgCallback, and it doesn't need to be unique.
 
-    // Each face's sliders get a rule of their own: they aren't part of Page Fit.
+    // Each face's sliders sit under a rule of their own, as a separate section: they aren't part
+    // of the Page Fit buttons above them.
     let ruled = (elm) => (elm.classList.add("Panel__ruled"), elm);
 
     // build book face
@@ -2600,8 +2606,8 @@ class TextPanel extends PencilPanel {
     active.setCoords();
     active.canvas.requestRenderAll();
     delay(1, () => {
-      // work around as fabricjs bug...fill doesn't change
-      // unless/until fontsize changes, (or some such breakage)
+      // Work around a fabric.js bug: a textbox's new fill isn't drawn until its font size changes,
+      // so set the font size again (to the same value) a moment later.
       active.fontSize = size;
       active.initDimensions();
       active.setCoords();
@@ -2849,13 +2855,16 @@ class EditPad extends Surface {
           };
           loop();
         });
-        this.doStep(pos); // After starting the repeater: a one-shot's doStep cancels it.
+        // The first step, after starting the repeater, s.t. a button that mustn't repeat (a one-shot,
+        // e.g. CropPad's Auto) can cancel the repeater in its doStep.
+        this.doStep(pos);
       }
       listen(this.grid, "pointerup", () => {
         target?.classList.remove("EditPad__control-active") ;
         this.repeater.cancel();
-        // Ink the pad changed is an undo entry, as ink a pointer changes is: pushed after a cut has
-        // removed it.
+        // If the pad changed any ink, that's one undo entry, as an edit with the pointer is. It's
+        // pushed now, as the button is released, and a moment later, after a cut has removed its
+        // object.
         let pg = this.changed;
         this.changed = null;
         if (pg) delay(2, () => pg.pushState());
@@ -2889,8 +2898,9 @@ class EditPad extends Surface {
   }
 
   cellKey(pos) {
-    // The Ink cell whose button is at @pos, if this pad has it (CropPad and ScreenPad don't: their
-    // cellKeys, static so that this constructor's update sees them too, are empty)
+    // The Ink cell whose button is at @pos, or null. CropPad and ScreenPad have none: their
+    // cellKeys are empty. (cellKeys is static, s.t. the EditPad constructor's call to update
+    // already sees a subclass's own.)
     return this.constructor.cellKeys[pos] ?? null;
   }
 
@@ -2920,7 +2930,9 @@ class EditPad extends Surface {
   doStep(pos) {
     let obj = EditPanel.pzrTarget;
     if(!obj) return;
-    if (pos != 16 && pos != 18) this.changed = obj.canvas.pg; // An undo entry once let go: see the constructor.
+    // Every button but 16 and 18 (select the previous or next object) changes the ink: it becomes an
+    // undo entry when the button is released (see the constructor's pointerup).
+    if (pos != 16 && pos != 18) this.changed = obj.canvas.pg;
     let elapsed = performance.now() - this.opStartTime;
 
     // Warning: unorthodox coding pattern follows: nested switch statements with intentional fallthrough.
@@ -3049,7 +3061,7 @@ class CropPad
   crop on and off, showing which it is; and Auto (top right) crops to the page's printed content.
 */
 class CropPad extends EditPad {
-  static cellKeys = {}; // Its corners are its own: see cellKey.
+  static cellKeys = {}; // Its corner buttons are crop controls, not Ink cells: see cellKey.
   slots = [0,2,4,6,8,10,11,13,14,16,18,20,22] ;
   pn = null; // the page cropped (see update)
 
@@ -3062,8 +3074,10 @@ class CropPad extends EditPad {
     for (let btn of [this.copyBtn, this.pasteBtn, this.undoBtn]) btn.remove();
     this.addLabels([[1, 1, "¼ Turn"], [1, 5, "Auto"], [5, 1, "Crop"]]);
     this.iconSvg.replaceWith(this.pnElm = helm(`<div style="grid-row:3;grid-column:3;place-self:center;font-size:1.2em;pointer-events:none;position:relative;"></div>`));
-    // A page number the user set (e.g. in the Numbers panel) is the page cropped; a page the layout
-    // turned to may be (see target); and the numbering (first, roman) changes how it's shown
+    // Follow the page number. A page number the user sets (e.g. in the Numbers panel) becomes the
+    // page cropped; a page the layout turns to may become it (see target). A change to the
+    // numbering (the first number, roman numerals) changes how the number is shown, so update then
+    // too.
     panel.listeners.push(listen(_body_, "NUMBERS", (e) =>
       this.update(e.detail.tag == "pn" ? _score_?.pgs[_score_.numbers.pn - 1] : undefined)));
     // Ink drawn, erased or flattened meanwhile also enables or disables Rotate: see inked.
@@ -3072,15 +3086,16 @@ class CropPad extends EditPad {
   }
 
   target() {
-    // the pg cropped: pg this.pn, if shown, else the current one (if shown). (It can be
-    // cropped once it's inflated.)
+    // The pg this pad crops: page this.pn if it's shown, else the current page if that's shown
+    // (see Layout.cropTarget), else null. Only a shown page counts: a page can be cropped only
+    // while it's inflated.
     let layout = Layout.activeLayout;
     return layout?.cropTarget(this.pn ?? undefined) ?? layout?.cropTarget() ?? null;
   }
 
   update(pg = this.target() ?? _score_?.pgs[_score_.numbers.pn - 1]) {
-    // Crop @pg from now on (by default, the one cropped, or while none is shown, e.g. as a layout
-    // flies in, the current one), and show its number and its crop's state
+    // Crop @pg from now on, and show its number and whether its crop is on. By default @pg is the
+    // page cropped so far, or while no page is shown (e.g. as a layout flies in), the current one.
     if (!this.pnElm) return; // Not built yet.
     this.pn = pg ? pg.score.pnOf(pg) : null;
     if (this.pn) pnToDiv(this.pn, this.pnElm, false);
@@ -3091,7 +3106,10 @@ class CropPad extends EditPad {
   }
 
   inked(pg) {
-    // true iff a pg a tilt of @pg acts on has ink: its tilt leaves the ink where it is, so it's for a page without
+    // true iff any page that straightening @pg would act on has ink. (That's @pg, or in Table's
+    // Marked view its whole section: see Layout.cropPgs.) Straightening turns only a page's printed
+    // content and leaves its ink where it was drawn, so the ink would no longer line up: the
+    // rotate buttons are disabled for a page with ink.
     return (Layout.activeLayout?.cropPgs(pg) ?? [pg]).some((p) => p.inflated ? p.canvas.getObjects().length : p.json?.objects?.length);
   }
 
@@ -3788,7 +3806,7 @@ class SymbolsPanel extends Panel {
     if (!changed || active?.podiumType != "symbols" || active.flatten) return;
     let color = fabric.Color.fromHex(rgb);
     color.setAlpha(parseFloat(alpha));
-    // Bravura Text has five staff spaces per em, matching symbol insertion.
+    // Brava (our Bravura Text) has five staff spaces per em, as symbol insertion assumes.
     active.set({ fill: color.toRgba(), fontSize: size * 5 });
     active.podiumStash = { alpha, rgb, size };
     active.setCoords();
@@ -3871,9 +3889,10 @@ let printInFrame = (url) => new Promise((resolve) => {
 });
 
 class PrintPanel extends Panel {
-  // Print the score, or a range of its pages, with or without its annotations (Ink): the range, then the
-  // settings, then, below a line, the actions, as in Merge's dialog (see layout.js). The range is all of
-  // the score's pages, at first: the panel's closed when another score is opened (see Score.activate).
+  // Print the score, or a range of its pages, with or without its annotations (Ink). The panel shows
+  // the page range first, then the settings, then the action buttons below a line, laid out like
+  // Merge's dialog (see layout.js). The range starts as the whole score. The panel is closed when
+  // another score is opened (see Score.activate), so its range is never another score's.
   static css = css(
     "PrintPanel",
     `.PrintPanel { width: 18em; }
@@ -3978,11 +3997,12 @@ class PrintPanel extends Panel {
 
       dataUrl = URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
 
-      // The pdf is printed from a hidden frame in this tab, s.t. the browser's print dialog comes straight up,
-      // with no tab to go through (e.g. one a pdf extension takes over, ignoring print()), and for a copy
-      // protected score, print() on its tab, as below, seemed to hang PODIUM (in Chrome). Failing that (e.g. a
-      // browser that can't show a pdf in a frame), or on iOS (where it prints the tab) or Android (where Chrome
-      // opens the frame's pdf in a tab of its own), it's a tab after all.
+      // Print from a hidden frame in this tab where possible, so the browser's print dialog comes
+      // straight up. Opening the pdf in a tab of its own has two problems: a pdf extension may take
+      // that tab over and ignore print(), and for a copy-protected score, print() on its tab
+      // seemed to hang PODIUM (in Chrome). A tab is still used when the frame fails (e.g. in a
+      // browser that can't show a pdf in a frame), and on iOS (where the frame would print the
+      // whole tab) and Android (where Chrome opens the frame's pdf in a tab of its own anyway).
       let iOS = /AppleWebKit/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
       let android = /Android/.test(navigator.userAgent);
       if (!iOS && !android && await printInFrame(dataUrl)) return void (dataUrl = null); // The frame releases it.
@@ -4035,7 +4055,7 @@ class PrintPanel extends Panel {
     catch (error) {
       releaseUrl();
       printWin?.close();
-      if (error?.cause == "cancelled") toast("Print cancelled"); // See score.js's setTimeout.
+      if (error?.cause == "cancelled") toast("Print cancelled"); // Thrown by checkCancel: see score.js.
       else {
         console.error("Print failed:", error);
         dialog(`<em>Print Failed</em><br><br><strong>${escapeHtml(error.message)}</strong>`);
