@@ -1283,7 +1283,6 @@ class BookLayout extends Layout {
     let pg = await this.whileAlive(this.score.pgUse(pn, nonblocking));
     if (pg) {
       pg.setZoom(this.cell.geo.zoom);
-      pg.pad();
       this.slots[slot].append(pg.elm);
     }
   }
@@ -2061,7 +2060,6 @@ class ScrollLayout extends Layout {
       let pg = await this.whileAlive(this.score.pgUse(sashPn));
       if (!pg || pg.elm.isConnected) continue; // possibly no page at i, or page already mounted
       pg.setZoom(this.cell.geo.zoom);
-      pg.pad();
 
       Object.assign(pg.elm.style, {
         position: "absolute",
@@ -2608,7 +2606,6 @@ class TableLayout extends Layout {
     pg.elm.style.display = "block";
     // increase zoom to help distinguish active pg
     pg.setZoom(this.pgHeight / pg.score.maxHeight);
-    pg.pad();
     elm.append(pg.elm);
     elm.classList.add("TableLayout__pg-active");
     this.active = elm;

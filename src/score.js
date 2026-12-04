@@ -137,7 +137,7 @@ class Pg {
     this.json = json;
     this.mozCanvas = null;
     this.mozPn = mozPn;
-    this.stretch = 1; // iff cropped, or score.pgFit == "Expand", stretches pg to fit the score's largest page (see fit)
+    this.stretch = 1; // iff cropped, or score.pgFit == "Expand", stretches pg to fit the score's largest page (see setZoom)
     this.thumbUrl = null;
     this.thumbVersion = 0;
     this.turn = 0; // quarter turns clockwise added to its pdf page's own rotation (see turnBy), until saved
@@ -318,10 +318,6 @@ class Pg {
          checkAbort();
       }
   
-      // If indicated, determine scaling factor that will "stretch" score s.t. it
-      // will expand pg to fit within score's maxWidth & maxHeight
-      this.fit();
-  
       let domCanvas = document.createElement("canvas");
       // allowTouchScrolling needs to be false, else certain browers (chrome mobile, at
       // least) will create an "Intervention event", trying to scroll, when we've
@@ -391,7 +387,7 @@ class Pg {
       if(this.deferred) {
         // The layout has been showing a placeholder (see setPlaceholder) while the pdf rendered.
         // Give the fabric canvas's element the styles the layout set on the placeholder (its
-        // position, its clip, and its padding: see pad), then swap it in for the placeholder.
+        // position, its clip, and its padding: see setZoom), then swap it in for the placeholder.
         ["left","right", "top","bottom","position","clipPath","borderWidth","borderStyle","borderColor"].forEach((style) =>
           this.elm.style[style] = this.canvas.style[style]);
         this.canvas.replaceWith(this.elm);
@@ -671,26 +667,55 @@ class Pg {
   }
 
   setZoom(zoom) {
-    // Pg dom element is initially sized to this.width/this.height. Setting
-    // @zoom to a value other than 1 will scale the element uniformally
-    //  in width/height.
+    // Size this pg's element for @zoom (set by the layout: 1 shows the page at its own size). This
+    // is the one place a pg's element is sized. Whatever changes the crop, the score's
+    // Center/Expand setting or the zoom calls this again, passing this.zoom when the zoom itself
+    // hasn't changed. It works in three steps, each depending on the one before.
     this.zoom = zoom;
-    if(this.deferred) { 
-      // When deferred, where actually resizing a temporary "fake" canvas which is actually a div
-      [this.canvas.style.width, this.canvas.style.height] = this.emSize();
-      this.canvas.style.lineHeight = this.canvas.style.height;
+    let { w, h } = this.croppedRect(), { maxWidth: W, maxHeight: H } = this.score;
+
+    // 1. The stretch: how much the page's croppedRect() is enlarged to fill the frame (the score's
+    // largest page). A cropped page is always stretched to fill it. An uncropped page follows the
+    // score's Center/Expand setting (score.details.pgFit, set in the Details panel): Expand
+    // stretches it too, while Center leaves it at its own size, centred in the frame by its padding
+    // (step 3).
+    this.stretch = this.crop?.on || this.score.details?.pgFit == "Expand" ? Math.min(W / w, H / h) : 1;
+    if (!this.deferred && !this.inflated) return; // A deflated pg has no element to size.
+
+    // 2. The element's size: the croppedRect() times the stretch and the zoom (see emSize). A
+    // deferred pg (its pdf not yet rendered) shows a placeholder div in this.canvas, not a fabric
+    // canvas, so it's the div that's sized.
+    let [emWidth, emHeight] = this.emSize();
+    if (this.deferred) {
+      [this.canvas.style.width, this.canvas.style.height] = [emWidth, emHeight];
+      this.canvas.style.lineHeight = emHeight;
     }
-    else if(this.inflated) {
-      let [emWidth, emHeight] = this.emSize();
-      this.canvas.setDimensions({ width: emWidth, height: emHeight}, { cssOnly: true });
+    else {
+      this.canvas.setDimensions({ width: emWidth, height: emHeight }, { cssOnly: true });
       if (this.grid) this.grid.setZoom(zoom);
       if (this.mozCanvas) {
         this.mozCanvas.style.width = emWidth;
         this.mozCanvas.style.height = emHeight;
       }
-      this.applyCrop();
-      return this.canvas.requestRenderAll();
     }
+
+    // 3. The padding: layouts need every page to take up the same space, the frame. So the element
+    // gets a border that makes up the difference between the frame and its stretched
+    // croppedRect(), split evenly between the two sides, which keeps the page centred. (Math.max:
+    // rounding can give a tiny negative width, which would be invalid css.) A deferred pg's
+    // placeholder is padded too, and inflateTracked copies the padding to the fabric canvas when
+    // that replaces the placeholder.
+    let horz = Math.max(0, ((H - h * this.stretch) * zoom) / 2);
+    let vert = Math.max(0, ((W - w * this.stretch) * zoom) / 2);
+    Object.assign(this.elm.style, {
+      borderWidth: horz / _pxPerEm_ + "em " + vert / _pxPerEm_ + "em",
+      borderStyle: "solid",
+      borderColor: Pg.paddingColor,
+    });
+
+    if (this.deferred) return;
+    this.applyCrop();
+    return this.canvas.requestRenderAll();
   }
 
   croppedRect() {
@@ -700,55 +725,28 @@ class Pg {
 
   resOf(v) {
     // How many canvas pixels per page point to draw rect @v (e.g. this pg's croppedRect()) at.
-    // A crop is stretched to fill the frame (the score's largest page: see fit), so a crop smaller
-    // than the page is magnified: it gets proportionally more pixels, to look as sharp as the whole
-    // page does at 1 pixel per point. A crop window larger than the frame (zoomed out, so the page
-    // looks smaller than full size) needs fewer: just enough to fill the frame, maxWidth / v.w.
+    // A crop is stretched to fill the frame (the score's largest page: see setZoom), so a crop
+    // smaller than the page is magnified: it gets proportionally more pixels, to look as sharp as
+    // the whole page does at 1 pixel per point. A crop window larger than the frame (zoomed out, so
+    // the page looks smaller than full size) needs fewer: just enough to fill the frame, maxWidth /
+    // v.w.
     return Math.max(this.width / v.w, this.height / v.h, Math.min(1, this.score.maxWidth / v.w));
   }
 
   emSize() {
     // The [width, height] of this pg's element, in em: its croppedRect(), scaled by its zoom (set
-    // by the layout) and its stretch (see fit). The padding (see pad) is outside this.
+    // by the layout) and its stretch (see setZoom). The padding, also set by setZoom, is outside
+    // this.
     let k = this.zoom * this.stretch / _pxPerEm_;
     let { w, h } = this.croppedRect();
     return [w * k + "em", h * k + "em"];
   }
 
-  fit() {
-    // Set this pg's stretch: how much its croppedRect() is enlarged to fill the frame (the score's
-    // largest page). A cropped page is always stretched to fill it. An uncropped page follows the
-    // score's Center/Expand setting (score.details.pgFit, set in the Details panel): Expand
-    // stretches it too, Center leaves it at its own size, centred in the frame by its padding
-    // (see pad).
-    let { w, h } = this.croppedRect();
-    this.stretch = this.crop?.on || this.score.details?.pgFit == "Expand" ? Math.min(this.score.maxWidth / w, this.score.maxHeight / h) : 1;
-  }
-
-  pad() {
-    // Layouts need every page to take up the same space: the frame, the score's largest page. So
-    // give this pg's element a border that makes up the difference between the frame and its
-    // stretched croppedRect(), split evenly between the two sides, which keeps the page centred.
-    // (Math.max: rounding can give a tiny negative width, which would be invalid css.)
-    // A pg still waiting for its pdf to render has a placeholder for its element: the placeholder
-    // is padded too, and the padding is copied to the fabric canvas when it replaces the
-    // placeholder (see inflateTracked).
-    if (!this.elm) return;
-    let { w, h } = this.croppedRect();
-    let horz = Math.max(0, ((this.score.maxHeight - h * this.stretch) * this.zoom) / 2);
-    let vert = Math.max(0, ((this.score.maxWidth - w * this.stretch) * this.zoom) / 2);
-    Object.assign(this.elm.style, {
-      borderWidth: horz / _pxPerEm_ + "em " + vert / _pxPerEm_ + "em",
-      borderStyle: "solid",
-      borderColor: Pg.paddingColor,
-    });
-  }
-
   fitWindow() {
     // The crop window (see cropBy) that shows this page just as it's shown uncropped, which depends
-    // on the score's Center/Expand setting (see fit): with Center, the frame itself (the score's
-    // largest page) centred on the page; with Expand, the smallest window of the frame's shape that
-    // holds the whole page. A new crop starts from this, so the page doesn't jump.
+    // on the score's Center/Expand setting (see setZoom): with Center, the frame itself (the
+    // score's largest page) centred on the page; with Expand, the smallest window of the frame's
+    // shape that holds the whole page. A new crop starts from this, so the page doesn't jump.
     let { maxWidth: W, maxHeight: H } = this.score, a = W / H;
     let [w, h] = this.score.details?.pgFit != "Expand" ? [W, H] :
       this.width / this.height > a ? [this.width, this.width / a] : [this.height * a, this.height];
@@ -759,16 +757,16 @@ class Pg {
     // A crop gesture (from class Gestures): pan this pg's content by @dx,@dy client px, then zoom it
     // by @ratio about the client point @x,@y.
     // The crop is a window on the page, in page points, always the shape of the frame (the score's
-    // largest page), and a layout stretches it to fill the frame (see fit). A first crop starts from
-    // fitWindow(), so the page doesn't jump. The window's width runs from Pg.cropMin of the page up
-    // to Pg.cropMax times the frame, and Pg.clampWindow keeps it in reach: zoomed in, the window
-    // stays on the page; zoomed out, the page stays inside the window.
+    // largest page), and a layout stretches it to fill the frame (see setZoom). A first crop starts
+    // from fitWindow(), so the page doesn't jump. The window's width runs from Pg.cropMin of the
+    // page up to Pg.cropMax times the frame, and Pg.clampWindow keeps it in reach: zoomed in, the
+    // window stays on the page; zoomed out, the page stays inside the window.
     // A crop that's off is turned back on first, from where it was.
     if (!this.inflated) return;
     this.cropWas ??= [this.crop && { ...this.crop }]; // For page undo: see Score.pgCrop.
     if (!this.crop?.on) this.setCrop({ ...(this.crop ?? this.fitWindow()), on: true });
-    // The element shows the crop inside its padding (see pad). u is client px per page point, and
-    // (px, py) is the page point under @x,@y: the zoom keeps that point under the fingers.
+    // The element shows the crop inside its padding (see setZoom). u is client px per page point,
+    // and (px, py) is the page point under @x,@y: the zoom keeps that point under the fingers.
     let { maxWidth: W, maxHeight: H } = this.score, c = this.crop;
     let r = getBox(this.elm), t = r.width / this.elm.offsetWidth;
     let u = this.elm.clientWidth * t / c.w;
@@ -778,9 +776,7 @@ class Pg {
     let b = Pg.bounds(this.width, this.height, c.a), at = (p, cp, cw, d, win) => p - (p - cp + d / u) * win / cw;
     this.crop = { ...c, x: Pg.clampWindow(at(px, c.x, c.w, dx, w), w, b.x, b.w), y: Pg.clampWindow(at(py, c.y, c.h, dy, h), h, b.y, b.h), w, h };
     if (w != c.w || h != c.h) {
-      this.fit();
       this.setZoom(this.zoom);
-      this.pad();
     }
     else this.applyCrop();
     this.cropPaused();
@@ -805,9 +801,7 @@ class Pg {
     // The window stays where it is, but within what the turned page now covers.
     this.crop = { ...c, a, x: Pg.clampWindow(c.x, c.w, b.x, b.w), y: Pg.clampWindow(c.y, c.h, b.y, b.h) };
     if (!on) {
-      this.fit();
       this.setZoom(this.zoom);
-      this.pad();
     }
     else this.applyCrop();
     this.cropPaused();
@@ -971,9 +965,7 @@ class Pg {
     this.crop = crop;
     this.thumbDirty = true;
     if (!this.inflated) return;
-    this.fit();
     this.setZoom(this.zoom);
-    this.pad();
     this.renderCrop();
   }
 
