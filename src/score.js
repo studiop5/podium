@@ -59,13 +59,20 @@ class Pg
   distinguish the class and its instances from more informal uses of
   the term page.
 
-  Page points: the frame a pg's ink, size, crop and content box are measured in.
+  Page points: the coordinates a pg's ink, size, crop and content box are measured in.
   The unit is the PDF point (1/72 inch), on the page as shown: its /Rotate applied
   (a quarter-turned page's width and height swap), origin at its top-left corner,
   y down, uncropped, and the same at any zoom. They're not the pdf's own
   coordinates (origin at the lower left, unrotated, the page box's own offset):
   toPdf maps one to the other. On screen, the canvas's viewport transform maps them
   to pixels (see setCropVpt).
+
+  The frame: the space a layout gives every page of the score, so that pages of
+  different sizes line up. It's score.maxWidth x score.maxHeight (in page points, at
+  zoom 1): as wide as the score's widest page and as tall as its tallest. In a score
+  that mixes portrait and landscape pages, that's no single page's size. Score.pgRefresh
+  works it out again whenever pages are added, cut or turned. Each page is stretched
+  and padded to fill it (see setZoom).
 **/
 
 class Pg {
@@ -88,8 +95,8 @@ class Pg {
   static thumbTurn = Promise.resolve();
   // Limits on a crop window's width (see cropBy): never less than cropMin of the page (of its
   // width, or of its height in the frame's shape, whichever is smaller), nor more than cropMax
-  // times the frame (the score's largest page). A crop read from a saved score must meet cropMin
-  // too (see cropOf).
+  // times the frame (see class Pg). A crop read from a saved score must meet cropMin too (see
+  // cropOf).
   static cropMin = 1 / 64;
   static cropMax = 4;
   // The most, in degrees either way, that straightening (see tiltBy) turns a page's printed
@@ -137,7 +144,7 @@ class Pg {
     this.json = json;
     this.mozCanvas = null;
     this.mozPn = mozPn;
-    this.stretch = 1; // iff cropped, or score.pgFit == "Expand", stretches pg to fit the score's largest page (see setZoom)
+    this.stretch = 1; // How much the page is enlarged to fill the frame: see setZoom.
     this.thumbUrl = null;
     this.thumbVersion = 0;
     this.turn = 0; // quarter turns clockwise added to its pdf page's own rotation (see turnBy), until saved
@@ -674,8 +681,8 @@ class Pg {
     this.zoom = zoom;
     let { w, h } = this.croppedRect(), { maxWidth: W, maxHeight: H } = this.score;
 
-    // 1. The stretch: how much the page's croppedRect() is enlarged to fill the frame (the score's
-    // largest page). A cropped page is always stretched to fill it. An uncropped page follows the
+    // 1. The stretch: how much the page's croppedRect() is enlarged to fill the frame (W x H: see
+    // class Pg). A cropped page is always stretched to fill it. An uncropped page follows the
     // score's Center/Expand setting (score.details.pgFit, set in the Details panel): Expand
     // stretches it too, while Center leaves it at its own size, centred in the frame by its padding
     // (step 3).
@@ -725,11 +732,10 @@ class Pg {
 
   resOf(v) {
     // How many canvas pixels per page point to draw rect @v (e.g. this pg's croppedRect()) at.
-    // A crop is stretched to fill the frame (the score's largest page: see setZoom), so a crop
-    // smaller than the page is magnified: it gets proportionally more pixels, to look as sharp as
-    // the whole page does at 1 pixel per point. A crop window larger than the frame (zoomed out, so
-    // the page looks smaller than full size) needs fewer: just enough to fill the frame, maxWidth /
-    // v.w.
+    // A crop is stretched to fill the frame (see class Pg, and setZoom), so a crop smaller than the
+    // page is magnified: it gets proportionally more pixels, to look as sharp as the whole page
+    // does at 1 pixel per point. A crop window larger than the frame (zoomed out, so the page looks
+    // smaller than full size) needs fewer: just enough to fill the frame, maxWidth / v.w.
     return Math.max(this.width / v.w, this.height / v.h, Math.min(1, this.score.maxWidth / v.w));
   }
 
@@ -744,9 +750,9 @@ class Pg {
 
   fitWindow() {
     // The crop window (see cropBy) that shows this page just as it's shown uncropped, which depends
-    // on the score's Center/Expand setting (see setZoom): with Center, the frame itself (the
-    // score's largest page) centred on the page; with Expand, the smallest window of the frame's
-    // shape that holds the whole page. A new crop starts from this, so the page doesn't jump.
+    // on the score's Center/Expand setting (see setZoom): with Center, the frame itself (see class
+    // Pg) centred on the page; with Expand, the smallest window of the frame's shape that holds the
+    // whole page. A new crop starts from this, so the page doesn't jump.
     let { maxWidth: W, maxHeight: H } = this.score, a = W / H;
     let [w, h] = this.score.details?.pgFit != "Expand" ? [W, H] :
       this.width / this.height > a ? [this.width, this.width / a] : [this.height * a, this.height];
@@ -756,11 +762,11 @@ class Pg {
   cropBy(ratio, dx, dy, x, y) {
     // A crop gesture (from class Gestures): pan this pg's content by @dx,@dy client px, then zoom it
     // by @ratio about the client point @x,@y.
-    // The crop is a window on the page, in page points, always the shape of the frame (the score's
-    // largest page), and a layout stretches it to fill the frame (see setZoom). A first crop starts
-    // from fitWindow(), so the page doesn't jump. The window's width runs from Pg.cropMin of the
-    // page up to Pg.cropMax times the frame, and Pg.clampWindow keeps it in reach: zoomed in, the
-    // window stays on the page; zoomed out, the page stays inside the window.
+    // The crop is a window on the page, in page points, always the shape of the frame (see class
+    // Pg), and a layout stretches it to fill the frame (see setZoom). A first crop starts from
+    // fitWindow(), so the page doesn't jump. The window's width runs from Pg.cropMin of the page up
+    // to Pg.cropMax times the frame, and Pg.clampWindow keeps it in reach: zoomed in, the window
+    // stays on the page; zoomed out, the page stays inside the window.
     // A crop that's off is turned back on first, from where it was.
     if (!this.inflated) return;
     this.cropWas ??= [this.crop && { ...this.crop }]; // For page undo: see Score.pgCrop.
@@ -2108,7 +2114,7 @@ class Score {
     // @pn (1-based), as one undo entry
     // @return the cut pages for possible pasting as part of cut/paste operation
     let cutPgs = this.pgs.splice(pn - 1, count);
-    this.pgRefresh(false);
+    this.pgRefresh(); // The frame may shrink, if the cut pages were the widest or the tallest.
     this.setDirty();
     if(push) {
       this.undoStack.push({ cut: cutPgs, pn });
@@ -2134,13 +2140,11 @@ class Score {
     return this.pgs.indexOf(pg) + 1;
   }
 
-  pgRefresh(resetMax = true) {
-    // Used to (re)calculate the maxWidth and maxHeight of all pgs
-    // in the score, and to enable/disable cells according to current state.
-    // @resetMax, (re) calculate maximum width and height of pgs.
-    // If there are no pgs, the current maxWidth,maxHeight
-    // are unchanged.
-    if (resetMax && this.pgs.length) {
+  pgRefresh() {
+    // Work out the frame (see class Pg) again, from the pages the score has now: called whenever
+    // pages are added, cut or turned. Then enable or disable the cells that depend on the pages.
+    // If there are no pgs, the frame is left as it was.
+    if (this.pgs.length) {
       this.maxWidth = this.maxHeight = -1;
       this.pgs.forEach((pg, index) => {
         this.maxWidth = Math.max(pg.width, this.maxWidth);
@@ -2196,8 +2200,8 @@ class Score {
   async pgTurn(pgs, q = 1, was = null) {
     // Turn @pgs @q quarter turns clockwise (see Pg.turnBy), as a page undo entry. An undo calls
     // this too, with @was, the pages' crops before the turn, to put back; it makes no entry.
-    // Turning can change the frame, which is sized to the score's largest page. Then the turned
-    // pages' crops are reshaped to the new frame's shape, while the undo entry keeps them as
+    // Turning can change the frame (see class Pg), since a page's width and height swap. Then the
+    // turned pages' crops are reshaped to the new frame's shape, while the undo entry keeps them as
     // they were, and every page on screen is fitted again.
     let crops = pgs.map((pg) => pg.crop && { ...pg.crop });
     for (let pg of pgs) await pg.turnBy(q);

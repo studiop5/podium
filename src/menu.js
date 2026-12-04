@@ -1935,7 +1935,7 @@ class Menu {
 
   imageObj(dataUrl, maxWidth = _score_.maxWidth, maxHeight = _score_.maxHeight) {
     // Return a promise of a fabric.Image of @dataUrl, scaled down, if necessary, to fit
-    // within @maxWidth x @maxHeight (by default, the Score's largest page)
+    // within @maxWidth x @maxHeight (by default, the frame: see class Pg in score.js)
     return new Promise((resolve) => fabric.Image.fromURL(
       dataUrl,
       (img) => {
