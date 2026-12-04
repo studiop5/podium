@@ -975,6 +975,15 @@ class BookLayout extends Layout {
   inOp = false;
   animId = 0; // prevent multiple pgFlip.animator() threads
   flipFrame = null;
+  // Changing pages (pgGoTo, pgShift) mounts pages into the slots, awaiting each page's render. Two
+  // changes at once would mount into the same slots in turn, each unmounting what the other had
+  // just mounted, and could leave the book with no pages at all: say, a page-turn key pressed, or
+  // a cut's rebuild, while the book is still mounting its first spread. So they run one at a time,
+  // in the order they're asked for (see serially), and the last one asked for wins: goTo counts
+  // pgGoTo calls, and one that a newer call has superseded does nothing when its turn comes. Nor
+  // does the pgShift that ends a superseded call's flip.
+  goTo = 0;
+  queue = Promise.resolve();
 
   constructor(score, cell) {
     super(score, cell);
@@ -1222,8 +1231,9 @@ class BookLayout extends Layout {
         if(drag.vX) drag.boost(1.5, 2) ;
         let toX = flipping ? (advancing ? -pgWidth : pgWidth) : advancing ? pgWidth : -pgWidth;
         // animate the flip (or flop)
+        let goTo = this.goTo; // (A pgGoTo made during the flip supersedes its shift: see goTo.)
         this.closeFunc = async () => {
-          if (flipping) await this.pgShift(advancing);
+          if (flipping) await this.pgShift(advancing, true, goTo);
           else this.layoutSlots();
         };
         this.pgFlip(x, y, toX, pgHeight / 2, advancing, this.closeFunc, drag.vX);
@@ -1502,13 +1512,28 @@ class BookLayout extends Layout {
     await this.pgGoTo(pn);
   }
 
-  async pgShift(advancing, post = true) {
+  serially(fn) {
+    // Run async @fn once every page change asked for before it has finished (see goTo).
+    // @return a promise of what @fn returns
+    let run = this.queue.then(fn);
+    this.queue = run.catch(() => {}); // A failed change mustn't stop the ones after it.
+    return run;
+  }
+
+  async pgShift(advancing, post = true, goTo = this.goTo) {
     // After a full pg flip, the pg's roles will no longer
     // be correct, i.e. the 2 visible pages will no longer
     // be pgC and pgD.  Re-assign the pg instance variables
     // and tags to correct their roles by circularly shifting
     // them left (advancing) or right (when not advancing) 2 positions.
     // This frees up 2 pages, and requires loading 2 pages.
+    // @goTo the pgGoTo call (see goTo) current when the flip began: if a newer one has been made
+    //   since, it has mounted the pages it shows itself, so this shift is skipped.
+    return this.serially(() => goTo == this.goTo && this.pgShiftAux(advancing, post));
+  }
+
+  async pgShiftAux(advancing, post) {
+    // pgShift's body, run when it's this shift's turn
     if (advancing) {
       this.pn0 += 2;
       // left circular shift slots
@@ -1537,7 +1562,15 @@ class BookLayout extends Layout {
   }
 
   async pgGoTo(pn, animated = true) {
-    // @animated false to show pn's spread without flipping a page to it
+    // Show page @pn's spread.
+    // @animated false to show it without flipping a page to it
+    // Page changes run one at a time, and a newer pgGoTo supersedes this one (see goTo).
+    let goTo = ++this.goTo;
+    return this.serially(() => goTo == this.goTo && this.pgGoToAux(pn, animated, goTo));
+  }
+
+  async pgGoToAux(pn, animated, goTo) {
+    // pgGoTo's body, run when it's this call's turn
     pn = clamp(pn, 1, this.score.pgs.length);
     let pn0 = pn - (pn & 0x01 ? 3 : 2);
     this.pgResetSlots();
@@ -1578,10 +1611,10 @@ class BookLayout extends Layout {
     for (let [mountPn, slot, nonblocking] of mounts) await this.pgMount(mountPn, slot, nonblocking);
     this.pn0 = advancing ? pn0 - 2 : pn0 + 2;
     let {pgWidth, pgHeight} = this.cell.geo;
-    if (advancing) this.pgFlip(pgWidth, 0, -pgWidth, pgHeight / 2, true, 
-			       async () => await this.pgShift(true, false));
-    else this.pgFlip(-pgWidth, pgHeight, pgWidth, pgHeight / 2, false, 
-		     async() => await this.pgShift(false, false));
+    if (advancing) this.pgFlip(pgWidth, 0, -pgWidth, pgHeight / 2, true,
+			       async () => await this.pgShift(true, false, goTo));
+    else this.pgFlip(-pgWidth, pgHeight, pgWidth, pgHeight / 2, false,
+		     async() => await this.pgShift(false, false, goTo));
     this.pnPost(pn, true);
   }
 
