@@ -761,8 +761,8 @@ class Pg {
     // The crop is a window on the page, in page points, always the shape of the frame (the score's
     // largest page), and a layout stretches it to fill the frame (see fit). A first crop starts from
     // fitWindow(), so the page doesn't jump. The window's width runs from Pg.cropMin of the page up
-    // to Pg.cropMax times the frame, and Pg.place keeps it in reach: zoomed in, the window stays on
-    // the page; zoomed out, the page stays inside the window.
+    // to Pg.cropMax times the frame, and Pg.clampWindow keeps it in reach: zoomed in, the window
+    // stays on the page; zoomed out, the page stays inside the window.
     // A crop that's off is turned back on first, from where it was.
     if (!this.inflated) return;
     this.cropWas ??= [this.crop && { ...this.crop }]; // For page undo: see Score.pgCrop.
@@ -776,7 +776,7 @@ class Pg {
     let px = c.x + (x - r.left - this.elm.clientLeft * t) / u, py = c.y + (y - r.top - this.elm.clientTop * t) / u;
     let w = clamp(c.w / ratio, Math.min(this.width, this.height * W / H) * Pg.cropMin, W * Pg.cropMax), h = w * H / W;
     let b = Pg.bounds(this.width, this.height, c.a), at = (p, cp, cw, d, win) => p - (p - cp + d / u) * win / cw;
-    this.crop = { ...c, x: Pg.place(at(px, c.x, c.w, dx, w), w, b.x, b.w), y: Pg.place(at(py, c.y, c.h, dy, h), h, b.y, b.h), w, h };
+    this.crop = { ...c, x: Pg.clampWindow(at(px, c.x, c.w, dx, w), w, b.x, b.w), y: Pg.clampWindow(at(py, c.y, c.h, dy, h), h, b.y, b.h), w, h };
     if (w != c.w || h != c.h) {
       this.fit();
       this.setZoom(this.zoom);
@@ -803,7 +803,7 @@ class Pg {
     let on = this.crop?.on, c = { ...(this.crop ?? this.fitWindow()), on: true };
     let a = Math.round(clamp((c.a ?? 0) + d, -Pg.tiltMax, Pg.tiltMax) * 100) / 100, b = Pg.bounds(this.width, this.height, a);
     // The window stays where it is, but within what the turned page now covers.
-    this.crop = { ...c, a, x: Pg.place(c.x, c.w, b.x, b.w), y: Pg.place(c.y, c.h, b.y, b.h) };
+    this.crop = { ...c, a, x: Pg.clampWindow(c.x, c.w, b.x, b.w), y: Pg.clampWindow(c.y, c.h, b.y, b.h) };
     if (!on) {
       this.fit();
       this.setZoom(this.zoom);
@@ -847,26 +847,28 @@ class Pg {
 
   frameCrop(c) {
     // Crop @c, reshaped to the frame's shape (see cropBy): the smallest window of that shape that
-    // holds @c, centred on it, and kept in reach as Pg.place does
+    // holds @c, centred on it, and kept in reach as Pg.clampWindow does
     let { maxWidth: W, maxHeight: H } = this.score, b = Pg.bounds(this.width, this.height, c.a);
     let [w, h] = c.w / c.h > W / H ? [c.w, c.w * H / W] : [c.h * W / H, c.h];
-    return { ...c, x: Pg.place(c.x + (c.w - w) / 2, w, b.x, b.w), y: Pg.place(c.y + (c.h - h) / 2, h, b.y, b.h), w, h };
+    return { ...c, x: Pg.clampWindow(c.x + (c.w - w) / 2, w, b.x, b.w), y: Pg.clampWindow(c.y + (c.h - h) / 2, h, b.y, b.h), w, h };
   }
 
   static bounds(width, height, a = 0) {
     // The box, in page points, that holds a @width x @height page once it's turned @a degrees about
-    // its centre (see tiltBy). A crop window is kept in reach of this box (see place).
+    // its centre (see tiltBy). A crop window is kept in reach of this box (see clampWindow).
     let t = a * Math.PI / 180, [c, s] = [Math.abs(Math.cos(t)), Math.abs(Math.sin(t))];
     let [w, h] = [width * c + height * s, width * s + height * c];
     return { x: (width - w) / 2, y: (height - h) / 2, w, h };
   }
 
-  static place(x, win, lo, size) {
-    // Where a crop window of length @win goes along one axis: at @x if allowed, else as near as it
-    // can be. The page covers @lo..@lo + @size on that axis (see bounds). Whichever of the two is
-    // smaller must stay within the other: a zoomed-in window (smaller than the page) stays on the
-    // page, and a zoomed-out one (larger than the page) keeps the whole page inside it.
-    return clamp(x, Math.min(lo, lo + size - win), Math.max(lo, lo + size - win));
+  static clampWindow(start, length, pageStart, pageLength) {
+    // Where a crop window of @length starts along one axis (x or y): at @start if allowed, else as
+    // near to it as it can be. The page covers @pageStart..@pageStart + @pageLength on that axis
+    // (see bounds). Whichever of the two is shorter must stay within the other: a zoomed-in window
+    // (shorter than the page) stays on the page, and a zoomed-out one (longer than the page) keeps
+    // the whole page inside it. The limits are pageStart and the start that lines the window's far
+    // end up with the page's; which of them is lower swaps between those cases, hence min and max.
+    return clamp(start, Math.min(pageStart, pageStart + pageLength - length), Math.max(pageStart, pageStart + pageLength - length));
   }
 
   tilted(v, k = 1) {
@@ -960,7 +962,7 @@ class Pg {
     let w = clamp(Math.max(b[2] - b[0] + 2 * m, (b[3] - b[1] + 2 * m) * W / H),
       Math.min(this.width, this.height * W / H) * Pg.cropMin, W * Pg.cropMax), h = w * H / W;
     let a = this.crop?.a, B = Pg.bounds(this.width, this.height, a);
-    return { on: true, x: Pg.place((b[0] + b[2] - w) / 2, w, B.x, B.w), y: Pg.place((b[1] + b[3] - h) / 2, h, B.y, B.h), w, h, ...(a && { a }) };
+    return { on: true, x: Pg.clampWindow((b[0] + b[2] - w) / 2, w, B.x, B.w), y: Pg.clampWindow((b[1] + b[3] - h) / 2, h, B.y, B.h), w, h, ...(a && { a }) };
   }
 
   setCrop(crop) {
@@ -1003,8 +1005,8 @@ class Pg {
     let c = json?.crop;
     if (typeof c?.on != "boolean" || ![c.x, c.y, c.w, c.h].every(Number.isFinite) || c.w <= 0 || c.h <= 0) return null;
     if (c.a !== undefined && !(Number.isFinite(c.a) && Math.abs(c.a) <= Pg.tiltMax)) return null;
-    // A valid window is in reach as Pg.place keeps it, and no smaller than cropMin allows. The frame
-    // (which sets cropMax) isn't known yet, so only an absurdly large window is rejected.
+    // A valid window is in reach as Pg.clampWindow keeps it, and no smaller than cropMin allows.
+    // The frame (which sets cropMax) isn't known yet, so only an absurdly large window is rejected.
     let b = Pg.bounds(width, height, c.a), e = 1e-9 * Math.max(width, height);
     let ok = (v, win, lo, size) => win <= size * 1024 &&
       v >= Math.min(lo, lo + size - win) - e && v <= Math.max(lo, lo + size - win) + e;
