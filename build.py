@@ -469,10 +469,59 @@ def build_podium_page(outFileName):
     # the Packager reads its input as javascript, and would strip, say, the
     # rest of any line of html text containing "//".
     head, tail = page.split(PODIUM_PAGE_INCLUDE)
+    script = StringIO()
+    Packager("src/pod.html", StringIO(PODIUM_PAGE_INCLUDE), script)
+    script = script.getvalue()
     with open(outFileName, "w") as outFileObj:
-        outFileObj.write(head)
-        Packager("src/pod.html", StringIO(PODIUM_PAGE_INCLUDE), outFileObj)
-        outFileObj.write(tail)
+        outFileObj.write(head + script + tail)
+    check_script(script)
+
+def check_script(script):
+    # Check that the 1-file build's script parses, and stop the build if it doesn't. The point is
+    # the one error that can't happen while developing: in development each file in src/ is a
+    # module with its own top-level scope, but the build pastes them all into one module script
+    # (see Packager), so a top-level name (let, const, class or function) declared in two files
+    # is declared twice. A browser then refuses to run the script at all, and PODIUM doesn't load.
+    # The check is node's own parser (node --check), so it finds exactly what a browser would.
+    # It reports where the error is: the Packager marks the start of each file it pastes in with a
+    # "// #inclusion <path>" line, so the last marker of a file in src/ before the error's line
+    # names its file. (Only src/ files count: yin.js pastes build/ files into itself, as strings.)
+    # Without node, the check is skipped, with a warning.
+    import re, tempfile
+    node = shutil.which("node")
+    if not node:
+        print("Warning: node not found, so build/podium.html's script was not checked for errors "
+              "such as a name declared in two files (see check_script in build.py)")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "podium.mjs") # .mjs: node parses it as a module, as the page does
+        with open(path, "w") as f:
+            f.write(script)
+        result = subprocess.run([node, "--check", path], capture_output=True, text=True)
+    if result.returncode == 0:
+        return
+    # node's report starts "<path>:<line>", and names the error on a line of its own, e.g.
+    # "SyntaxError: Identifier 'clamp' has already been declared"
+    report = result.stderr.strip()
+    error = next((l for l in report.splitlines() if re.match(r"\w*Error\b", l)), report or "unknown error")
+    at = re.match(r".*?:(\d+)", report)
+    lines = script.splitlines()
+    where = "an unknown file"
+    if at:
+        markers = [l for l in lines[:int(at.group(1))] if "// #inclusion src/" in l]
+        if markers: where = markers[-1].split()[2]
+    print(f"Error: build/podium.html's script won't run: {error}, in {where}'s part of it.")
+    # For a name declared twice, say where it's declared: lines in src/ that declare it at the top
+    # level (at column 0, as top-level code in src/ is written).
+    name = re.search(r"Identifier '([^']+)' has already been declared", error)
+    if name:
+        declares = re.compile(r"^(export\s+)?(let|const|var|class|(async\s+)?function\*?)\s+" + re.escape(name.group(1)) + r"\b")
+        for file in sorted(set(l.split()[2] for l in lines if "// #inclusion src/" in l)):
+            with open(file) as f:
+                for n, line in enumerate(f, 1):
+                    if declares.match(line): print(f"  {file}:{n}: {line.rstrip()}")
+        print("  In the build, every file in src/ shares one top-level scope: rename one of them.")
+    sys.exit(1)
 
 if args.podium:
     # Build 1-file, all-included version of podium as "build/podium.html":
