@@ -139,6 +139,9 @@ class Pg {
     this.inflateCtrl = null;
     this.renderPromise = null; // see renderIfNeeded()
     this.inUse = false; // marker for class Score's caching algorithm
+    this.legacyStamps = false; // True iff this pg's page was saved by a PODIUM that didn't mark its
+      // stamps (see toPdfAux), so that its unmarked Stamp annotations are taken to be PODIUM's ink.
+      // Set from the page's json when the score is opened (see Score.initAux).
     this.score = score;
     this.height = height;
     this.json = json;
@@ -655,6 +658,7 @@ class Pg {
     theClone.crop = this.crop && { ...this.crop };
     theClone.box = this.box;
     theClone.turn = this.turn;
+    theClone.legacyStamps = this.legacyStamps; // Its page is the same pdf page, with the same stamps.
     if (this.thumbElm) { 
       theClone.thumbElm = this.thumbElm.cloneNode();
     }
@@ -1263,15 +1267,23 @@ class Pg {
     }
     let pageHeight = xform.height;
 
-    // Delete stamp annotations from previous saves, together with their
-    // appearance streams (which would otherwise linger as orphans), but
-    // preserve other annotations (links, etc) that came with the original pdf.
+    // Delete the Stamp annotations that earlier saves made of this page's ink, together with their
+    // appearance streams (which would otherwise linger as orphans): this save writes the ink again,
+    // from the fabric canvas. Every other annotation is kept, including other apps' stamps (an
+    // "Approved" stamp, say): PODIUM doesn't show annotations (see renderPdf), but other readers
+    // do. PODIUM's own stamps are the ones named "podium-<n>" (see objToPdf). A PODIUM older than
+    // that naming left its stamps unnamed, so on a page it saved (legacyStamps), every unnamed
+    // stamp is taken to be PODIUM's. That happens once: this save names the stamps it writes, and
+    // marks the page's json to say so.
     let annots = pLibPg.node.Annots();
     if (annots) {
       for (let i = annots.size() - 1; i >= 0; i--) {
         let ref = annots.get(i);
         let annot = context.lookup(ref);
-        if (annot?.get?.(PDFName.of("Subtype")) === PDFName.of("Stamp")) {
+        let nm = annot?.lookup?.(PDFName.of("NM"));
+        let named = nm instanceof PDFLib.PDFString || nm instanceof PDFLib.PDFHexString ? nm.decodeText() : null;
+        let podiums = named ? named.startsWith("podium-") : this.legacyStamps;
+        if (annot?.get?.(PDFName.of("Subtype")) === PDFName.of("Stamp") && podiums) {
           let apN = annot.lookup(PDFName.of("AP"))?.get?.(PDFName.of("N"));
           if (apN instanceof PDFLib.PDFRef) context.delete(apN);
           if (ref instanceof PDFLib.PDFRef) context.delete(ref);
@@ -1498,6 +1510,7 @@ class Pg {
     json.objects = ink == "pdf" ? [] : json.objects.filter((obj) => !obj.flatten);
     json.bookmark = this.bookmark;
     json.crop = this.crop;
+    json.marked = true; // This page's stamps are named as PODIUM's (see legacyStamps).
     if (this.crop?.on) json.box = [x0, y0, x1, y1]; // Otherwise the CropBox is the page's box.
     return json;
   }
@@ -1542,12 +1555,17 @@ class Pg {
     try {
       func.apply(tmpPage, funcArgs);
       let content = tmpPage.contentStream.clone();
+      // Its name, NM, marks it as one of PODIUM's, so that the next save replaces it, and only
+      // PODIUM's (see toPdfAux). A page's annotation names must differ: xform is this page's, for
+      // this save, so it counts them.
+      xform.stamps = (xform.stamps ?? 0) + 1;
       let stamp = new PDFLib.PDFAnnotation(
         context.obj({
           Type: "Annot",
           Subtype: "Stamp",
           Rect: xform.rect,
           F: 4, // print flag: without it most viewers display but won't print the annotation
+          NM: PDFLib.PDFString.of(`podium-${xform.stamps}`),
         })
       );
       content.dict.context = context;
@@ -1957,6 +1975,7 @@ class Score {
         this.pgs.at(-1).box = box;
         this.pgs.at(-1).crop = Pg.cropOf(pgJson, width, height);
         this.pgs.at(-1).bookmark = Pg.bookmarkOf(pgJson);
+        this.pgs.at(-1).legacyStamps = !!pgJson && pgJson.marked !== true; // (see Pg.legacyStamps)
         this.maxWidth = Math.max(width, this.maxWidth);
         this.maxHeight = Math.max(height, this.maxHeight);
       }
