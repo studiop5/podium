@@ -3062,6 +3062,7 @@ class CropPad
 */
 class CropPad extends EditPad {
   static cellKeys = {}; // Its corner buttons are crop controls, not Ink cells: see cellKey.
+  static progressMs = 3000; // How often Auto's shade refreshes its percentage (see autoCrop)
   slots = [0,2,4,6,8,10,11,13,14,16,18,20,22] ;
   pn = null; // the page cropped (see update)
 
@@ -3159,12 +3160,20 @@ class CropPad extends EditPad {
   }
 
   async autoCrop(pg, pgs) {
-    // Crop @pgs to their printed content: their pages are drawn first, which takes a moment.
+    // Crop @pgs to their printed content: their pages are drawn first, which takes a moment. The
+    // shade, which appears only if it takes long enough, says how far it's got ("Cropping 75%"),
+    // refreshed every CropPad.progressMs, whatever the pages' number: a few pages may all be done
+    // between two refreshes, and one slow page may take several. The refresh is a setInterval:
+    // setTimeout is patched to check for a cancelled pdf save (see checkCancel in score.js).
     // A toast then says how many were cropped, since a quick crop flashes no shade.
-    let n = null;
-    _shade_.show("Cropping");
-    try { n = await pg.score.pgCropAuto(pgs); }
-    finally { _shade_.pop(); }
+    let n = null, done = 0, percent = () => `Cropping ${Math.round((done / pgs.length) * 100)}%`;
+    _shade_.show(percent());
+    let refresh = setInterval(() => _shade_.update(percent()), CropPad.progressMs);
+    try { n = await pg.score.pgCropAuto(pgs, (d) => done = d); }
+    finally {
+      clearInterval(refresh);
+      _shade_.pop();
+    }
     if (n != null) toast(n == 0 ? "No pages cropped" : `${n} page${n == 1 ? "" : "s"} cropped`);
     this.update();
   }

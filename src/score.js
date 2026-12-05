@@ -2205,12 +2205,18 @@ class Score {
     for (let pg of pgs) if (pg !== src) pg.setCrop(cropOf(pg));
   }
 
-  async pgCropAuto(pgs) {
+  async pgCropAuto(pgs, progress = null) {
     // Crop each of @pgs to its printed content (see Pg.autoCrop), all as one page undo entry.
     // A page with no printed content, or one that fails to draw, keeps the crop it had.
+    // @progress if given, called as progress(done, total) after each page has been looked at, so
+    //   that a caller can show how far it's got (the Crop panel does, on the Shade: see
+    //   CropPad.autoCrop)
     // @return the number of pages cropped, or null if the score was closed meanwhile
     let crops = new Map();
-    for (let pg of pgs) crops.set(pg, await pg.autoCrop().catch(() => null));
+    for (let pg of pgs) {
+      crops.set(pg, await pg.autoCrop().catch(() => null));
+      progress?.(crops.size, pgs.length);
+    }
     if (this.disposed) return null;
     this.pgCrop(pgs, (pg) => crops.get(pg) ?? pg.crop);
     return pgs.filter((pg) => crops.get(pg)).length;
