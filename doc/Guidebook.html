@@ -51,7 +51,7 @@
             font-size: 2em;
             margin: 1.5em 0 0.5em;
             color: #2c3e50;
-            border-bottom: 2px solid #3498db;
+            border-bottom: 2px solid rgba(45, 90, 120, 0.35); /* the link colour, as light as a link's underline: see a, below */
             padding-bottom: 0.3em;
         }
 
@@ -146,7 +146,7 @@
 
         .overture li::before {
             content: "• ";
-            color: #176594;
+            color: #2d5a78; /* the link colour: see a, above */
             font-weight: bold;
         }
 
@@ -296,17 +296,19 @@
             border: 1px solid #ddd;
         }
 
+        /* A note is an aside, not a warning: set apart quietly, in the link colour (see a, above),
+           as light as the heading rules. */
         .note {
-            background: #fff9e6;
-            border-left: 4px solid #f39c12;
+            background: rgba(45, 90, 120, 0.05);
+            border-left: 3px solid rgba(45, 90, 120, 0.35);
             padding: 1em;
             margin: 1em 0;
         }
 
         .note::before {
             content: "Note: ";
-            font-weight: bold;
-            color: #875000;
+            font-weight: 600;
+            color: #2d5a78;
         }
 
         .chapter-link {
@@ -460,19 +462,19 @@
        grow with the text they size. */
     .text-size {
         position: fixed; top: 10px; right: 10px; z-index: 10;
-        display: flex; align-items: center; gap: 3px; padding: 3px;
-        font: 19px/1 system-ui, sans-serif;
-        background: #fffe; border: 1px solid #ccc; border-radius: 8px;
+        display: flex; align-items: center; gap: 2px; padding: 2px;
+        font: 14px/1 system-ui, sans-serif;
+        background: #fffe; border: 1px solid #ccc; border-radius: 6px;
         opacity: .6;
     }
     .text-size:hover, .text-size:focus-within { opacity: 1; }
     .text-size button {
-        font: inherit; color: #333; background: none; border: 0; border-radius: 5px;
-        min-width: 43px; min-height: 43px; cursor: pointer;
+        font: inherit; color: #333; background: none; border: 0; border-radius: 4px;
+        min-width: 36px; min-height: 36px; cursor: pointer;
     }
     .text-size button:hover { background: #eee; }
     .text-size button:disabled { color: #ccc; background: none; cursor: default; }
-    .text-size [data-step="1"] { font-size: 23px; }
+    .text-size [data-step="1"] { font-size: 17px; }
     @media print { .text-size { display: none; } }
 </style>
 <script>
@@ -484,7 +486,7 @@ try { document.documentElement.style.fontSize = (localStorage.getItem("guidebook
 <body>
 <a class="skip-link" href="#guide-content">Skip to guidebook content</a>
 <div class="text-size" role="group" aria-label="Text size">
-  <button type="button" data-back aria-label="Back" disabled><svg viewBox="0 0 24 24" width="24" height="24" style="vertical-align:middle"><path d="M20 12H5m6-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button type="button" data-back aria-label="Back" disabled><svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:middle"><path d="M20 12H5m6-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button type="button" data-step="-1" aria-label="Smaller text">A&minus;</button>
   <button type="button" data-step="0" aria-label="Reset text size">100%</button>
   <button type="button" data-step="1" aria-label="Larger text">A+</button>
