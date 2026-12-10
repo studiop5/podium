@@ -653,6 +653,7 @@ if args.guide:
         "Cloud storage": ["score-open-save"],
         "Color chooser": ["ink-pen-pencil", "page-add"],
         "Conducting patterns": ["more-metronome"],
+        "Copy-protected PDF": ["score-open-save", "score-print", "page-merge"],
         "Credits": ["credits", "app-about"],
         "Cross-instance sharing": ["page-export-import"],
         "CSS pixels": ["layout-book", "layout-horizontal"],
@@ -672,6 +673,7 @@ if args.guide:
         "Foot pedal": ["foot-pedal", "page-numbers"],
         "Full screen": ["app-screen", "interface"],
         "Gestures": ["interface"],
+        "Glass theme": ["app-theme"],
         "Google Drive": ["score-open-save"],
         "Grip": ["grip"],
         "Group selection": ["ink-edit"],
@@ -681,6 +683,7 @@ if args.guide:
         "Inner ring": ["menu"],
         "Installation": ["running"],
         "Keyboard shortcuts": ["page-numbers"],
+        "Language": ["language"],
         "Light theme": ["app-theme"],
         "Line drawing": ["ink-pen-pencil"],
         "Live mode": ["more-review"],
@@ -707,7 +710,6 @@ if args.guide:
         "Page sizing": ["score-details"],
         "Page Turning": ["turning-pages"],
         "Pager": ["turning-pages"],
-        "Password-protected PDF": ["score-open-save"],
         "Paste buffer": ["ink-cut-copy-paste"],
         "PDF files": ["score-open-save", "overture"],
         "Pinch-zoom": ["interface", "layout-book"],
@@ -715,7 +717,6 @@ if args.guide:
         "Playback": ["more-review"],
         "Practice": ["howto-practice"],
         "Practice scores": ["page-export-import"],
-        "Precision sliders": ["ink-edit"],
         "Print": ["score-print"],
         "Privacy": ["page-export-import", "app-storage"],
         "Progressive Web App (PWA)": ["running"],
@@ -747,6 +748,7 @@ if args.guide:
         "Temperament": ["more-piano"],
         "Timbre": ["more-piano"],
         "Transform handles": ["ink-edit"],
+        "Translation": ["language"],
         "Tuner": ["more-piano"],
         "Tuning": ["howto-practice", "more-piano"],
         "Undo history": ["ink-undo", "page-undo"],
@@ -807,9 +809,22 @@ if args.guide:
             continue
         if text.startswith('Recommended '):
             continue
-        for sub in [_re.sub(r'^and ', '', t.strip()) for t in text.split(',')]: # "A, B, and C"
-            if len(sub) >= 2:
-                heading_terms.setdefault(sub, set()).add(aid)
+        # Separate trailing SVG icons before splitting comma-separated terms ("A, B, and C")
+        svgs = _re.findall(r'<svg\b[^>]*>.*?</svg>', text)
+        plain = _re.sub(r'<svg\b[^>]*>.*?</svg>', '', text).strip()
+        subs = [_re.sub(r'^and ', '', t.strip()) for t in plain.split(',')]
+        subs = [s for s in subs if len(s) >= 2]
+        def with_margin(svg, first):
+            svg = _re.sub(r'\s*style="margin-left:0\.3em"', '', svg)
+            return svg.replace('class="gb-icon"', 'class="gb-icon" style="margin-left:0.3em"', 1) if first else svg
+        for i, sub in enumerate(subs):
+            if svgs and len(svgs) == len(subs):
+                term = sub + with_margin(svgs[i], True)
+            elif svgs and len(subs) == 1:
+                term = sub + ''.join(with_margin(s, j == 0) for j, s in enumerate(svgs))
+            else:
+                term = sub
+            heading_terms.setdefault(term, set()).add(aid)
 
     def strip_html(t):
         return _re.sub(r'<[^>]+>', '', t).strip()
@@ -820,8 +835,15 @@ if args.guide:
         norm_key = strip_html(term).lower()
         if norm_key in entries:
             entries[norm_key][1].update(anchors)
-            if '<' in term:
-                entries[norm_key][0] = term
+            if '<svg' in term:
+                existing = entries[norm_key][0]
+                for s in _re.findall(r'<svg\b[^>]*>.*?</svg>', term):
+                    s_bare = _re.sub(r'\s*style="margin-left:0\.3em"', '', s)
+                    if s_bare not in _re.sub(r'\s*style="margin-left:0\.3em"', '', existing):
+                        if '<svg' not in existing:
+                            s_bare = s_bare.replace('class="gb-icon"', 'class="gb-icon" style="margin-left:0.3em"', 1)
+                        existing += s_bare
+                entries[norm_key][0] = existing
         else:
             entries[norm_key] = [term, set(anchors)]
 

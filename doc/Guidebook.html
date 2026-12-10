@@ -4,8 +4,7 @@
   Adding icons:
   1. Find the icon in src/icon.js (in the iconPaths object)
   2. Copy its SVG content (everything between the backticks)
-  3. Add a new symbol to the <svg style="display:none"> block near the top of <body>
-<a class="skip-link" href="#guide-content">Skip to guidebook content</a>:
+  3. Add a new symbol to the <svg style="display:none"> block near the top of <body>:
        <symbol id="gb-icon-name" viewBox="0 0 24 24">
          [pasted SVG content]
        </symbol>
@@ -181,6 +180,36 @@
             height: auto;
         }
 
+        .phone-frame {
+            position: relative;
+            width: fit-content;
+            max-width: 90%;
+            margin: 0 auto;
+            padding: 8px 16px;
+            border: 1px solid #565c62;
+            border-radius: 26px;
+            background: #24272b;
+        }
+
+        .phone-frame::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 5px;
+            width: 6px;
+            height: 6px;
+            transform: translateY(-50%);
+            border: 1px solid #525963;
+            border-radius: 50%;
+            background: #13171a;
+        }
+
+        .phone-frame img {
+            display: block;
+            max-width: 100%;
+            border-radius: 15px;
+        }
+
         figure video {
             max-width: 70%;
             height: auto;
@@ -322,7 +351,8 @@
 
         .header-icon img {
             width: 240px;
-            height: 240px;
+            max-width: 100%;
+            height: auto;
             display: block;
             margin: 0 auto;
         }
@@ -485,7 +515,7 @@ try { document.documentElement.style.fontSize = (localStorage.getItem("guidebook
 </head>
 <body>
 <a class="skip-link" href="#guide-content">Skip to guidebook content</a>
-<div class="text-size" role="group" aria-label="Text size">
+<div class="text-size" role="group" aria-label="Guidebook navigation and text size">
   <button type="button" data-back aria-label="Back" disabled><svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:middle"><path d="M20 12H5m6-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button type="button" data-step="-1" aria-label="Smaller text">A&minus;</button>
   <button type="button" data-step="0" aria-label="Reset text size">100%</button>
@@ -779,13 +809,13 @@ function closeVideo(event, container) {
 <h1>PODIUM: Sheet Music Studio</h1>
 
 <div class="header-icon">
-    <img src="assets/podium-icon.jpg" alt="Podium icon">
+    <img src="assets/podium-icon.svg" width="240" height="240" alt="Podium icon">
 </div>
 
 <div style="font-size:2em;font-weight:600;text-align:center;margin:.25em 0;">Guidebook</div>
 <div class="version">Version 3.0.x</div>
 
-<p style="text-align: center;"><a href="Guidebook.html" target="_blank">Open in new window</a> for convenient side-by-side reading with Podium. | <a href="javascript:window.print()">Print me</a></p>
+<p style="text-align: center;"><a href="Guidebook.html" target="_blank" rel="noopener noreferrer">Open in new window</a> for convenient side-by-side reading with Podium. | <a href="javascript:window.print()">Print me</a></p>
 
 <nav id="toc" aria-labelledby="toc-heading">
     <h2 id="toc-heading">Table of Contents</h2>
@@ -843,7 +873,7 @@ function closeVideo(event, container) {
                 <li><a href="#page-merge">7.6 Merge</a> — <span style="color:#666">Merge another PDF into the current score</span></li>
                 <li><a href="#page-flatten">7.7 Flatten</a> — <span style="color:#666">Merge Ink annotations into the PDF</span></li>
                 <li><a href="#page-magnify">7.8 Magnify</a> — <span style="color:#666">Magnify a portion of a page</span></li>
-                <li><a href="#page-crop">7.9 Crop</a> — <span style="color:#666">Trim a page's margins so its music fills more of the screen, and straighten it or give it a quarter turn</span></li>
+                <li><a href="#page-crop">7.9 Crop</a> — <span style="color:#666">Trim margins, straighten, and rotate pages</span></li>
             </ul>
         </li>
         <li><a href="#app">Chapter 8: App Ring</a> — <span style="color:#666">Application information and display settings</span>
@@ -854,19 +884,18 @@ function closeVideo(event, container) {
                 <li><a href="#app-storage">8.4 Storage</a> — <span style="color:#666">Manage browser storage</span></li>
                 <li><a href="#app-curtain">8.5 Curtain</a> — <span style="color:#666">Darken the screen</span></li>
                 <li><a href="#app-wakelock">8.6 Wakelock</a> — <span style="color:#666">Prevent the screen from automatically dimming</span></li>
-                <li><a href="#app-screen">8.7 Screen</a> — <span style="color:#666">Toggle full screen mode</span></li>
+                <li><a href="#app-screen">8.7 Screen</a> — <span style="color:#666">Toggle full-screen mode</span></li>
             </ul>
         </li>
         <li><a href="#more">Chapter 9: More Ring</a> — <span style="color:#666">Musician's toolkit</span>
             <ul>
-                <li><a href="#detached-panels">9.1 Detached Panels</a> — <span style="color:#666">Simplify layout by detaching panels</span></li>
-                <li><a href="#more-metronome">9.2 Metronome</a> — <span style="color:#666">Animated metronome with conductor</span></li>
-                <li><a href="#more-stopwatch">9.3 Stopwatch</a> — <span style="color:#666">Timer for practice sessions</span></li>
-                <li><a href="#more-clock">9.4 Clock</a> — <span style="color:#666">Current time and date</span></li>
-                <li><a href="#more-piano">9.5 Piano</a> — <span style="color:#666">Keyboard with tuning and pitch detection</span></li>
-                <li><a href="#more-review">9.6 Review</a> — <span style="color:#666">Record audio/video with instant replay</span></li>
-                <li><a href="#more-keyboard">9.7 Keyboard</a> — <span style="color:#666">On-screen keyboard with progressive search</span></li>
-                <li><a href="#more-volume">9.8 Volume</a> — <span style="color:#666">Master volume control</span></li>
+                <li><a href="#more-metronome">9.1 Metronome</a> — <span style="color:#666">Animated metronome with conductor</span></li>
+                <li><a href="#more-stopwatch">9.2 Stopwatch</a> — <span style="color:#666">Timer for practice sessions</span></li>
+                <li><a href="#more-clock">9.3 Clock</a> — <span style="color:#666">Current time and date</span></li>
+                <li><a href="#more-piano">9.4 Piano</a> — <span style="color:#666">Keyboard with tuning and pitch detection</span></li>
+                <li><a href="#more-review">9.5 Review</a> — <span style="color:#666">Record audio/video with instant replay</span></li>
+                <li><a href="#more-keyboard">9.6 Keyboard</a> — <span style="color:#666">On-screen keyboard with progressive search</span></li>
+                <li><a href="#more-volume">9.7 Volume</a> — <span style="color:#666">Master volume control</span></li>
             </ul>
         </li>
         <li><a href="#howto">Chapter 10: How Do I...</a> — <span style="color:#666">Step-by-step guides to common jobs</span>
@@ -890,7 +919,7 @@ function closeVideo(event, container) {
     <ul>
         <li>An e-reader for sheet music</li>
         <li>100% browser-based, 100% open-source, 100% free</li>
-        <li>No login, no onboarding, no file importing, just use it! No installation required</li>
+        <li>Ready to use immediately — no login, no onboarding, no file importing, and no installation required</li>
         <li>Unique UI featuring a circular menu and multiple layouts</li>
         <li>Not a music library: works directly with PDF files stored locally or in the cloud</li>
         <li>Extensive annotation support</li>
@@ -911,9 +940,9 @@ function closeVideo(event, container) {
         <li>Audio/video recorder with instant replay</li>
         <li>Realistic stopwatch and clock</li>
     </ul>
-    <p><strong>...url:</strong><br>
-    <a href="https://studiop5.org/podium" target="_blank">https://studiop5.org/podium</a></p>
-    <p style="font-size:.85em;color:#666;">Podium is provided as-is, without warranty of any kind. See the <a href="https://www.gnu.org/licenses/agpl-3.0-standalone.html" target="_blank">license</a> for complete terms. Users are responsible for ensuring they have the right to use any score files opened in Podium.</p>
+    <p><strong>...URL:</strong><br>
+    <a href="https://studiop5.org/podium" target="_blank" rel="noopener noreferrer">https://studiop5.org/podium</a></p>
+    <p style="font-size:.85em;color:#666;">Podium is provided as-is, without warranty of any kind. See the <a href="https://www.gnu.org/licenses/agpl-3.0-standalone.html" target="_blank" rel="noopener noreferrer">license</a> for complete terms. Users are responsible for ensuring they have the right to use any score files opened in Podium.</p>
 </section>
 
 <section id="quick-start">
@@ -921,10 +950,10 @@ function closeVideo(event, container) {
 
     <p>Welcome to Podium! This chapter introduces everything you'll need to start using Podium. For more information on any topic, follow the chapter references throughout.</p>
 
-    <h3>Getting Started in 3 Steps:</h3>
+    <h3>Getting Started in 3 Steps</h3>
 
     <h4>1. Open a Score</h4>
-    <p>Launch Podium at <a href="https://studiop5.org/podium" target="_blank">https://studiop5.org/podium</a>. You'll see a circular menu on a gray background, and the Score cell is highlighted. Drag out from the Open cell to reveal the Open Panel.
+    <p>Launch Podium at <a href="https://studiop5.org/podium" target="_blank" rel="noopener noreferrer">https://studiop5.org/podium</a>. You'll see a circular menu on a gray background, and the Score cell is highlighted. Drag out from the Open cell to reveal the Open panel.
     Choose a tab (Local, Google Drive, Dropbox, OneDrive, or Recent). If you choose <strong>Local</strong> and see a prompt to open the file picker, tap it. For cloud storage, sign in to your provider if prompted. Then select your PDF to open it.</p>
 
     <figure>
@@ -937,7 +966,7 @@ function closeVideo(event, container) {
                 Your browser does not support the video tag.
             </video>
         </div>
-        <figcaption>Screenshot showing the circular menu with Score cell highlighted and Open Panel displayed with file list</figcaption>
+        <figcaption>Screenshot showing the circular menu with Score cell highlighted and Open panel displayed with file list</figcaption>
         <p class="video-status" role="status"></p>
     </figure>
 
@@ -1004,13 +1033,13 @@ function closeVideo(event, container) {
 
     <p>See <a href="#ink" class="chapter-link">Chapter 6: Ink Ring</a> for complete annotation tools and techniques.</p>
 
-    <h3>Essential Interface Tips:</h3>
+    <h3>Essential Interface Tips</h3>
 
     <h4>The Circular Menu</h4>
     <p>The menu has three parts:</p>
     <ul>
-        <li><strong>Grip (center):</strong> Drag to move menu, tap to collapse/expand, long press or fling toward edges to park</li>
-        <li><strong>Inner Ring:</strong> 6 cells (Score, Layout, Ink, Page, App, More) - tap to select</li>
+        <li><strong>Grip (center):</strong> Drag to move menu, tap to collapse/expand, long-press or fling toward edges to park</li>
+        <li><strong>Inner Ring:</strong> 6 cells (Score, Layout, Ink, Page, App, More) — tap to select</li>
         <li><strong>Outer Ring:</strong> Shows actions for the selected inner ring cell</li>
     </ul>
     <p>Both rings can be rotated by dragging or flinging them in a circular motion.</p>
@@ -1037,9 +1066,9 @@ function closeVideo(event, container) {
     <h4>Resizing and Moving</h4>
     <p>Everything in Podium (menu, panels, and layouts) is resizable and movable using two-finger pinch-and-pan gestures (or Ctrl+mouse/Ctrl+wheel for desktop). See <a href="#interface" class="chapter-link">Chapter 3: Interface Basics</a> for details.</p>
 
-    <h4>Background Gestures:</h4>
+    <h4>Background Gestures</h4>
     <ul>
-        <li><strong>Swipe up:</strong> Toggle menu: reset and center menu / collapse and park it in the upper left.</li>
+        <li><strong>Swipe up:</strong> Toggle between resetting and centering the expanded menu, and parking it collapsed in the upper left.</li>
         <li><strong>Swipe down:</strong> Toggle full screen on supported devices. See <a href="#app-screen">Screen</a> for iPhone and iPad.</li>
         <li><strong>Long press:</strong> Summon menu to that location</li>
     </ul>
@@ -1048,7 +1077,7 @@ function closeVideo(event, container) {
     <p>Tap <strong>Score</strong>, then tap <strong>Save</strong> to save your changes and follow any prompts. Dragging out from <strong>Save</strong> works like <strong>Save As</strong>, letting you choose a new name or location. Choose <strong>Local</strong> to save through your device, or choose a cloud provider tab to upload directly to your account. Your annotations and settings are saved within the PDF file.</p>
     <figure>
         <div class="video-container">
-            <img src="assets/quicksave.jpg" alt="Save Panel">
+            <img src="assets/quicksave.jpg" alt="Save panel">
             <button type="button" class="play-overlay" aria-label="Play silent video: Save a score" onclick="playVideo(this.parentElement)">Watch</button>
             <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
             <video aria-label="Save a score (silent demonstration)" controls preload="none" tabindex="0">
@@ -1075,9 +1104,9 @@ function closeVideo(event, container) {
         <li><strong>Magnify:</strong> Zoom in on page details</li>
         <li><strong>Crop:</strong> Trim page margins, straighten pages, and give them quarter turns</li>
     </ul>
-    <p><strong>Note:</strong> Like Ink tools, Page tools auto-deactivate after a few seconds of inactivity.</p>
+    <div class="note">Like Ink tools, most Page tools auto-deactivate after four seconds of inactivity.</div>
 
-    <p>The shared buffer lets you transfer pages between Podium tabs. Use Export to append a page to the buffer, and Import to insert all exported pages into another score. The buffer is shared across all web app tabs and windows, and persists across sessions. Tabs of the web app (<a href="https://studiop5.org/podium" target="_blank">studiop5.org/podium</a>) share one buffer, and tabs of the browser extension share another; transferring across these buffers is not possible.</p>
+    <p>The shared buffer lets you transfer pages between Podium tabs. Use Export to append a page to the buffer, and Import to insert all exported pages into another score. The buffer is shared across all web app tabs and windows, and persists across sessions. Tabs of the web app (<a href="https://studiop5.org/podium" target="_blank" rel="noopener noreferrer">studiop5.org/podium</a>) share one buffer, and tabs of the browser extension share another; transferring across these buffers is not possible.</p>
 
     <figure>
         <div class="video-container">
@@ -1097,23 +1126,24 @@ function closeVideo(event, container) {
 
     <p>See <a href="#page" class="chapter-link">Chapter 7: Page Ring</a> for complete page management features.</p>
 
-    <h3>Practice Tools</h3>
-    <p>Tap the inner ring's More cell to access a suite of musician's practice tools. Most of these panels' contents can be detached onto the background and positioned anywhere on screen for convenient access while practicing:</p>
+    <h3>Musician's Toolkit</h3>
+    <p>Tap the inner ring's More cell to access a suite of musician's tools. Most of these panels' contents can be detached onto the background and positioned anywhere on screen for convenient access:</p>
     <ul>
         <li><strong>Metronome:</strong> Animated metronome with traditional pendulum or conducting patterns. Tap to set tempo, or use the panel controls for precise tempo settings.</li>
         <li><strong>Stopwatch:</strong> Session timer with lap/split.</li>
         <li><strong>Clock:</strong> Analog wall clock display to keep track of time during practice sessions.</li>
         <li><strong>Piano:</strong> Playable 5-octave keyboard with configurable pitch (A4 frequency), historical temperaments (Equal, Meantone, etc.), tuning mode for the beats method, and a YIN-based pitch detector that displays detected notes and cents deviation for electronic tuner functionality.</li>
         <li><strong>Review:</strong> Record audio/video with instant replay of the last 5 seconds to 10 minutes for quick practice assessment. Visualize your playing with waveform and spectrogram displays.</li>
+        <li><strong>Keyboard:</strong> On-screen keyboard for text annotations and progressive search in file lists and dropdowns.</li>
         <li><strong>Volume:</strong> Master volume control for all Podium audio (metronome, piano, review playback).</li>
     </ul>
 
     <figure>
-        <img src="assets/quicktools.jpg" alt="Practice tools">
-        <figcaption>Screenshot showing Review, Metronome, Stopwatch, Clock, Volume, Keyboard and Piano panels open simultaneously</figcaption>
+        <img src="assets/quicktools.jpg" alt="Musician's toolkit">
+        <figcaption>Screenshot showing Review, Metronome, Stopwatch, Clock, Volume, Keyboard, and Piano panels open simultaneously</figcaption>
     </figure>
 
-    <p>See <a href="#more" class="chapter-link">Chapter 9: More Ring</a> for detailed information on each practice tool.</p>
+    <p>See <a href="#more" class="chapter-link">Chapter 9: More Ring</a> for detailed information on each tool.</p>
 
     <h3>Keyboard and Pedal Support</h3>
     <p>Podium works with Bluetooth and USB foot pedal page turners that send arrow key or Page Up/Down presses. Configure arrow key behavior in the Page Ring's Numbers panel to map pedal presses to page turns or bookmark navigation.</p>
@@ -1132,7 +1162,7 @@ function closeVideo(event, container) {
                 Your browser does not support the video tag.
             </video>
         </div>
-        <figcaption>Drag the Guide out of the App ring, then tap the Score Ring's New and Save cells: the guidebook turns to each section in turn</figcaption>
+        <figcaption>Drag the Guide out of the App Ring, then tap the Score Ring's New and Save cells: the guidebook turns to each section in turn</figcaption>
         <p class="video-status" role="status"></p>
     </figure>
 
@@ -1142,7 +1172,7 @@ function closeVideo(event, container) {
 <section id="running">
     <h2>Chapter 2: Running Podium</h2>
 
-    <p>The simplest way to use Podium is to launch it directly from the URL. No installation required. Just open <a href="https://studiop5.org/podium" target="_blank">studiop5.org/podium</a> in your browser and start using it immediately. There is no registration, login, or onboarding of any kind.</p>
+    <p>The simplest way to use Podium is to launch it directly from the URL. No installation required. Just open <a href="https://studiop5.org/podium" target="_blank" rel="noopener noreferrer">studiop5.org/podium</a> in your browser and start using it immediately. There is no registration, login, or onboarding of any kind.</p>
 
     <p>You can also install Podium as a <a href="#pwa">web app</a>. On iPad, launching it from the Home Screen gives your score the space normally occupied by Safari's address bar and tabs. It also turns off Safari's edge swipes, such as swiping in from the left edge to go back, so a page turn or a panel drag can't navigate away from Podium by accident. For opening PDF links directly from the web on a computer, use the <a href="#extension">browser extension</a>.</p>
 
@@ -1155,14 +1185,14 @@ function closeVideo(event, container) {
     <p>Install the Podium extension from the <a href="https://chromewebstore.google.com/detail/podium-sheet-music-studio/penkgamkpammmhjgejgiahhofjcfjfpe" target="_blank" rel="noopener noreferrer">Chrome Web Store</a> in desktop Chrome or Edge. If Edge asks whether to allow extensions from other stores, allow it to continue the installation. Open the browser's <strong>Extensions</strong> menu to pin Podium to the toolbar, then choose <strong>Launch Podium</strong> from its icon. The extension also gives you two ways to open scores while browsing the web.</p>
 
     <ul>
-        <li><strong>Right-click Menu (Context Menu):</strong> You can right-click any PDF link on a web page and select "Open with Podium," under "PODIUM: Sheet Music Studio." This is the fastest way to grab a score while you are browsing. "Open with Podium" opens the score in the Podium tab you already have open, if any, replacing its score; "Open with Podium (New Tab)" always opens a new tab, keeping the scores you have open. For <a href="https://imslp.org" target="_blank" rel="noopener noreferrer">IMSLP</a> scores, it works best if you are logged in to your IMSLP account; if not, the link opens normally so you can complete the disclaimer or login process in the browser. For other sites, the first attempt will show a permission dialog asking for access to that website. This is a standard security measure that allows Podium to "see" and download the PDF for you. Once granted, the permission is remembered and not requested again.</li>
+        <li><strong>Right-click Menu (Context Menu):</strong> You can right-click any PDF link on a web page and select "Open with Podium", under "PODIUM: Sheet Music Studio". This is the fastest way to grab a score while you are browsing. "Open with Podium" opens the score in the Podium tab you already have open, if any, replacing its score; "Open with Podium (New Tab)" always opens a new tab, keeping the scores you have open. For <a href="https://imslp.org" target="_blank" rel="noopener noreferrer">IMSLP</a> scores, it works best if you are logged in to your IMSLP account; if not, the link opens normally so you can complete the disclaimer or login process in the browser. For other sites, the first attempt will show a permission dialog asking for access to that website. This is a standard security measure that allows Podium to "see" and download the PDF for you. Once granted, the permission is remembered and not requested again.</li>
 
         <li><strong>Import from your Browser:</strong> If you are already viewing a PDF in a regular browser tab (using your browser's built-in viewer), tap the <strong>Podium icon in your toolbar</strong> (where you pinned it earlier). If a PDF is detected, an "Open in Podium" button appears at the top of the popup. Tap it to import the score immediately. As with the right-click menu, a one-time permission grant for that site may be required on your first use.</li>
     </ul>
 
     <p>Since the extension works both online and offline, it's ideal for performance situations where you can't rely on an internet connection. The extension maintains its own recent list of scores opened via "Open with Podium", allowing you to reopen them with a single tap.</p>
 
-    <p>The extension works well with online score libraries such as <a href="https://imslp.org" target="_blank" rel="noopener noreferrer">IMSLP</a> and the <a href="https://www.mutopiaproject.org" target="_blank" rel="noopener noreferrer">Mutopia Project</a>. For IMSLP, logging in to your account provides the best experience&mdash;scores open instantly in Podium with no intermediate pages. Please support this invaluable resource for musicians by becoming an IMSLP member. Mutopia provides direct PDF links to free, finely engraved editions of public-domain music, which open seamlessly in Podium. For classical guitar repertoire, Jean-François Delcamp's <a href="https://classical-guitar-sheet-music.com" target="_blank" rel="noopener noreferrer">Classical Guitar Sheet Music and Tabs</a> is another excellent resource.</p>
+    <p>The extension works well with online score libraries such as <a href="https://imslp.org" target="_blank" rel="noopener noreferrer">IMSLP</a> and the <a href="https://www.mutopiaproject.org" target="_blank" rel="noopener noreferrer">Mutopia Project</a>. For IMSLP, logging in to your account provides the best experience — scores open instantly in Podium with no intermediate pages. Please support this invaluable resource for musicians by becoming an IMSLP member. Mutopia provides direct PDF links to free, finely engraved editions of public-domain music, which open seamlessly in Podium. For classical guitar repertoire, Jean-François Delcamp's <a href="https://classical-guitar-sheet-music.com" target="_blank" rel="noopener noreferrer">Classical Guitar Sheet Music and Tabs</a> is another excellent resource.</p>
 
     <figure>
         <div class="video-container">
@@ -1182,7 +1212,7 @@ function closeVideo(event, container) {
 
     <h3 id="pwa">2.2 Progressive Web App (PWA)</h3>
 
-    <p>Open <a href="https://studiop5.org/podium" target="_blank">studiop5.org/podium</a> in the browser you want to install from. An installed web app opens from its own icon. For use without a connection, follow the <a href="#offline-use">offline steps</a>.</p>
+    <p>Open <a href="https://studiop5.org/podium" target="_blank" rel="noopener noreferrer">studiop5.org/podium</a> in the browser you want to install from. An installed web app opens from its own icon. For use without a connection, follow the <a href="#offline-use">offline steps</a>.</p>
 
     <p>In <strong>Chrome on a computer or Chromebook</strong>, choose the install icon in the address bar or open the three-dot menu and choose <strong>Cast, save, and share &rarr; Install page as app</strong>. In <strong>Edge on a computer</strong>, use the install icon or choose <strong>More tools &rarr; Apps &rarr; Install this site as an app</strong> from the browser menu. See the <a href="https://support.google.com/chrome/answer/9658361" target="_blank" rel="noopener noreferrer">Chrome instructions</a> or the <a href="https://support.microsoft.com/en-US/edge/install-manage-or-uninstall-apps-in-microsoft-edge" target="_blank" rel="noopener noreferrer">Edge instructions</a>.</p>
 
@@ -1244,8 +1274,6 @@ function closeVideo(event, container) {
         <li><strong>iPhone and iPad:</strong> Safari. Other browsers may put their controls in different places.</li>
     </ul>
 
-    <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
-
     <h3 id="foot-pedal">2.4 Foot Pedal</h3>
 
     <p>Podium works with the Bluetooth and USB foot pedal page turners commonly used by performing musicians. To your device, these pedals are simply keyboards with only a few keys: each press sends a key, and when that key is an arrow key or Page Up/Down, Podium uses it to turn pages. Many pedals let you choose which key each pedal sends (the setting is usually stored in the pedal itself); if yours sends some other key, such as Space or Enter, set it to send arrow keys or Page Up/Down.</p>
@@ -1255,8 +1283,6 @@ function closeVideo(event, container) {
     <p>The behavior of the arrow keys (and therefore the pedal) is configured in the <a href="#page-numbers" class="chapter-link">Numbers panel</a> (Page Ring → Numbers). You can assign the right/down arrow (and Page Down) to advance a page or jump to the next bookmark, and the left/up arrow (and Page Up) to go back a page or jump to the previous bookmark. The bookmark mode is especially useful for scores with repeats: navigate to the first page of the repeated section and long-press its page number to place a bookmark there, then use the back pedal to snap directly to it when the repeat begins. Pedal navigation stops at the first and last page (or bookmark) rather than wrapping around.</p>
 
     <div class="note">A foot pedal press turns the page at the same speed as a tap on the score. Use the <strong>Pace</strong> slider in the layout panel for the chosen layout to control how fast the page turns — see <a href="#turning-pages" class="chapter-link">Page Turning</a> in Chapter 5.</div>
-
-    <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 
     <h3 id="language">2.5 Using Podium in Your Language</h3>
 
@@ -1269,11 +1295,13 @@ function closeVideo(event, container) {
         <li><strong>Chrome or Edge on desktop:</strong> Right-click an empty part of Podium's background and choose <strong>Translate to…</strong>. Use the browser's translation controls to select a different language if needed.</li>
         <li><strong>Chrome on Android, iPhone, or iPad:</strong> Open the browser's <strong>More</strong> menu (the three dots) and choose <strong>Translate</strong>.</li>
         <li><strong>Safari on iPhone or iPad:</strong> Tap the small page-menu icon (a rectangle) at the left of the address bar, then choose <strong>Translate Website</strong> or <strong>Translate to [language]</strong>. If your language is not offered, check your preferred languages in <strong>Settings → General → Language &amp; Region</strong>. The wording and icon can vary with your system version.</li>
+        <li><strong>Safari on Mac:</strong> Choose <strong>View → Translation</strong> from the menu bar (or click the translation icon in the address bar) and choose your language. If your language is not listed, check your preferred languages in <strong>System Settings → General → Language &amp; Region</strong>.</li>
+        <li><strong>Firefox on desktop:</strong> Click the translation icon in the address bar (or open the browser menu and choose <strong>Translate page…</strong>) and choose your language.</li>
     </ul>
 
-    <p>On touchscreens, long-press still summons Podium's own menu; use the browser controls above for translation. To return to English, open the browser's translation controls and choose to show the original page.</p>
+    <p>On touchscreens, a long press still summons Podium's own menu; use the browser controls above for translation. To return to English, open the browser's translation controls and choose to show the original page.</p>
 
-    <div class="note"><strong>Installed apps:</strong> A PWA may hide the browser toolbar and translation controls. If translation is unavailable there, open <a href="https://studiop5.org/podium" target="_blank">studiop5.org/podium</a> in a normal browser tab and translate it there.</div>
+    <div class="note"><strong>Installed apps:</strong> A PWA may hide the browser toolbar and translation controls. If translation is unavailable there, open <a href="https://studiop5.org/podium" target="_blank" rel="noopener noreferrer">studiop5.org/podium</a> in a normal browser tab and translate it there.</div>
 
     <div class="note"><strong>Automatic translation:</strong> Musical terms and short labels may be translated imperfectly, and longer translations may overflow some controls. Icons can help you recognize the controls; you can also switch back to English whenever needed. Browser translation changes the interface, not the contents of your PDF score.</div>
 
@@ -1297,7 +1325,7 @@ function closeVideo(event, container) {
 
     <h3>Moving and Resizing</h3>
 
-    <p>Everything in Podium—menu, panels, layouts—is resizable and movable.</p>
+    <p>Everything in Podium — menu, panels, layouts — is resizable and movable.</p>
 
     <p><strong>Sand texture:</strong> Notice the sand-like texture on the menu's center grip, panel headers, and sliders. Drag any textured area to move that element.</p>
 
@@ -1313,7 +1341,7 @@ function closeVideo(event, container) {
 
     <h3>Background Gestures</h3>
     <ul>
-        <li><strong>Swipe up:</strong> Toggle menu: reset and center menu / collapse and park it in the upper left</li>
+        <li><strong>Swipe up:</strong> Toggle between resetting and centering the expanded menu, and parking it collapsed in the upper left.</li>
         <li><strong>Swipe down:</strong> Toggle full screen on supported devices. See <a href="#app-screen">Screen</a> for iPhone and iPad.</li>
         <li><strong>Long press:</strong> Summon menu to that spot</li>
     </ul>
@@ -1337,7 +1365,7 @@ function closeVideo(event, container) {
 
     <p>For most Ink Ring and Page Ring tools, tap the cell to activate the tool, then tap or drag on a score page to use it. While the cell stays highlighted, you can use the tool again without returning to the menu. Tap the highlighted cell again to turn the tool off.</p>
 
-    <p>Unavailable cells are grayed out. On launch, only the Score and More cells (inner ring) and Open and New cells (outer ring) are available.</p>
+    <p>Unavailable cells are grayed out. On launch, only the Score, App, and More cells (inner ring) and the Score Ring's Open and New cells (outer ring) are available.</p>
 
     <h4 id="auto-deactivation">Cell Auto-Deactivation</h4>
 
@@ -1370,9 +1398,9 @@ function closeVideo(event, container) {
 
     <h3 id="panels">Panels</h3>
 
-    <p>Menu cells with small diamond-shaped pointers contain hidden panels. To open a panel, drag inward or outward. As long as the drag motion isn't circular, the panel will be revealed&mdash;circular motion rotates the ring instead.</p>
+    <p>Menu cells with small diamond-shaped pointers contain hidden panels. To open a panel, drag inward or outward. As long as the drag motion isn't circular, the panel will be revealed — circular motion rotates the ring instead.</p>
 
-    <div class="note">Revealing a panel does not activate the corresponding cell&mdash;cell activation by tapping is a completely independent gesture. However, once a panel is revealed, double-tapping its textured header can be used to activate or deactivate the cell.</div>
+    <div class="note">Revealing a panel does not activate the corresponding cell — cell activation by tapping is a completely independent gesture.</div>
 
     <p><strong>Moving panels:</strong> Drag from the textured header, or use two fingers (Ctrl-mouse-drag) to drag anywhere on the panel.</p>
 
@@ -1386,7 +1414,18 @@ function closeVideo(event, container) {
 
     <div class="note">Most panels work the same whether closed or hidden. However, panels that run continuously (Metronome, Stopwatch, Clock, Review) will keep running in the background when hidden. For example, a hidden Metronome keeps ticking, but a closed one stops completely.</div>
 
-    <p><strong>Double-tap to activate:</strong> Double-tapping any panel's textured header activates its corresponding menu cell&mdash;exactly as if you had tapped the cell in the ring. If the second tap is a long press (held for about half a second), the cell is also locked. The icon at the left of the header shows the cell's state: while the cell is active, the icon is active too, set on a light background like an active cell's, and while the cell is locked, the cell's lock circle appears above the icon. This is a convenient shortcut for activating or deactivating a tool from its open panel, without reaching for the menu. A detached Edit, Crop, Screen, or Curtain panel has no header: double-tap an empty part of it, away from its buttons and sliders, instead.</p>
+    <p><strong>Double-tap to activate:</strong> Double-tapping any panel's textured header activates its corresponding menu cell — exactly as if you had tapped the cell in the ring. If the second tap is a long press (held for about half a second), the cell is also locked. The icon at the left of the header shows the cell's state: while the cell is active, the icon is active too, set on a light background like an active cell's, and while the cell is locked, the cell's lock circle appears above the icon. This is a convenient shortcut for activating or deactivating a tool from its open panel, without reaching for the menu. A detached Edit, Crop, Screen, or Curtain panel has no header: double-tap an empty part of it, away from its buttons and sliders, instead.</p>
+
+    <h4 id="detached-panels">Detached Panels</h4>
+
+    <p>Several panels let you simplify your layout by detaching their controls or graphical contents onto the background: drag the panel's contents out of its frame and drop them anywhere on screen. This works with the <strong>Edit</strong> panel (Ink Ring), <strong>Crop</strong> panel (Page Ring), <strong>Curtain</strong> and <strong>Screen</strong> panels (App Ring), and the <strong>Metronome</strong>, <strong>Stopwatch</strong>, <strong>Clock</strong>, <strong>Volume</strong>, and <strong>Keyboard</strong> panels (More Ring).</p>
+
+    <figure>
+        <img src="assets/moredetach.jpg" alt="Detached panels">
+        <figcaption>Detached panels on background</figcaption>
+    </figure>
+
+    <p>Reposition detached panels by touch-dragging, and resize them with two-finger pinch-zoom (or Ctrl+wheel). To hide a detached panel, simply fling it. To close and delete a detached panel, drag out the panel from the menu again, then tap the panel's X button.</p>
 
     <h3>Buttons</h3>
 
@@ -1413,7 +1452,7 @@ function closeVideo(event, container) {
     </figure>
     <h3>Browser Tab Naming</h3>
 
-    <p>Podium can run in multiple browser tabs simultaneously, sharing a common <a href="#page-export-import">buffer</a> between them. Tabs of the web app (<a href="https://studiop5.org/podium" target="_blank">studiop5.org/podium</a>) share one buffer, and tabs of the browser extension share another; transferring across these boundaries is not possible. To distinguish tabs, each is assigned a short musical identifier drawn from dynamics and solfege: <em>do, re, mi, fa, so, la, ti, ff, mf, mp, pp, sf</em>. When a score is loaded, the browser tab displays the score's file name; otherwise it shows <em>Podium</em> followed by the tab's identifier in parentheses, for example <em>Podium (do)</em>. Extension tabs use square brackets instead, like <em>Podium [do]</em>, so you can tell at a glance whether a tab is running the web app or the browser extension. In theory, up to 12 Podium tabs can be open at the same time. Keep in mind that each tab consumes additional browser memory and processing resources, so opening more than two or three can be impractical.</p>
+    <p>Podium can run in multiple browser tabs simultaneously, sharing a common <a href="#page-export-import">buffer</a> between them. Tabs of the web app (<a href="https://studiop5.org/podium" target="_blank" rel="noopener noreferrer">studiop5.org/podium</a>) share one buffer, and tabs of the browser extension share another; transferring across these boundaries is not possible. To distinguish tabs, each is assigned a short musical identifier drawn from dynamics and solfege: <em>do, re, mi, fa, so, la, ti, ff, mf, mp, pp, sf</em>. When a score is loaded, the browser tab displays the score's file name; otherwise it shows <em>Podium</em> followed by the tab's identifier in parentheses, for example <em>Podium (do)</em>. Extension tabs use square brackets instead, like <em>Podium [do]</em>, so you can tell at a glance whether a tab is running the web app or the browser extension. In theory, up to 12 Podium tabs can be open at the same time. Keep in mind that each tab consumes additional browser memory and processing resources, so opening more than two or three can be impractical.</p>
 
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 </section>
@@ -1423,7 +1462,7 @@ function closeVideo(event, container) {
 
     <p>Manage scores stored as PDF files.</p>
 
-    <p>Most of the Score Ring's cells are grayed out until a score is Opened, or until a New, empty score is created.</p>
+    <p>Most of the Score Ring's cells are grayed out until you open a score or create a new, empty one.</p>
 
     <div class="note">In Podium, only one score can be open at a time in each browser window or tab. When opening a score, if the current score has unsaved changes, those changes will be lost. For this reason, you'll be prompted to confirm. You can open multiple scores simultaneously by opening Podium in additional browser windows or tabs. The <a href="#page" class="chapter-link">Page Ring</a> allows you to copy pages between scores opened in different windows.</div>
 
@@ -1433,15 +1472,15 @@ function closeVideo(event, container) {
     </figure>
 
     <ul>
-        <li><strong>Open (drag):</strong> Drag out to reveal a Panel that opens stored PDF score files from digital storage</li>
-        <li><strong>Open (tap):</strong> After a score is open, tapping this cell reverts the score to its saved state</li>
-        <li><strong>Save</strong> (drag) works like <strong>Save As</strong>. It opens the Save panel so you can choose a new name or location.</li>
-        <li><strong>Save</strong> (tap) saves to the current destination when available. See <a href="#score-quick-save" class="chapter-link">Tapping Save</a> for when the browser or Podium asks where to save.</li>
-        <li><strong>New (drag):</strong> Drag out to reveal a Panel that configures properties of newly created scores</li>
-        <li><strong>New (tap):</strong> Tap this cell to create a new, empty score</li>
-        <li><strong>Close (tap):</strong> Close the current score</li>
-        <li><strong>Print (drag):</strong> Drag out to reveal a Panel used to print the current score</li>
-        <li><strong>Details (drag):</strong> Drag out to reveal a Panel showing detailed information about the score</li>
+        <li><strong>Open (drag):</strong> Drag out to reveal a panel that opens stored PDF score files from digital storage.</li>
+        <li><strong>Open (tap):</strong> After a score is open, tapping this cell reverts the score to its saved state.</li>
+        <li><strong>Save (drag):</strong> Works like <strong>Save As</strong>, opening the Save panel so you can choose a new name or location.</li>
+        <li><strong>Save (tap):</strong> Saves to the current destination when available. See <a href="#score-quick-save" class="chapter-link">Tapping Save</a> for when the browser or Podium asks where to save.</li>
+        <li><strong>New (drag):</strong> Drag out to reveal a panel that configures properties of newly created scores.</li>
+        <li><strong>New (tap):</strong> Tap this cell to create a new, empty score.</li>
+        <li><strong>Close (tap):</strong> Close the current score.</li>
+        <li><strong>Print (drag):</strong> Drag out to reveal a panel used to print the current score.</li>
+        <li><strong>Details (drag):</strong> Drag out to reveal a panel showing detailed information about the score.</li>
     </ul>
 
     <h3 id="score-open-save">4.1 Score Ring: Open, Save<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-open"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-save"/></svg></h3>
@@ -1464,11 +1503,11 @@ function closeVideo(event, container) {
 
     <h4>Opening Scores</h4>
 
-    <p>Tap a PDF score file in the Open Panel to download and display that score.</p>
+    <p>Tap a PDF score file in the Open panel to download and display that score.</p>
 
     <figure>
-        <img src="assets/scoreopen.jpg" alt="Open Panel">
-        <figcaption>Open Panel showing cloud storage tabs and file list</figcaption>
+        <img src="assets/scoreopen.jpg" alt="Open panel">
+        <figcaption>Open panel showing cloud storage tabs and file list</figcaption>
     </figure>
 
     <p>The Menu's Open cell is also tappable. With a score already open, tapping the Open cell reloads the current file (i.e. "revert to saved").</p>
@@ -1513,28 +1552,28 @@ function closeVideo(event, container) {
 
     <h4 id="firefox-settings">Firefox Download Settings</h4>
 
-    <p>When Firefox downloads the PDF, it uses the location set in <strong>Settings &rarr; Downloads</strong>. On desktop, enable the option to ask where to save files if you want to choose a location each time. In some versions, the <strong>Downloads</strong> settings are under <strong>General</strong>. See <a href="https://support.mozilla.org/en-US/kb/where-find-and-manage-downloaded-files-firefox" target="_blank">Firefox's download settings guide</a>.</p>
+    <p>When Firefox downloads the PDF, it uses the location set in <strong>Settings &rarr; Downloads</strong>. On desktop, enable the option to ask where to save files if you want to choose a location each time. In some versions, the <strong>Downloads</strong> settings are under <strong>General</strong>. See <a href="https://support.mozilla.org/en-US/kb/where-find-and-manage-downloaded-files-firefox" target="_blank" rel="noopener noreferrer">Firefox's download settings guide</a>.</p>
 
     <div class="note">Firefox on Android, iPhone, and iPad is not recommended for use with Podium. On these devices, use Chrome (Android) or Safari (iPhone/iPad) for the best experience.</div>
 
-    <h4>Copy Protection and Restricted PDFs</h4>
+    <h4>Copy-Protected and Restricted PDFs</h4>
 
-    <p>Podium automatically detects PDF files that use advanced features (such as JBIG2 or JPEG 2000 compression) that are not natively supported by web browsers. It also detects files with security restrictions that prevent modifications. When such a file is opened, Podium will display a warning dialog.</p>
+    <p>Some PDF files carry security restrictions that prevent modifications. While you can still view and annotate a copy-protected score in Podium, Podium cannot save your annotations, metadata, or page changes back to the file. If you try to save one, Podium offers to save an unmodified copy of the original PDF instead, so you can still back it up to local or cloud storage. (See <a href="#score-print" class="chapter-link">Print</a> and <a href="#page-merge" class="chapter-link">Merge</a> for how those tools handle copy-protected scores.)</p>
 
-    <p>While you can still view and annotate these restricted files within Podium, the PDF standard may prevent Podium from saving your annotations, metadata, or page changes (like insertions or deletions) back to the file. If you attempt to save a protected document, Podium will offer you the option to save a "clean," original copy of the PDF instead. This fallback save ensures you can still back up the document to your local or cloud storage, even if your Podium modifications cannot be preserved.</p>
+    <p>Podium also warns you when a PDF uses features such as JBIG2 or JPEG 2000 compression or unsupported fonts, which browsers may not render correctly.</p>
 
     <h3 id="score-new">4.2 Score Ring: New<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-new-score"/></svg></h3>
 
     <p>Create new, empty scores.</p>
 
-    <p>New empty scores are created by activating the New cell. The newly created score is made using the number of pages, size, and background color and opacity specified in the New Panel. Each new score is given a default name (e.g. "Opus 42"). If desired, use the <a href="#score-details">Details Panel</a> to rename.</p>
+    <p>New empty scores are created by activating the New cell. The newly created score is made using the number of pages, size, and background color and opacity specified in the New panel. Each new score is given a default name (e.g. "Opus 42"). If desired, use the <a href="#score-details">Details panel</a> to rename.</p>
 
     <figure>
-        <img src="assets/scorenew.jpg" alt="New Panel">
-        <figcaption>New Panel showing page count, size options, and background settings</figcaption>
+        <img src="assets/scorenew.jpg" alt="New panel">
+        <figcaption>New panel showing page count, size options, and background settings</figcaption>
     </figure>
 
-    <p>The New Panel allows you to configure:</p>
+    <p>The New panel allows you to configure:</p>
     <ul>
         <li><strong>Number of Pages:</strong> Set the initial number of pages in the score (you can add or remove pages later using the Page Ring)</li>
         <li><strong>Page Size:</strong> A dropdown menu allows you to pick from standard page sizes (Letter, Legal, A4, etc.) or specify custom dimensions</li>
@@ -1573,20 +1612,20 @@ function closeVideo(event, container) {
     <div class="note"><strong>Android:</strong> Chrome does not support automatic print dialogs for PDFs either. After tapping Print, a message reminds you what to do, and its <strong>Open</strong> button opens your PDF in a new tab. From there, tap the <strong>&#x22EE;</strong> menu and choose <strong>Print</strong>.</div>
 
     <div class="note">Large scores or scores with particularly dense or poorly encoded, unoptimized PDF content can fail while printing. If you encounter printing failures, try printing the score in several smaller sections by specifying different page ranges. The Print panel reminds you of this while its range is more than 100 pages.</div>
-    <div class="note"><strong>Copy protected scores:</strong> A copy protected PDF that permits printing is printed as it was opened: Print sends the original file straight to the browser's print dialog (where you can choose its pages), or, if the browser can't print it that way, opens it in a new tab to print from there. None of your changes are printed: no Ink, no crops, and no added, cut, or moved pages. One that doesn't permit printing can't be printed: its Print cell is disabled.</div>
+    <div class="note"><strong>Copy-protected scores:</strong> A copy-protected PDF that permits printing is printed as it was opened: Print sends the original file straight to the browser's print dialog (where you can choose its pages), or, if the browser can't print it that way, opens it in a new tab to print from there. None of your changes are printed: no Ink, no crops, and no added, cut, or moved pages. One that doesn't permit printing can't be printed: its Print cell is disabled.</div>
 
     <h3 id="score-details">4.5 Score Ring: Details<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-details"/></svg></h3>
 
-    <p>The Details Panel displays comprehensive information about the currently open score.</p>
+    <p>The Details panel displays comprehensive information about the currently open score.</p>
 
     <figure>
-        <img src="assets/scoredetails.jpg" alt="Details Panel">
-        <figcaption>Details Panel showing score metadata and display options</figcaption>
+        <img src="assets/scoredetails.jpg" alt="Details panel">
+        <figcaption>Details panel showing score metadata and display options</figcaption>
     </figure>
 
-    <p><strong>File Name:</strong> At the top of the panel is an editable field showing the score's file name. Edit this field to rename the score before saving. The .pdf extension is shown at the end of the field but isn't part of what you edit&mdash;it's always kept.</p>
+    <p><strong>File Name:</strong> At the top of the panel is an editable field showing the score's file name. Edit this field to rename the score before saving. The .pdf extension is shown at the end of the field but isn't part of what you edit — it's always kept.</p>
 
-    <p><strong>Information:</strong> Below the file name, the panel lists where the score came from (its source, path and file size), its number of pages and of <a href="#bookmarks" class="chapter-link">bookmarks</a>, any restrictions the PDF places on it, and its page size, in millimeters (naming common paper sizes such as A4 or Letter), points and inches. <strong>Created</strong> and <strong>Modified</strong> are Podium's own dates: when Podium first opened the score and when it last saved it. When the score has bookmarks, a <strong>Clear</strong> button beside their number removes them all, after asking you to confirm: it can't be undone.</p>
+    <p><strong>Information:</strong> Below the file name, the panel lists where the score came from (its source, path, and file size), its number of pages and <a href="#bookmarks" class="chapter-link">bookmarks</a>, any restrictions the PDF places on it, and its page size, in millimeters (naming common paper sizes such as A4 or Letter), points, and inches. <strong>Created</strong> and <strong>Modified</strong> are Podium's own dates: when Podium first opened the score and when it last saved it. When the score has bookmarks, a <strong>Clear</strong> button beside their number removes them all, after asking you to confirm: it can't be undone.</p>
 
     <p><strong>Original PDF:</strong> If the score came from a PDF file, the last section of the panel shows that PDF's own metadata, such as its title, author, the program that created it, and its creation and modification dates. This is a record of the score's provenance: Podium keeps it unchanged when it saves the score, and shows each field under the name the PDF itself uses (for example, <em>CreationDate</em> and <em>ModDate</em>), so there's no doubt about which field is which.</p>
 
@@ -1627,21 +1666,18 @@ function closeVideo(event, container) {
 
     <div class="note">Every page in the layout occupies a frame as wide as the score's widest page and as tall as its tallest, measured before cropping. Podium centers smaller pages in that frame by default. See <a href="#details-page-sizing" class="chapter-link">Page Sizing</a> in the Details panel for the options.</div>
 
-    <h4 id="turning-pages">Page Turning</h4>
+    <h3 id="turning-pages">Page Turning</h3>
     <p>Book, Horizontal, and Vertical layouts all support four ways to navigate pages:</p>
     <ul>
       <li><strong>Tap:</strong> Turns the page at a controlled speed set by the layout's <strong>Pace</strong> setting (configured in its panel). For Book layout, Pace is in seconds/flip; for Horizontal and Vertical, it is seconds/snap.</li>
       <li><strong>Drag:</strong> Touch and drag the page, pause, then lift. In Book layout, the page will <em>flip</em> forward or <em>flop</em> back to its original position depending on whether you release beyond the book's central spine. In Horizontal and Vertical layouts, the layout snaps to the nearest snap boundary, as determined by the layout's <strong>Snap</strong> setting. When Snap is disabled, a drag will scroll the layout freely without snapping to page boundaries. In all cases, the speed of the snap, flip, or flop is determined by the <strong>Pace</strong> setting.</li>
-      <li><strong>Fling:</strong> Drag quickly and release with momentum. The speed of the fling drives the turn — fling quickly for a fast turn, slowly for a slow one. The Pace setting is ignored. In Horizontal and Vertical layouts with Snap disabled, a fling will scroll freely until the layout runs out of kinetic energy.</li>
-    </ul>
-
-   <div class="note">Fling speed is measured only in the horizontal direction (or vertical direction, for the Vertical layout). Flinging with a straight, horizontal motion gives the fastest result for a given effort. To produce a controlled slow page turn, try flinging at an angle (say, 45°). For some, this is easier to execute than trying to perform a slow, purely horizontal movement.</div>
-
-    <ul>
+      <li><strong>Fling:</strong> Drag quickly and release with momentum. The speed of the fling drives the turn — fling quickly for a fast turn, slowly for a slow one. The Pace setting is ignored. In Horizontal and Vertical layouts with Snap disabled, a fling will scroll freely until the layout runs out of kinetic energy.
+        <div class="note">Fling speed is measured only in the horizontal direction (or vertical direction, for the Vertical layout). Flinging with a straight, horizontal motion gives the fastest result for a given effort. To produce a controlled slow page turn, try flinging at an angle (say, 45°). For some, this is easier to execute than trying to perform a slow, purely horizontal movement.</div>
+      </li>
       <li><strong>Pager:</strong> Book, Horizontal, and Vertical layouts have gutters to the left and right of the score (top and bottom in Vertical layout), each containing a draggable page number called the <em>pager cursor</em>. The left cursor shows the page number of the first visible page; the right cursor shows the last. Drag a cursor to navigate quickly through the score. As you drag, a floating readout follows your pointer showing the selected page number — useful when your finger is obscuring the cursor itself. For finer control in a large score, drag the cursor away from the gutter: the further away, the greater the sensitivity, making it easy to land precisely on an individual page. The pager can be toggled on or off using the <strong>Numbers</strong> button on the layout's corresponding panel. When off, the gutter becomes very narrow and the page number is hidden, but dragging on the gutter still navigates the score and the floating readout remains visible.</li>
     </ul>
 
-    <h4 id="bookmarks">Bookmarks</h4>
+    <h3 id="bookmarks">Bookmarks</h3>
     <p>Bookmarks mark pages for quick navigation. In Book, Horizontal, and Vertical layouts, first navigate to the desired page, then long-press its page number to toggle a bookmark on or off. Bookmarks appear as colored tabs along the edge of the layout; press any tab to jump directly to that page. In Table layout, long-press on a page to make it current and toggle its bookmark state: a bookmarked page shows its page number on a ribbon of the bookmark's color. Bookmarks are saved with the score.</p>
     <p>The thickness of each bookmark tab corresponds to one page's position in the pager, so tabs are thinner in longer scores — giving a visual sense of how many pages the score contains. Each pager cursor sits at its own page's position, so when that page is bookmarked, its page number lines up with the tab. A new bookmark is always given a color different from its nearest neighbors', so bookmarks next to each other are easy to tell apart.</p>
     <p>When dragging a pager cursor over a bookmarked page, the floating readout is painted in that bookmark's color, making it easy to navigate to a specific bookmark even when several adjacent tabs are too small to press directly.</p>
@@ -1667,7 +1703,7 @@ function closeVideo(event, container) {
 
     <div class="note">In addition to being aesthetically pleasing, the Book layout allows you to practice with page turns the way you would in performance using a physical score. This helps build muscle memory for when and how to turn pages during actual performances.</div>
 
-    <p>The Book Panel's Fit buttons determine the score's initial sizing:</p>
+    <p>The Book panel's Fit buttons determine the score's initial sizing:</p>
     <ul>
         <li><strong>Auto:</strong> picks between Width and Height such that the entire score is on screen</li>
         <li><strong>None:</strong> sized as indicated in PDF file: Podium maps PDF "points" (1/72 inch) 1:1 with "CSS pixels" (standard screen units)</li>
@@ -1679,9 +1715,9 @@ function closeVideo(event, container) {
 
     <p>The panel's <strong>Pace:</strong> slider determines how quickly pages turn when tapped or dragged.</p>
 
-    <p>The Book Panel's <strong>Numbers</strong> toggle, under Show, turns page numbers on or off. Current page numbers are shown at the left and right sides of the layout: drag the page number to quickly flip to other pages.</p>
+    <p>The Book panel's <strong>Numbers</strong> toggle, under Show, turns page numbers on or off. Current page numbers are shown at the left and right sides of the layout: drag the page number to quickly flip to other pages.</p>
 
-    <div class="note">Physical books must have an even number of pages, as each page has 2 sides. If the PDF score file contains an odd number of pages, the last page is displayed on the right (back inside cover position) and cannot be flipped to the left.</div>
+    <div class="note">Physical books must have an even number of pages, since each sheet has two sides (front and back). If the PDF score file contains an odd number of pages, the last page is displayed on the right (back inside cover position) and cannot be flipped to the left.</div>
 
     <h3 id="layout-horizontal">5.2 Layout Ring: Horizontal<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-horizontal-scroll"/></svg></h3>
 
@@ -1701,7 +1737,7 @@ function closeVideo(event, container) {
         <p class="video-status" role="status"></p>
     </figure>
 
-    <p>The Horizontal Panel's Fit buttons determine the layout's initial size:</p>
+    <p>The Horizontal panel's Fit buttons determine the layout's initial size:</p>
     <ul>
         <li><strong>Auto:</strong> picks between Width and Height such that the entire score is on screen.</li>
         <li><strong>None:</strong> sized as indicated in PDF file (Podium maps PDF "points" 1:1 with "CSS pixels").</li>
@@ -1711,7 +1747,7 @@ function closeVideo(event, container) {
 
     <p>After initial layout, use 2 fingers to pinch-pan-zoom the score to move/resize as desired. Mouse users: Ctrl-drag/Ctrl-wheel (Ctrl-Shift-wheel for extra precision).</p>
 
-    <p>The panel's <strong>Show:</strong> slider determines how many pages are visible at a time (from 1-8)</p>
+    <p>The panel's <strong>Show:</strong> slider determines how many pages are visible at a time (from 1 to 8).</p>
 
     <p>The panel's <strong>Snap:</strong> slider determines how many pages the scroll advances when a page is tapped, dragged, or flung, ensuring that after a scroll, the leftmost and rightmost pages align with the left and right pager cursors. Move the Snap: slider all the way to the left to completely disable page snapping. The next setting, one step to the right, is <strong>visible</strong>: each scroll advances by the part of the score visible on screen, whatever its size, so if you've zoomed in until a page is bigger than the screen, each turn brings the next unseen part into view. You can also set the slider to snap to 1/2, 1/3, or 1/4 page boundaries.</p>
 
@@ -1739,18 +1775,20 @@ function closeVideo(event, container) {
         <p class="video-status" role="status"></p>
     </figure>
 
-    <p>Settings for this layout function identically to the Horizontal Layout: see the previous section.</p>
+    <p>Settings for this layout function identically to the Horizontal layout: see the previous section.</p>
 
-    <div class="note">If you have a foot pedal, try using a very slow <strong>Pace:</strong> setting with Vertical Layout. If you set the <strong>Snap:</strong> value to, say, 1/2 a page, and use a pace around 8 seconds/snap, then a foot pedal press will cause the page to scroll upward gradually as you read it, allowing you to easily read across the boundary between one page and the next. This technique is illustrated in the video above.</div>
+    <div class="note">If you have a foot pedal, try using a very slow <strong>Pace:</strong> setting with Vertical layout. If you set the <strong>Snap:</strong> value to, say, 1/2 a page, and use a pace around 8 seconds/snap, then a foot pedal press will cause the page to scroll upward gradually as you read it, allowing you to easily read across the boundary between one page and the next. This technique is illustrated in the video above.</div>
 
     <div class="note"><strong>Try disabling Snap.</strong> Slide the Snap slider all the way to the left to turn it off. With snapping disabled, pages scroll freely and continuously, letting you position the score exactly where you need it. You can line up the bottom of one page directly above the top of the next, eliminating the visual interruption between pages. </div>
 
     <figure>
-        <img src="assets/layoutphone.jpg" alt="Vertical layout on smartphone">
+        <div class="phone-frame">
+            <img src="assets/layoutphone.jpg" width="658" height="370" alt="Vertical layout on smartphone">
+        </div>
         <figcaption>Vertical layout on smartphone</figcaption>
     </figure>
 
-    <div class="note">For viewing on a smartphone or small tablet, Vertical layout often gives the best experience. Smartphones work best in landscape orientation. Activate full-screen mode, turn off Numbers, set Page Fit: Width, Show: 1 page, and Snap: disabled. Dismiss the Panel, either by tapping the close button's X, or by simply flinging the panel. Then thumb-scroll through the score. It helps to add a blank page at the end of the score, so that the bottom of the last page can be scrolled fully into view.</div>
+    <div class="note">For viewing on a smartphone or small tablet, Vertical layout often gives the best experience. Smartphones work best in landscape orientation. Activate full-screen mode, turn off Numbers, set Page Fit: Width, Show: 1 page, and Snap: disabled. Dismiss the panel, either by tapping the close button's X, or by simply flinging the panel. Then thumb-scroll through the score. It helps to add a blank page at the end of the score, so that the bottom of the last page can be scrolled fully into view.</div>
 
     <h3 id="layout-table">5.4 Layout Ring: Table<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-table"/></svg></h3>
 
@@ -1777,7 +1815,7 @@ function closeVideo(event, container) {
     <div class="note">Only the current page can hold new annotations, but with an Ink cell active you can start on any page: it becomes current as you start, and your stroke, text box, or symbol lands where you put it. See the <a href="#ink" class="chapter-link">Ink Ring</a> chapter for details on annotations.</div>
 
 
-    <p>The Table Layout Panel's Fit buttons determine the layout's initial size:</p>
+    <p>The Table layout panel's Fit buttons determine the layout's initial size:</p>
     <ul>
         <li><strong>Width:</strong> sized to fit the width of the screen.</li>
         <li><strong>Height:</strong> sized to fit the height of the screen.</li>
@@ -1805,14 +1843,14 @@ function closeVideo(event, container) {
 
     <p>The panel's <strong>Marked</strong> toggle turns the layout into an index of the score. When it's active, only <a href="#bookmarks" class="chapter-link">bookmarked</a> pages are shown, and each bookmarked page stands for its <em>section</em>: itself, plus every page after it, up to the next bookmark, or to the end of the score.</p>
 
-    <p>The score's first page is implicitly bookmarked, so a score with no bookmarks will show exactly one page. The <a href="#page-merge" class="chapter-link">Merge</a> and Import dialogs' <strong>Mark</strong> toggle button, when active, bookmarks the first page they insert, so a score built from other scores, such as a <a href="#howto-setlists" class="chapter-link">set list</a>, is automatically divided into its constituent scores.</p>
+    <p>The score's first page is implicitly bookmarked, so a score with no bookmarks will show exactly one page. The <a href="#page-merge" class="chapter-link">Merge</a> and <a href="#page-export-import" class="chapter-link">Import</a> dialogs' <strong>Mark</strong> toggle button, when active, bookmarks the first page they insert (and the page following the inserted pages, if any), so a score built from other scores, such as a <a href="#howto-setlists" class="chapter-link">set list</a>, is automatically divided into its constituent scores.</p>
 
     <p>With <strong>Marked</strong> active, what you do to a page, you do to its whole section:</p>
     <ul>
         <li><strong>Quick navigation:</strong> each page shows, in its top right corner, how many pages its section holds. Tap a page to make it current. Page Down, the arrow keys, and a <a href="#foot-pedal" class="chapter-link">foot pedal</a> step from one section to the next. Switch to another layout, and it will open at the current page.</li>
         <li><strong>Reorder:</strong> drag a page to a new place to move its whole section there. Pages split apart only between sections, so a section is never broken up.</li>
         <li><strong>Remove:</strong> drag a page off the table to cut its whole section. One Undo brings it all back. Note: the last section left can't be cut, because Podium enforces that every score must have at least one page.</li>
-        <li><strong>Use the Page Ring:</strong> its <a href="#page" class="chapter-link">cells</a> act on sections. Cut, Copy, Export and Flatten take the whole section, while Add, Paste, Import and Merge put their pages before or after it. <a href="#crop-sections" class="chapter-link">Crop</a> crops the whole section.</li>
+        <li><strong>Use the Page Ring:</strong> its <a href="#page" class="chapter-link">cells</a> act on sections. Cut, Copy, Export, and Flatten take the whole section, while Add, Paste, Import, and Merge put their pages before or after it. <a href="#crop-sections" class="chapter-link">Crop</a> crops the whole section.</li>
         <li><strong>Join sections:</strong> long-press a page to remove its bookmark: its section joins the one before it. To split a section, turn <strong>Marked</strong> off, and bookmark the page where the new section should start.</li>
     </ul>
 
@@ -1832,7 +1870,7 @@ function closeVideo(event, container) {
 
     <div class="note">Turn Marked off to see, and work on, single pages again. Marked is saved with the score's other settings whenever the score is saved.</div>
 
-    <div class="note">To ease memory usage, the Table Layout shows low-resolution copies of all pages except the current page. These copies must all be generated before the Table Layout can be drawn: this may take several seconds to several minutes, depending on score size and complexity.</div>
+    <div class="note">To ease memory usage, the Table layout shows low-resolution copies of all pages except the current page. These copies must all be generated before the Table layout can be drawn: this may take several seconds to several minutes, depending on score size and complexity.</div>
 
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 </section>
@@ -1847,21 +1885,21 @@ function closeVideo(event, container) {
         <figcaption>Ink Ring menu cells</figcaption>
     </figure>
 
-    <p>The Ink Ring's cells add annotation objects—staves, music symbols, text boxes, external images, and line drawings—to score pages. Tap any cell to activate it, then touch any score page to start drawing, to insert a symbol, image, or text box, or to perform any of the Ring's other actions: cut, copy, paste, grid, or edit.</p>
+    <p>The Ink Ring's cells add annotation objects — staves, music symbols, text boxes, external images, and line drawings — to score pages. Tap any cell to activate it, then touch any score page to start drawing, to insert a symbol, image, or text box, or to perform any of the Ring's other actions: cut, copy, paste, grid, or edit.</p>
 
     <div class="note">Normally, any gestures made on score pages are interpreted as page navigation commands. However, if the Ink Ring is selected, and if it has an activated cell, that cell's action will be performed instead.</div>
 
     <div class="note">Ink tools turn off after four seconds of inactivity. To keep one active for repeated use, long-press its cell to <a href="#cell-locking" class="chapter-link">lock it on</a>.</div>
 
-    <h3>Tools Overview:</h3>
+    <h3>Tools Overview</h3>
 
-    <p><strong>Pencil, Pen:</strong> line drawing tools. They are functionally identical; however, using their associated panels, they can be configured differently (color, line width, etc.) so that two different line types are immediately available for use.</p>
+    <p><strong>Pen, Pencil:</strong> Line drawing tools. They are functionally identical; however, using their associated panels, they can be configured differently (color, line width, etc.) so that two different line types are immediately available for use.</p>
 
     <p><strong>Rastrum:</strong> A tool for drawing staves. More generally, a tool that draws a settable number of parallel lines, either horizontally or vertically. Consequently, the tool can also be used for medieval/renaissance staves, lute and guitar tablatures, chord diagrams, and so on.</p>
 
-    <p><strong>Text:</strong> adds editable, multi-line text boxes to a page.</p>
+    <p><strong>Text:</strong> Adds editable, multi-line text boxes to a page.</p>
 
-    <p><strong>Symbols:</strong> adds individual music symbols. The Symbol cell's panel provides access to the several thousand music glyphs contained in the included Bravura music font.</p>
+    <p><strong>Symbols:</strong> Adds individual music symbols. The Symbols cell's panel provides access to the several thousand music glyphs contained in the included Bravura music font.</p>
 
     <p><strong>Cut, Copy, Paste:</strong> Each annotation is an independent object that can be cut, copied, pasted, or transformed. To cut or copy an object, tap the Cut or Copy cell, then tap the target object on the score page. Then, if desired, tap the Paste cell, then tap the score page where you want to paste the previously Cut/Copied object.</p>
 
@@ -1869,7 +1907,7 @@ function closeVideo(event, container) {
 
     <p><strong>Grid:</strong> Displays a configurable drawing grid over the page.</p>
 
-    <p><strong>Edit:</strong> while active, tapping on any existing annotation allows it to be selected, moved, rotated, or resized. Drag out to reveal a panel with buttons to precisely move, resize, or rotate annotation objects.</p>
+    <p><strong>Edit:</strong> While active, tapping on any existing annotation allows it to be selected, moved, rotated, or resized. Drag out to reveal a panel with buttons to precisely move, resize, or rotate annotation objects.</p>
 
     <h3 id="ink-pen-pencil">6.1 Ink Ring: Pen, Pencil<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-pen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-pencil"/></svg></h3>
 
@@ -1885,7 +1923,7 @@ function closeVideo(event, container) {
     <p>The Color section is a row of round chips:</p>
     <ul>
         <li><strong>Current color</strong> (the large chip on the left): tap it to invoke the browser's native color chooser.</li>
-        <li><strong>Recent colors</strong> (the smaller chips): the colors you've used most recently. Tap one to use it right away. The list is shared by every panel with a Color section, so a color you choose for the Pen is ready in the Pencil, Rastrum, Text and Symbols panels too.</li>
+        <li><strong>Recent colors</strong> (the smaller chips): the colors you've used most recently. Tap one to use it right away. The list is shared by every panel with a Color section, so a color you choose for the Pen is ready in the Pencil, Rastrum, Text, and Symbols panels too.</li>
         <li><strong>Opacity</strong> (the circle on the right): tap it to reveal a slider that adjusts opacity.</li>
     </ul>
 
@@ -1894,7 +1932,7 @@ function closeVideo(event, container) {
         <li><strong>Free:</strong> unconstrained drawing.</li>
         <li><strong>L-R:</strong> constrained to horizontal, left to right straight lines.</li>
         <li><strong>T-B:</strong> constrained to vertical, top to bottom straight lines.</li>
-        <li><strong>Slope:</strong> draws a straight line between two points with no angle restrictions</li>
+        <li><strong>Slope:</strong> draws a straight line between two points with no angle restrictions.</li>
     </ul>
 
     <p><strong>Drawing a dot:</strong> A quick tap on the page does not leave a mark, so that an accidental touch cannot add a stray dot that might go unnoticed, especially with a thin line. To draw a single dot on purpose, touch the page and hold still for a moment (about a quarter of a second) before lifting. This applies to every drawing style.</p>
@@ -1905,7 +1943,7 @@ function closeVideo(event, container) {
 
     <figure>
         <div class="video-container">
-            <img src="assets/inkrastrum.jpg" alt="Rastrum Panel">
+            <img src="assets/inkrastrum.jpg" alt="Rastrum panel">
             <button type="button" class="play-overlay" aria-label="Play silent video: Draw a rastrum" onclick="playVideo(this.parentElement)">Watch</button>
             <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
             <video aria-label="Draw a rastrum (silent demonstration)" controls preload="none" tabindex="0">
@@ -1913,17 +1951,17 @@ function closeVideo(event, container) {
                 Your browser does not support the video tag.
             </video>
         </div>
-        <figcaption>Rastrum Panel showing 5-line staff, staff with barlines, renaissance lute staff, plainchant staff, guitar and mandolin chord charts</figcaption>
+        <figcaption>Rastrum panel showing 5-line staff, staff with barlines, renaissance lute staff, plainchant staff, guitar and mandolin chord charts</figcaption>
         <p class="video-status" role="status"></p>
     </figure>
 
-    <p>The tool's name comes from the Latin word for "rake": a multi-nibbed writing instrument used to draw the parallel lines of musical staves on manuscript paper. Podium's Rastrum extends this concept, allowing you to draw up to 60 parallel lines with optional bar lines.</p>
+    <p>The tool's name comes from the Latin word for "rake": a multi-nibbed writing instrument used to draw the parallel lines of musical staves on manuscript paper. Podium's Rastrum extends this concept, allowing you to draw up to 60 parallel lines with optional barlines.</p>
 
     <p>The tool is used by first touching the page, then dragging to define the rastrum object's length.</p>
 
     <p>Set the style to L-R or T-B to draw horizontally or vertically. The T-B setting is useful for making chord charts for guitar, ukulele, mandolin, and other fretted instruments. Once drawn, a rastrum object can always be rotated using the Edit tool.</p>
 
-    <p><strong>Staff Space:</strong> In music typography, a staff space is the standard unit of measurement: the distance from one staff line to the next. All musical elements&mdash;noteheads, rests, clefs, accidentals&mdash;are sized relative to this unit, so that notation scales consistently regardless of the physical size of the staff. A standard notehead, for example, is designed to fill the space between two adjacent lines. The staff space panel setting determines the distance in pixels between staff lines. Matching this value with the staff space setting in the <a href="#ink-symbols" class="chapter-link">Symbols tool</a> ensures that staves and symbols are correctly sized for each other.</p>
+    <p><strong>Staff Space:</strong> In music typography, a staff space is the standard unit of measurement: the distance from one staff line to the next. All musical elements — noteheads, rests, clefs, accidentals — are sized relative to this unit, so that notation scales consistently regardless of the physical size of the staff. A standard notehead, for example, is designed to fill the space between two adjacent lines. The staff space panel setting determines the distance in pixels between staff lines. Matching this value with the staff space setting in the <a href="#ink-symbols" class="chapter-link">Symbols tool</a> ensures that staves and symbols are correctly sized for each other.</p>
 
     <p><strong>Width:</strong> Sets the thickness of staff lines. Move the slider all the way to the left for Auto, which uses the default recommended thickness for the Bravura font at the current Staff Space value.</p>
 
@@ -1938,8 +1976,8 @@ function closeVideo(event, container) {
     <p>Tap elsewhere on the page to finish editing, then tap where you want the next box. You can <a href="#cell-locking" class="chapter-link">lock Text on</a> with a long press if you plan to add several boxes.</p>
 
     <figure>
-        <img src="assets/inktext.jpg" alt="Text Panel">
-        <figcaption>Text Panel</figcaption>
+        <img src="assets/inktext.jpg" alt="Text panel">
+        <figcaption>Text panel</figcaption>
     </figure>
 
     <p>Drag out from the <strong>Text</strong> cell to open its panel and adjust the text settings.</p>
@@ -1953,11 +1991,11 @@ function closeVideo(event, container) {
     <p>Add music symbols to a page.</p>
 
     <figure>
-        <img src="assets/inksymbols.jpg" alt="Symbols Panel">
-        <figcaption>Symbols Panel showing the Basic group</figcaption>
+        <img src="assets/inksymbols.jpg" alt="Symbols panel">
+        <figcaption>Symbols panel showing the Basic group</figcaption>
     </figure>
 
-    <p>Symbols are drawn from the <a href="https://github.com/steinbergmedia/bravura" target="_blank">Bravura font</a>, the SMuFL reference font, giving access to nearly 3,000 music symbols organized into named groups. The <a href="https://www.w3.org/2021/03/smufl14/" target="_blank">SMuFL specification</a> documents all standard groups and their contents. You can also open it from the <strong>SMuFL</strong> link at the bottom of the Symbols panel. In the specification, scroll down to <strong>Glyph tables</strong> in the left sidebar to browse the symbol categories.</p>
+    <p>Symbols are drawn from the <a href="https://github.com/steinbergmedia/bravura" target="_blank" rel="noopener noreferrer">Bravura font</a>, the SMuFL reference font, giving access to nearly 3,000 music symbols organized into named groups. The <a href="https://www.w3.org/2021/03/smufl14/" target="_blank" rel="noopener noreferrer">SMuFL specification</a> documents all standard groups and their contents. You can also open it from the <strong>SMuFL</strong> link at the bottom of the Symbols panel. In the specification, scroll down to <strong>Glyph tables</strong> in the left sidebar to browse the symbol categories.</p>
 
     <p>Choose a group from the dropdown, then tap a symbol in the grid to select it. The grid scrolls vertically and shows many symbols at once.</p>
 
@@ -1992,11 +2030,11 @@ function closeVideo(event, container) {
 
     <p>To paste an object from the paste buffer, tap the Paste cell, then tap any score page where you want to paste that object.</p>
 
-    <p>The Copy cell has an associated Open Panel that can be used to select an external PNG or JPEG image file from digital storage. Drag out the panel and select the desired image file. Then use the Paste cell to paste the image as an annotation object into a score page.</p>
+    <p>The Copy cell has an associated Open panel that can be used to select an external PNG or JPEG image file from digital storage. Drag out the panel and select the desired image file. Then use the Paste cell to paste the image as an annotation object into a score page.</p>
 
     <p><strong>Dropping an image (Desktop):</strong> You can also drag a PNG or JPEG image from your file manager and drop it onto a score page. It's added to that page as an annotation object, centered where you drop it (kept wholly on the page, and scaled down if it's larger than the page). Like a paste, it can be undone, and moved or resized with the Edit tool.</p>
 
-    <div class="note">If you have a PNG or JPEG of a score page, for example a photo you've taken with your camera, you can incorporate it into your score as a permanent PDF page: open the image from the Copy cell's Open Panel, then use the Page Ring's Add cell to add a blank page. Paste the image onto that page using the Ink Ring's Paste cell, and resize or reposition it as needed using the Edit tool. Finally, use the Page Ring's Flatten command to bake the image into the PDF, giving you a new score page with your image embedded.</div>
+    <div class="note">If you have a PNG or JPEG of a score page, for example a photo you've taken with your camera, you can incorporate it into your score as a permanent PDF page: open the image from the Copy cell's Open panel, then use the Page Ring's Add cell to add a blank page. Paste the image onto that page using the Ink Ring's Paste cell, and resize or reposition it as needed using the Edit tool. Finally, use the Page Ring's Flatten command to bake the image into the PDF, giving you a new score page with your image embedded.</div>
 
     <p><strong>Dragging off, or flinging, to cut:</strong> When <a href="#edit-page-bounds" class="chapter-link">dragging</a> an annotation object, you can also cut it by letting go of it entirely off its page, or by flinging it (a quick flick, as you'd fling a panel closed). It flies to the Paste cell, just as with the Cut cell.</p>
 
@@ -2016,7 +2054,7 @@ function closeVideo(event, container) {
 
     <figure>
         <div class="video-container">
-            <img src="assets/inkgrid.jpg" alt="Grid Panel">
+            <img src="assets/inkgrid.jpg" alt="Grid panel">
             <button type="button" class="play-overlay" aria-label="Play silent video: Use the Grid tool" onclick="playVideo(this.parentElement)">Watch</button>
             <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
             <video aria-label="Use the Grid tool (silent demonstration)" controls preload="none" tabindex="0">
@@ -2030,7 +2068,7 @@ function closeVideo(event, container) {
 
     <p>The Grid panel can be configured using Metric or Imperial (inch) units.</p>
 
-    <p>The Grid is 2-dimensional: adjust the X and Y Step sliders to change distance between grid lines.</p>
+    <p>The Grid is 2-dimensional: adjust the X and Y Step sliders to change the distance between grid lines.</p>
 
     <p>To precisely position the Grid, first activate the Grid cell, then touch any page in the score. Before releasing this touch, the position of the grid will follow your touch. Use this to align the grid with current features of the score page. The grid can be repositioned by first tapping the page to remove the grid, then tap-hold and drag to reposition.</p>
 
@@ -2038,7 +2076,7 @@ function closeVideo(event, container) {
 
     <p>The Grid is not itself an annotation object: it does not interfere with any other Ink actions and is not present when a score is saved or printed.</p>
 
-    <p>The Grid helps in aligning and precisely positioning ink elements. It can also be used to measure distance between elements or score features: when activating the grid, set the 0 point to the start of the measurement and then read off the length. Grid measurements represent Podium's best guess at the size of the corresponding printed representation of the score, regardless of zoom level or monitor resolution.</p>
+    <p>The Grid helps in aligning and precisely positioning ink elements. It can also be used to measure the distance between elements or score features: when activating the grid, set the 0 point to the start of the measurement and then read off the length. Grid measurements represent Podium's best guess at the size of the corresponding printed representation of the score, regardless of zoom level or monitor resolution.</p>
 
     <h3 id="ink-edit">6.8 Ink Ring: Edit<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-edit"/></svg></h3>
 
@@ -2059,7 +2097,7 @@ function closeVideo(event, container) {
         <li><strong>Touch-drag within the object:</strong> move it.</li>
     </ul>
 
-    <p id="edit-page-bounds"><strong>Staying on the page:</strong> A new annotation object is placed wholly on its page: a text box, symbol, pasted object, or dropped image placed too close to an edge is nudged inward so that it fits (and an object larger than the page is centered on it). Once placed, an object can be dragged partly off its page, for example to bring a large image's resize handles into view; the part off the page isn't shown (nor printed), but it's kept, so you can drag it back. Let go of it entirely off the page, or fling it, and it's <a href="#ink-cut-copy-paste" class="chapter-link">cut</a>. The Edit Panel's arrow buttons can move an object partly off its page, but always leave some of it on the page. A selected group of objects is moved as a whole.</p>
+    <p id="edit-page-bounds"><strong>Staying on the page:</strong> A new annotation object is placed wholly on its page: a text box, symbol, pasted object, or dropped image placed too close to an edge is nudged inward so that it fits (and an object larger than the page is centered on it). Once placed, an object can be dragged partly off its page, for example to bring a large image's resize handles into view; the part off the page isn't shown (nor printed), but it's kept, so you can drag it back. Let go of it entirely off the page, or fling it, and it's <a href="#ink-cut-copy-paste" class="chapter-link">cut</a>. The Edit panel's arrow buttons can move an object partly off its page, but always leave some of it on the page. A selected group of objects is moved as a whole.</p>
 
     <figure>
         <img src="assets/inktransform2.jpg" alt="Group transformation">
@@ -2071,7 +2109,7 @@ function closeVideo(event, container) {
     <h4>Edit Panel</h4>
 
     <p>Drag out from the Edit cell to open the Edit panel, which provides precise controls for fine-tuning the position, size, and rotation of annotation objects — particularly useful when touch handles are too coarse for accurate adjustment, or when working with a stylus.</p>
-    <div class="note">While editing annotations using direct manipulation works great for quick, simple tasks, the Edit Panel becomes invaluable when annotations become dense. Highly recommended if you are doing a lot of annotation.</div>
+    <div class="note">While editing annotations using direct manipulation works great for quick, simple tasks, the Edit panel becomes invaluable when annotations become dense. Highly recommended if you are doing a lot of annotation.</div>
 
 
     <figure>
@@ -2079,9 +2117,9 @@ function closeVideo(event, container) {
         <figcaption>Edit panel shown detached, with a rastrum annotation as the current target</figcaption>
     </figure>
 
-    <p>The center of the panel displays the icon of the currently selected <strong>target object</strong>. To change the target, simply touch or interact with the desired annotation. Alternatively, use the <strong>running stick-figure</strong> icons to step to the next or previous annotation, on the same page, in stacking order. Stacking order is determined by interaction history: the most recently touched or moved object sits at the front of the stack.</p>
+    <p>The center of the panel displays the icon of the currently selected <strong>target object</strong>. To change the target, simply touch or interact with the desired annotation. Alternatively, use the <strong>Runner buttons</strong> (the running stick-figure icons) to step to the next or previous annotation, on the same page, in stacking order. Stacking order is determined by interaction history: the most recently touched or moved object sits at the front of the stack.</p>
 
-    <p>When the Edit Panel is open, clicking on an empty spot on a page&mdash;where there is no annotation&mdash;will automatically select the most recently selected annotation on that page.</p>
+    <p>When the Edit panel is open, tapping on an empty spot on a page — where there is no annotation — will automatically select the most recently selected annotation on that page.</p>
 
     <ul>
         <li><strong>Arrow buttons</strong> — move the target left, right, up, or down.</li>
@@ -2129,11 +2167,11 @@ function closeVideo(event, container) {
 
     <div class="note">Most Page Ring tools turn off after four seconds of inactivity. For repeated use, long-press the tool's cell to <a href="#cell-locking" class="chapter-link">lock it on</a>. The <strong>Numbers</strong> cell provides a panel for page numbering and keyboard shortcuts.</div>
 
-    <h3>Page Ring Tools:</h3>
+    <h3>Page Ring Tools</h3>
 
     <p><strong>Numbers:</strong> Drag out to reveal a panel that displays and configures score page numbers.</p>
 
-    <p><strong>Add:</strong> Insert a new, empty page into the score, as configured by the Add Panel.</p>
+    <p><strong>Add:</strong> Insert a new, empty page into the score, as configured by the Add panel.</p>
 
     <p><strong>Cut:</strong> Remove a page from the score and hold it in a local clipboard for pasting elsewhere in the same score.</p>
 
@@ -2141,7 +2179,7 @@ function closeVideo(event, container) {
 
     <p><strong>Paste:</strong> Insert the page from the local clipboard at a new location in the current score.</p>
 
-    <p><strong>Undo:</strong> Undo the last page operation (add, cut, paste, import, merge).</p>
+    <p><strong>Undo:</strong> Undo the last page operation (add, cut, paste, import, merge, crop, rotate, quarter turn).</p>
 
     <p><strong>Export:</strong> Copy a page to the shared buffer, making it available to other Podium tabs.</p>
 
@@ -2181,7 +2219,7 @@ function closeVideo(event, container) {
 
     <p>This is useful when working with excerpts from larger scores. Here, you might have extracted a title page, table of contents, and pages 143-145 from a complete work. The numbering scheme preserves the original page references.</p>
 
-    <h4>Foot Pedal Keys:</h4>
+    <h4>Foot Pedal Keys</h4>
 
     <p>These controls are designed for the Bluetooth and USB foot pedal page turners commonly used by musicians. Since foot pedals are simply specialized keyboards with only a few keys, these commands work equally well with regular computer keyboards.</p>
 
@@ -2191,7 +2229,7 @@ function closeVideo(event, container) {
 
     <div class="note">The usual usage is to page forward or backward through the score. However, the ability to navigate forward or backward through bookmarks is a particularly helpful feature for reading scores with repeats spanning several pages. Set a bookmark on the page containing the beginning of the repeated section, then configure the right or down arrow keys to Pages, and the left or up arrow keys to Marks. Play through the repeat, using the right arrow key (or its foot pedal equivalent) to navigate forward through the following pages. Then, when you reach the end of the repeated section, use the left arrow key to immediately flip back to the beginning of the repeat.</div>
 
-    <h4>Additional Keyboard Shortcuts:</h4>
+    <h4>Additional Keyboard Shortcuts</h4>
 
     <p>In addition to the configurable arrow key behavior above, the following keyboard shortcuts are always available:</p>
     <ul>
@@ -2207,21 +2245,21 @@ function closeVideo(event, container) {
     <p>Configure the appearance of new pages added to the score.</p>
 
     <figure>
-        <img src="assets/pageadd.jpg" alt="Add Panel">
+        <img src="assets/pageadd.jpg" alt="Add panel">
         <figcaption>Add panel configuration</figcaption>
     </figure>
 
-    <p>To add a new page to a score, activate the Add cell, then tap on any page in the score. If the tap is on the left side of the page, the new page is added before the tapped page, else it is added after. (For Vertical Layout only: tap above the middle of the score page to add before, or below the middle to add after).</p>
+    <p>To add a new page to a score, activate the Add cell, then tap on any page in the score. If the tap is on the left side of the page, the new page is added before the tapped page; otherwise, it is added after. (For Vertical layout only: tap above the middle of the score page to add before, or below the middle to add after.)</p>
 
-    <p>The Add Panel is used to configure the color and type of added pages:</p>
+    <p>The Add panel is used to configure the color and type of added pages:</p>
 
-    <h4>To configure the color and opacity of added pages:</h4>
+    <h4>To configure the color and opacity of added pages</h4>
     <ul>
         <li>Tap on the round color chip to launch the browser's native color chooser, or tap one of the recent colors beside it.</li>
         <li>Tap on the circle on the right of the Color section to launch a slider that sets the page's opacity.</li>
     </ul>
 
-    <h4>To set the size of added pages:</h4>
+    <h4>To set the size of added pages</h4>
     <ul>
         <li><strong>Match Score</strong> (default) gives new pages the same dimensions as the score's <a href="#details-page-sizing">page frame</a>.</li>
         <li><strong>Standard Size:</strong> Choose from standard paper sizes (Letter, Legal, A4, etc.).</li>
@@ -2240,7 +2278,7 @@ function closeVideo(event, container) {
 
     <p><strong>Paste:</strong> Activate the Paste cell, then tap a page in the score. The clipboard page is inserted before or after the tapped page (tap left/top half to insert before, right/bottom half to insert after). The clipboard is preserved after pasting, so you can paste the same page multiple times.</p>
 
-    <p><strong>Deleting pages:</strong> To delete a page, activate the Cut cell and tap the page. If you don't subsequently paste it elsewhere, it is effectively deleted from the score. In <a href="#layout-table" class="chapter-link">Table Layout</a>, you can also cut pages by dragging them out of the table.</p>
+    <p><strong>Deleting pages:</strong> To delete a page, activate the Cut cell and tap the page. If you don't subsequently paste it elsewhere, it is effectively deleted from the score. In <a href="#layout-table" class="chapter-link">Table layout</a>, you can also cut pages by dragging them out of the table.</p>
 
     <div class="note">Cut and Paste operations can be undone using the Undo cell. Copy cannot be undone.</div>
 
@@ -2259,21 +2297,21 @@ function closeVideo(event, container) {
     <p>Share pages between Podium tabs via the shared buffer.</p>
 
     <figure>
-        <img src="assets/pageimport.jpg" alt="Import Panel">
+        <img src="assets/pageimport.jpg" alt="Import panel">
         <figcaption>Import panel showing shared buffer with multiple pages</figcaption>
     </figure>
 
-    <p>The shared buffer has superpowers! Behind the scenes, it's actually a separate PDF file consisting of all the pages you've exported, in the order you exported them.</p>
+    <p>Behind the scenes, the shared buffer is a separate PDF file consisting of all the pages you've exported, in the order you exported them.</p>
 
     <p><strong>Export:</strong> Activate the Export cell, then tap a page. The page is appended to the shared buffer. The original page remains in the score.</p>
 
-    <p><strong>Import:</strong> Activate the Import cell, then tap a page in the score. The shared buffer's pages are inserted at that position, before the page if you tap on the left half (top half for Vertical Layout) or after if you tap the right half (bottom half for Vertical Layout).</p>
+    <p><strong>Import:</strong> Activate the Import cell, then tap a page in the score. The shared buffer's pages are inserted at that position, before the page if you tap on the left half (top half for Vertical layout) or after if you tap the right half (bottom half for Vertical layout).</p>
 
     <p>Before each import, the dialog <a href="#page-merge" class="chapter-link">Merge</a> uses asks you to confirm, with the same choices: its <strong>From</strong> and <strong>To</strong> sliders choose which of the buffer's pages to import (by default, all pages), and its <strong>Mark</strong> and <strong>Ink</strong> settings bookmark the first imported page and the page after the imported ones and keep the pages' annotations. Import keeps its own Mark and Ink settings, apart from Merge's.</p>
 
     <div class="note">Because an import operation restarts the score's undo history, you'll be prompted to confirm before the operation is performed. The import itself can be undone, all of its pages at once: see <a href="#page-undo" class="chapter-link">Undo</a>.</div>
 
-    <p>The Import Panel shows you a horizontally draggable view of thumbnails of the shared buffer, along with two management buttons:</p>
+    <p>The Import panel shows you a horizontally draggable view of thumbnails of the shared buffer, along with two management buttons:</p>
 
     <ul>
         <li><strong>Undo:</strong> Removes the most recently exported page from the shared buffer. This does not affect the current score.</li>
@@ -2292,7 +2330,7 @@ function closeVideo(event, container) {
 
     <p>Merge a PDF score, or a range of its pages, into the current score at a chosen page position.</p>
 
-    <p>Drag out from the Merge cell to open its file panel, then select any PDF. The cell activates and a toast message confirms the file is loaded and ready. On desktop browsers, you can instead open the Page Ring and drag a PDF from your file manager onto the Merge cell. Tap any page in the current score to insert the chosen PDF there: before the page if you tap its left half (top half for Vertical Layout), or after it if you tap its right half (bottom half). The merge preserves page order from the source file and carries over any Ink annotations saved within it. If the file was saved by Podium, its pages also keep their bookmarks and <a href="#page-crop" class="chapter-link">crops</a>.</p>
+    <p>Drag out from the Merge cell to open its file panel, then select any PDF. The cell activates and a toast message confirms the file is loaded and ready. On desktop browsers, you can instead open the Page Ring and drag a PDF from your file manager onto the Merge cell. Tap any page in the current score to insert the chosen PDF there: before the page if you tap its left half (top half for Vertical layout), or after it if you tap its right half (bottom half). The merge preserves page order from the source file and carries over any Ink annotations saved within it. If the file was saved by Podium, its pages also keep their bookmarks and <a href="#page-crop" class="chapter-link">crops</a>.</p>
 
     <p>Before each merge, a dialog asks you to confirm. Its <strong>From</strong> and <strong>To</strong> sliders choose which of the PDF's pages to merge: all of them, at first. If the PDF was saved by Podium, they're numbered as it numbered them, by its <a href="#page-numbers" class="chapter-link">Numbers</a> settings (e.g. Roman numerals for its first pages). The range is kept while the cell stays active, so each page you tap gets the same pages.</p>
     <figure>
@@ -2300,7 +2338,7 @@ function closeVideo(event, container) {
         <figcaption>Merge dialog, with its From and To sliders, its Mark and Ink settings, and its actions</figcaption>
     </figure>
 
-    <p>A copy protected PDF can't be merged: choosing one shows a warning, and cancels the merge. Note that nothing can be merged into a copy protected score, so its Merge cell is disabled.</p>
+    <p>A copy-protected PDF can't be merged: choosing one shows a warning, and cancels the merge. Note that nothing can be merged into a copy-protected score, so its Merge cell is disabled.</p>
 
     <p>Below the sliders are the dialog's settings, and further below, its actions. When active (the default), the <strong>Mark</strong> toggle ensures that both the first merged page and the page after the merged ones are bookmarked. This ensures that after the merge, all inserted pages are clearly delineated by bookmarks: see <a href="#table-marked" class="chapter-link">Marked</a> for details. <strong>Ink</strong>, when active (the default), keeps the merged pages' <a href="#ink" class="chapter-link">Ink</a> annotations. Deactivate it for clean copies of the pages.</p>
 
@@ -2337,7 +2375,7 @@ function closeVideo(event, container) {
 
     <p>Activate the Flatten cell, then tap a page to flatten its annotation layer into the background layer. The operation converts all of the page's Ink annotation objects into PDF objects, then incorporates these objects into the background PDF layer (courtesy of the open-source pdf-lib library). After that, these objects can no longer be selected or edited: they have become an integral part of the score's background PDF.</p>
 
-    <h4>Common Use Cases:</h4>
+    <h4>Common Use Cases</h4>
 
     <p><strong>Adding smartphone photos to a score:</strong> If you've photographed score pages with your smartphone, you can incorporate them as permanent PDF pages. See the <a href="#ink-cut-copy-paste" class="chapter-link">Ink Ring: Cut, Copy, Paste</a> section for the full workflow — Flatten is the final step that bakes the image into the PDF.</p>
 
@@ -2354,7 +2392,7 @@ function closeVideo(event, container) {
     <p>Magnify a portion of a page.</p>
 
     <p>Drag out from the Magnify cell to reveal a panel that displays a zoomed-in view of the page at the current touch point. Touch any page in the score and the magnifier panel updates in real time, showing both the PDF content and any annotations at the touched location.</p>
-    <div class="note">Only the <a href="#table-current-page" class="chapter-link">current page</a> in a Table Layout can be magnified, not the thumbnails.</div>
+    <div class="note">Only the <a href="#table-current-page" class="chapter-link">current page</a> in a Table layout can be magnified, not the thumbnails.</div>
     <div class="note">Think of the Magnify tool like a monitor connected to a camera. The magnifier panel is the monitor, and your finger or stylus is the camera. Activating the Magnify cell turns the camera on; dragging your finger across a score page then shows the area around the pointer dynamically in the monitor (you must lift and retouch to move between pages). When you deactivate the cell, the camera turns off and the last captured image remains in the panel until you reactivate the tool and touch the page again.</div>
 
 
@@ -2369,7 +2407,7 @@ function closeVideo(event, container) {
 
     <figure>
         <div class="video-container">
-            <img src="assets/pagemagnifymordent.jpg" alt="Use Magnify with Ink ring tools for increased accuracy">
+            <img src="assets/pagemagnifymordent.jpg" alt="Use Magnify with Ink Ring tools for increased accuracy">
             <button type="button" class="play-overlay" aria-label="Play silent video: Annotate with the magnifier" onclick="playVideo(this.parentElement)">Watch</button>
             <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
             <video aria-label="Annotate with the magnifier (silent demonstration)" controls preload="none" tabindex="0">
@@ -2419,7 +2457,7 @@ function closeVideo(event, container) {
         <li><strong>Rotate buttons</strong> (curved arrows) — turn the printed music a little at a time in either direction, to straighten a crooked scan.</li>
         <li><strong>Quarter Turn button</strong> (top left) — turn the whole page a quarter turn clockwise.</li>
         <li><strong>Auto button</strong> (top right) — let Podium take a first pass at cropping the page. It attempts to remove empty margins around the printed music, along with most page numbers and other small items set apart above or below it, such as a title or a publisher's plate number. It can occasionally take off a small marking too, so check the result, and fine-tune it with the arrow and zoom buttons. Auto ignores dark bands at the edges of a scan and leaves blank pages alone. When it's done, a message says how many pages it cropped.</li>
-        <li><strong>Runner buttons</strong> — move to the previous or next page. If the page is offscreen, the layout moves to bring it into view. In Table, the runners move from thumbnail to thumbnail.</li>
+        <li><strong>Runner buttons</strong> (the running stick-figure icons) — move to the previous or next page. If the page is offscreen, the layout moves to bring it into view. In Table, the runners move from thumbnail to thumbnail.</li>
     </ul>
 
     <p>Small labels behind the panel's controls name the Quarter Turn, Auto, and Crop buttons (¼ Turn, Auto, Crop). You can read them through the controls while the panel is open; detached controls don't show them.</p>
@@ -2448,7 +2486,7 @@ function closeVideo(event, container) {
                 Your browser does not support the video tag.
             </video>
         </div>
-        <figcaption>In Table, turn Marked on: with no bookmarks, the whole score is one section. Auto in the Crop Panel crops every page individually</figcaption>
+        <figcaption>In Table, turn Marked on: with no bookmarks, the whole score is one section. Auto in the Crop panel crops every page individually</figcaption>
         <p class="video-status" role="status"></p>
     </figure>
 
@@ -2479,7 +2517,7 @@ function closeVideo(event, container) {
         <figcaption>App Ring menu cells</figcaption>
     </figure>
 
-    <h3>App Ring Cells:</h3>
+    <h3>App Ring Cells</h3>
 
     <p><strong>About:</strong> Application version, release notes, credits, and license information.</p>
 
@@ -2493,7 +2531,7 @@ function closeVideo(event, container) {
 
     <p><strong>Wakelock:</strong> Prevent the screen from automatically dimming during a performance.</p>
 
-    <p><strong>Screen:</strong> Toggle full screen mode.</p>
+    <p><strong>Screen:</strong> Toggle full-screen mode.</p>
 
     <h3 id="app-about">8.1 App Ring: About<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-about"/></svg></h3>
 
@@ -2507,18 +2545,18 @@ function closeVideo(event, container) {
     <h4>Version tab</h4>
     <p>Shows the application's version number and provides links to:</p>
     <ul>
-        <li><strong><a href="https://studiop5.org/releaseNotes.html" target="_blank">Release Notes:</a></strong> Version history on the Podium website</li>
-        <li><strong><a href="https://studiop5.org/privacy.html" target="_blank">Privacy:</a></strong> Privacy policy</li>
-        <li><strong><a href="https://studiop5.org/terms.html" target="_blank">Terms:</a></strong> Terms of use</li>
-        <li><strong><a href="https://github.com/studiop5/podium" target="_blank">Source:</a></strong> GitHub source code repository</li>
-        <li><strong><a href="https://github.com/studiop5/podium/issues" target="_blank">Issues:</a></strong> Bug reporting and feature requests</li>
+        <li><strong><a href="https://studiop5.org/releaseNotes.html" target="_blank" rel="noopener noreferrer">Release Notes:</a></strong> Version history on the Podium website</li>
+        <li><strong><a href="https://studiop5.org/privacy.html" target="_blank" rel="noopener noreferrer">Privacy:</a></strong> Privacy policy</li>
+        <li><strong><a href="https://studiop5.org/terms.html" target="_blank" rel="noopener noreferrer">Terms:</a></strong> Terms of use</li>
+        <li><strong><a href="https://github.com/studiop5/podium" target="_blank" rel="noopener noreferrer">Source:</a></strong> GitHub source code repository</li>
+        <li><strong><a href="https://github.com/studiop5/podium/issues" target="_blank" rel="noopener noreferrer">Issues:</a></strong> Bug reporting and feature requests</li>
     </ul>
 
     <h4>Credits tab</h4>
-    <p>Lists the fonts, code and sound Podium is built on, grouped under those headings, each with its version, copyright holder and license. Tap a name to visit its project. Drag the list up or down to see all of it.</p>
+    <p>Lists the fonts, code, and sound Podium is built on, grouped under those headings, each with its version, copyright holder, and license. Tap a name to visit its project. Drag the list up or down to see all of it.</p>
 
     <h4>License tab</h4>
-    <p>Official copyright and license statement (<a href="https://www.gnu.org/licenses/agpl-3.0-standalone.html" target="_blank">GNU Affero General Public License v3</a>).</p>
+    <p>Official copyright and license statement (<a href="https://www.gnu.org/licenses/agpl-3.0-standalone.html" target="_blank" rel="noopener noreferrer">GNU Affero General Public License v3</a>).</p>
 
     <h3 id="app-theme">8.2 App Ring: Theme<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-light"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-glass"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-dark"/></svg></h3>
 
@@ -2550,16 +2588,16 @@ function closeVideo(event, container) {
         <figcaption>Storage panel</figcaption>
     </figure>
 
-    <p>The Storage Panel provides buttons to manage data that Podium stores in the browser:</p>
+    <p>The Storage panel provides buttons to manage data that Podium stores in the browser:</p>
 
     <ul>
         <li><strong>Menu:</strong> Clears stored values of many menu settings. Tapping this will reset the menu to its defaults, and restore all layouts (including the active layout's zoom, pan, and settings, if one is currently open) to their factory defaults.</li>
-        <li><strong>Recent:</strong> Clears the recently visited list displayed in the Open, Save, and Copy panels.</li>
+        <li><strong>Recent:</strong> Clears the recently visited list displayed in the Open, Merge, and Copy panels.</li>
         <li><strong>Import:</strong> Clears the shared buffer contents (see <a href="#page-export-import">Page Ring: Export, Import</a> for details).</li>
         <li><strong>Reload:</strong> Performs a hard reload (cache-clearing restart) of the Podium application, gating it behind a confirmation dialog to prevent accidental loss of unsaved changes.</li>
     </ul>
 
-    <p>Where available, the panel also displays a refreshable set of storage statistics useful for developers.</p>
+    <p>Where available, the panel also displays a refreshable summary of browser storage usage.</p>
 
     <div class="note"><strong>Privacy:</strong> If you share a browser with other users, use the factory reset buttons to clear information you don't want to share after your session. This includes recent file lists, shared buffer contents, and menu settings. Note that the web app and the browser extension maintain separate storage; if you use both, you must use these reset buttons in both environments to clear all your data.</div>
 
@@ -2608,7 +2646,7 @@ function closeVideo(event, container) {
         <li><strong>Decrescendo button</strong> — shrinks the target.</li>
     </ul>
 
-    <p>To change the target, simply touch or interact with the desired object. Alternatively, use the <strong>running stick-figure</strong> icons on the panel to step to the next or previous Podium object in stacking order. Stacking order is determined by interaction history: the most recently touched or moved object sits at the front of the stack.</p>
+    <p>To change the target, simply touch or interact with the desired object. Alternatively, use the <strong>Runner buttons</strong> (the running stick-figure icons) on the panel to step to the next or previous Podium object in stacking order. Stacking order is determined by interaction history: the most recently touched or moved object sits at the front of the stack.</p>
 
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 </section>
@@ -2623,7 +2661,7 @@ function closeVideo(event, container) {
         <figcaption>More Ring menu cells</figcaption>
     </figure>
 
-    <h3>More Ring Tools:</h3>
+    <h3>More Ring Tools</h3>
 
     <p><strong>Metronome:</strong> Animated metronome with simulated conductor patterns.</p>
 
@@ -2635,30 +2673,13 @@ function closeVideo(event, container) {
 
     <p><strong>Review:</strong> Audio/video recording with waveform/spectrogram display and instant replay.</p>
 
-    <p><strong>Volume:</strong> Master volume control slider for all audio playback.</p>
-
     <p><strong>Keyboard:</strong> On-screen keyboard for text entry and progressive search in file panels and dropdowns.</p>
+
+    <p><strong>Volume:</strong> Master volume control slider for all audio playback.</p>
 
     <div class="note">Since all More Ring cells exist solely to provide panels, a tap, as an alternative to dragging, opens the panel and positions it near its icon for convenient access.</div>
 
-    <h3 id="detached-panels">9.1 More Ring: Detached Panels</h3>
-
-    <p>Simplify layout by detaching panel contents.</p>
-
-    <figure>
-        <img src="assets/moredetach.jpg" alt="Detached panels">
-        <figcaption>Detached panels on background</figcaption>
-    </figure>
-
-    <p>The graphical contents of the Metronome, Stopwatch, Clock, Volume, and Keyboard Panels can be detached from their panels by dragging onto the background.</p>
-
-    <p>Reposition detached panels by touch-dragging.</p>
-
-    <p>To hide a detached panel, simply fling it.</p>
-
-    <p>To close and delete a detached panel, drag out the panel from the menu again, then tap the panel's X button.</p>
-
-    <h3 id="more-metronome">9.2 More Ring: Metronome<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-metronome"/></svg></h3>
+    <h3 id="more-metronome">9.1 More Ring: Metronome<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-metronome"/></svg></h3>
 
     <p>Animated metronome with simulated conductor.</p>
 
@@ -2669,9 +2690,26 @@ function closeVideo(event, container) {
 
     <p>Use the dropdown list to change the graphic from traditional metronome to conducting pattern, with six different beat patterns.</p>
 
+    <p>Use the buttons to play/pause the metronome and the slider to set beats per minute. A <strong>Mute</strong> button silences the metronome's click without affecting Piano or Review playback. (You could always achieve this by setting the volume to zero in the <a href="#more-volume" class="chapter-link">Volume panel</a>, but that would silence all audio — the Mute button silences only the metronome.)</p>
+
+    <p>The <strong>Latency</strong> slider adjusts the timing relationship between the audible tick and the ictus — the moment the pendulum or conductor's hand reaches its beat point. Use it if the click and the visual beat feel out of sync. This is especially useful when listening through Bluetooth headphones, which introduce inherent audio delay that can make the click appear to lag behind the animation.</p>
+
+    <p>The <strong>Hide/Show</strong> toggle controls whether the conducting pattern trace is drawn. When hidden, the conducting hand animates as usual but the pattern lines are not shown — useful if you find the trace distracting while still wanting the visual beat cue.</p>
+
     <figure>
+        <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+            <defs>
+                <filter id="metronome-options-tone" color-interpolation-filters="sRGB">
+                    <feComponentTransfer>
+                        <feFuncR type="gamma" exponent="1.5"/>
+                        <feFuncG type="gamma" exponent="1.5"/>
+                        <feFuncB type="gamma" exponent="1.5"/>
+                    </feComponentTransfer>
+                </filter>
+            </defs>
+        </svg>
         <div class="video-container">
-            <img src="assets/moremetronomeopts.jpg" alt="Metronome dropdown options">
+            <img src="assets/moremetronomeopts.jpg" alt="Metronome dropdown options" style="filter:url(#metronome-options-tone)">
             <button type="button" class="play-overlay" aria-label="Play silent video: Choose a metronome pattern, and detach the metronome" onclick="playVideo(this.parentElement)">Watch</button>
             <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
             <video aria-label="Choose a metronome pattern, and detach the metronome (silent demonstration)" controls preload="none" tabindex="0">
@@ -2683,21 +2721,13 @@ function closeVideo(event, container) {
         <p class="video-status" role="status"></p>
     </figure>
 
-    <p>Use the buttons to play/pause the metronome and the slider to set beats per minute. A <strong>Mute</strong> button silences the metronome's click without affecting Piano or Review playback. (You could always achieve this by setting the volume to zero in the <a href="#more-volume" class="chapter-link">Volume panel</a>, but that would silence all audio — the Mute button silences only the metronome.)</p>
+    <p>When the metronome is detached, the tempo is displayed on the pattern itself. In the screenshot above, the left pattern shows 60 bpm and displays a fermata symbol indicating it is paused, while the right pattern shows 167 bpm and is actively playing. While detached, long-press to play/pause, or tap on the pattern at the desired frequency to change the tempo.</p>
 
-    <p>The <strong>Latency</strong> slider adjusts the timing relationship between the audible tick and the ictus — the moment the pendulum or conductor's hand reaches its beat point. Use it if the click and the visual beat feel out of sync. This is especially useful when listening through Bluetooth headphones, which introduce inherent audio delay that can make the click appear to lag behind the animation.</p>
-
-    <p>The <strong>Hide/Show</strong> toggle controls whether the conducting pattern trace is drawn. When hidden, the conducting hand animates as usual but the pattern lines are not shown — useful if you find the trace distracting while still wanting the visual beat cue.</p>
-
-    <p>When the metronome is detached, the tempo is displayed on the pattern itself. In the diagram above, the left pattern shows 60 bpm and displays a fermata symbol indicating it is paused, while the right pattern shows 167 bpm and is actively playing.</p>
-
-    <p>While detached, long-press to play/pause. You can change the tempo by tapping on the pattern at the desired frequency.</p>
-
-    <div class="note">Hiding the panel by flinging (detached or not) keeps the metronome playing in the background. To stop and close the metronome, tap the X button—this effectively deletes the panel. The next time you drag out the Metronome cell, the panel is recreated from scratch.</div>
+    <div class="note">Hiding the panel by flinging (detached or not) keeps the metronome playing in the background. To stop and close the metronome, tap the X button — this effectively deletes the panel. The next time you drag out the Metronome cell, the panel is recreated from scratch.</div>
 
     <div class="note">The conducting patterns are experimental: due to the complexity of the animation, expect some misalignment between the pattern and the animation, particularly on slower devices, and at faster tempos.</div>
 
-    <h3 id="more-stopwatch">9.3 More Ring: Stopwatch<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-stopwatch"/></svg></h3>
+    <h3 id="more-stopwatch">9.2 More Ring: Stopwatch<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-stopwatch"/></svg></h3>
 
     <p>Timer for your practice sessions.</p>
 
@@ -2717,17 +2747,17 @@ function closeVideo(event, container) {
 
     <p>The stopwatch displays split times with the latest split first. When there are more than fit, drag the list up or down to scroll through them.</p>
 
-    <p>The stopwatch is fully functional when detached: touch the middle button to start/stop, the left button to reset, and the right button to record a split. To see the split times, you'll need to view the whole panel—simply drag out from the menu cell again.</p>
+    <p>The stopwatch is fully functional when detached: touch the middle button to start/stop, the left button to reset, and the right button to record a split. To see the split times, you'll need to view the whole panel — simply drag out from the menu cell again.</p>
 
-    <div class="note">Hiding the panel by flinging (detached or not) keeps the stopwatch running in the background. To stop and close the stopwatch, tap the X button—this effectively deletes the panel. The next time you drag out the Stopwatch cell, the panel is recreated from scratch.</div>
+    <div class="note">Hiding the panel by flinging (detached or not) keeps the stopwatch running in the background. To stop and close the stopwatch, tap the X button — this effectively deletes the panel. The next time you drag out the Stopwatch cell, the panel is recreated from scratch.</div>
 
-    <h3 id="more-clock">9.4 More Ring: Clock<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-clock"/></svg></h3>
+    <h3 id="more-clock">9.3 More Ring: Clock<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-clock"/></svg></h3>
 
     <p>Wall clock displaying the current time and date, using the platform's default time zone. Useful for keeping track of time during practice sessions without leaving Podium.</p>
 
     <p>The clock can be detached and positioned anywhere on screen.</p>
 
-    <h3 id="more-piano">9.5 More Ring: Piano<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-piano"/></svg></h3>
+    <h3 id="more-piano">9.4 More Ring: Piano<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-piano"/></svg></h3>
 
     <p>Playable piano keyboard with tuning and pitch detection features.</p>
 
@@ -2745,19 +2775,19 @@ function closeVideo(event, container) {
         <p class="video-status" role="status"></p>
     </figure>
 
-    <p>The Piano opens nearly as wide as the screen. To change its width, or which keys it shows, use Settings: Size (see below). To make the whole Piano bigger, keys and all, pinch-zoom it as you would any panel: zoomed far enough, it can be wider than the screen.</p>
+    <p>The Piano opens nearly as wide as the screen. To change its width, or which keys it shows, use <a href="#piano-width-keys" class="chapter-link"><strong>Width and Keys</strong></a> in Settings, below. To make the whole Piano bigger, keys and all, pinch-zoom it as you would any panel: zoomed far enough, it can be wider than the screen.</p>
 
-    <div class="note">Piano samples make up a significant portion of Podium's download size. For this reason, the maximum keyboard size is limited to 5 octaves, a common size for an 18th century harpsichord or pianoforte. Samples have been truncated and down-sampled, reducing size while maintaining (hopefully) acceptable audio quality.</div>
+    <div class="note">Piano samples make up a significant portion of Podium's download size. For this reason, the maximum keyboard size is limited to 5 octaves, a common size for an 18th-century harpsichord or pianoforte. Samples have been truncated and down-sampled, reducing download size while keeping acceptable audio quality.</div>
 
-    <p>Perform glissando by running a finger across the keys. Multiple notes can be played simultaneously using multiple fingers, including chords and intervals, up to the polyphony limit set in Settings: Timbre (see below), at most 16 notes. In practice, real-world touch screens typically recognize no more than 5 simultaneous touches.</p>
+    <p>Perform glissando by running a finger across the keys. Multiple notes can be played simultaneously using multiple fingers, including chords and intervals, up to the polyphony limit set with the <a href="#piano-timbre-voices" class="chapter-link"><strong>Voices</strong></a> slider in Settings, below (at most 16 notes). In practice, real-world touch screens typically recognize no more than 5 simultaneous touches.</p>
 
-    <p><strong>Sustain Mode:</strong> Identified by the standard piano pedal symbol. In sustain mode, notes continue to sound even after the key is released. Note however that piano notes only last for a maximum of a little over 2 seconds. Podium is not a sophisticated audio workstation. With the Organ or Tuning Fork timbre (see Settings: Timbre below), sustain mode latches instead: tap a key to start its note, and tap it again to stop it. So you can build an interval or a chord one key at a time, with a mouse too, and listen to it as long as you like. Turning sustain mode off stops them all.</p>
+    <p><strong>Sustain Mode:</strong> Identified by the standard piano pedal symbol. In sustain mode, notes continue to sound even after the key is released. Note however that piano notes only last for a maximum of a little over 2 seconds. With the Organ or Tuning Fork timbre (see <a href="#piano-timbre-voices" class="chapter-link">Timbre and Voices</a>, below), sustain mode latches instead: tap a key to start its note, and tap it again to stop it. So you can build an interval or a chord one key at a time, with a mouse too, and listen to it as long as you like. Turning sustain mode off stops them all.</p>
 
-    <p><strong>Autorepeat Mode:</strong> Tap the Autorepeat Mode button to toggle autorepeat mode. When enabled, key presses automatically repeat at intervals (2.5 seconds for piano samples, 5 seconds for tuning fork timbre; see Settings: Timbre below), allowing you to hear sustained notes for easier tuning.</p>
+    <p><strong>Autorepeat Mode:</strong> Tap the Autorepeat Mode button to toggle autorepeat mode. When enabled, key presses automatically repeat at intervals (2.5 seconds for piano samples, 5 seconds for tuning fork timbre; see <a href="#piano-timbre-voices" class="chapter-link">Timbre and Voices</a>, below), allowing you to hear sustained notes for easier tuning.</p>
 
-    <div class="note">For traditional tuning using the "beats" method, use Autorepeat Mode with Tuning Fork timbre. For electronic tuning assistance, use the Pitch Detector described below.</div>
+    <div class="note">For traditional tuning by ear using the "beats" method, use <strong>Sustain Mode</strong> with the <strong>Organ</strong> timbre (see <a href="#piano-organ" class="chapter-link">The Organ, for tuning and ear training</a> below), or <strong>Autorepeat Mode</strong> with the <strong>Tuning Fork</strong> timbre for a pure reference pitch. For electronic tuning assistance, use the Pitch Detector.</div>
 
-    <p><strong>Pitch Detector:</strong> Identified by a tuning fork icon. Tap the Pitch Detector button to toggle pitch detection on/off. When on, a <a href="https://asa.scitation.org/doi/10.1121/1.1458024" target="_blank">YIN-based pitch detector</a> attempts to estimate the closest piano note to what it hears in the microphone. It overlays a whole note (semibreve) on the corresponding key, plus shows the number of cents deviation from that key's expected pitch. The opacity of the whole note reflects the algorithm's confidence; the symbol becomes more transparent as confidence decreases. If the key it marks is out of view, the keys scroll to show it. While the detector is on, each C key is labeled with its octave (C2 to C6), so you can tell which octave you're in. The detector measures against the Piano's own tuning, which follows the frequency set with <a href="#piano-reference-pitch" class="chapter-link"><strong>Reference Pitch</strong> or <strong>A4</strong></a> and the selected <strong>Temperament</strong>. With Werckmeister III selected, for example, the cents reading is relative to that tuning.</p>
+    <p><strong>Pitch Detector:</strong> Identified by a tuning fork icon. Tap the Pitch Detector button to toggle pitch detection on/off. When on, a <a href="https://asa.scitation.org/doi/10.1121/1.1458024" target="_blank" rel="noopener noreferrer">YIN-based pitch detector</a> attempts to estimate the closest piano note to what it hears in the microphone. It overlays a whole note (semibreve) on the corresponding key, plus shows the number of cents deviation from that key's expected pitch. The opacity of the whole note reflects the algorithm's confidence; the symbol becomes more transparent as confidence decreases. If the key it marks is out of view, the keys scroll to show it. While the detector is on, each C key is labeled with its octave (C2 to C6), so you can tell which octave you're in. The detector measures against the Piano's own tuning, which follows the frequency set with <a href="#piano-reference-pitch" class="chapter-link"><strong>Reference Pitch</strong> or <strong>A4</strong></a> and the selected <strong>Temperament</strong>. With Werckmeister III selected, for example, the cents reading is relative to that tuning.</p>
 
     <div class="note">The pitch detector is monophonic: it works best with a single note at a time. When multiple pitches or unpitched sounds (such as speech or noise) are present in the microphone input, the detector will produce unreliable results. If you play the Piano while the pitch detector is active, you may experience distorted sounds and inaccurate detection.</div>
 
@@ -2773,44 +2803,44 @@ function closeVideo(event, container) {
     <p><strong>Settings:</strong> Tap the Settings button to open or close the settings: one strip of controls lying over the tops of the keys. It's shorter than the black keys, so the keys below it stay playable, and you can play while you change a setting. When the strip is wider than the Piano, drag it left or right by its background to bring a control into view. From left to right:</p>
 
     <ul>
-        <li><strong>Width and Keys:</strong> The Width slider sets the Piano's width, counted in white keys, from one octave (7 keys) up to the whole keyboard, even wider than the screen. When not all the keys fit, the Keys slider chooses which ones show; its label names the lowest and highest visible keys. The keys stay in view below the strip, so you can watch them move.</li>
-        <li id="piano-reference-pitch">Use the <strong>Reference Pitch</strong> drop-down to choose a preset for the whole keyboard.
+        <li id="piano-width-keys"><strong>Width and Keys:</strong> The Width slider sets the Piano's width, counted in white keys, from one octave (7 keys) up to the whole keyboard, even wider than the screen. When not all the keys fit, the Keys slider chooses which ones show; its label names the lowest and highest visible keys. The keys stay in view below the strip, so you can watch them move.</li>
+        <li id="piano-reference-pitch"><strong>Reference Pitch and A4:</strong> Use the Reference Pitch dropdown to choose a preset for the whole keyboard.
             <ul>
-                <li><strong>A&nbsp;=&nbsp;415&nbsp;Hz, Baroque:</strong> <a href="https://boulderbachbeat.wordpress.com/tag/chorton/" target="_blank">Baroque pitch</a>.</li>
-                <li><strong>A&nbsp;=&nbsp;430.54&nbsp;Hz, Scientific:</strong> <a href="https://en.wikipedia.org/wiki/Scientific_pitch" target="_blank">scientific pitch</a>.</li>
-                <li><strong>A&nbsp;=&nbsp;432&nbsp;Hz, Verdi's A:</strong> <a href="https://www.youtube.com/watch?v=LjR0WpWwLrE" target="_blank">Verdi's A</a>.</li>
-                <li><strong>A&nbsp;=&nbsp;440&nbsp;Hz, Standard:</strong> the standard (<a href="https://www.iso.org/standard/3601.html" target="_blank">ISO 16:1975</a>).</li>
+                <li><strong>A&nbsp;=&nbsp;415&nbsp;Hz, Baroque:</strong> <a href="https://boulderbachbeat.wordpress.com/tag/chorton/" target="_blank" rel="noopener noreferrer">Baroque pitch</a>.</li>
+                <li><strong>A&nbsp;=&nbsp;430.54&nbsp;Hz, Scientific:</strong> <a href="https://en.wikipedia.org/wiki/Scientific_pitch" target="_blank" rel="noopener noreferrer">scientific pitch</a>.</li>
+                <li><strong>A&nbsp;=&nbsp;432&nbsp;Hz, Verdi's A:</strong> <a href="https://www.youtube.com/watch?v=LjR0WpWwLrE" target="_blank" rel="noopener noreferrer">Verdi's A</a>.</li>
+                <li><strong>A&nbsp;=&nbsp;440&nbsp;Hz, Standard:</strong> the standard (<a href="https://www.iso.org/standard/3601.html" target="_blank" rel="noopener noreferrer">ISO 16:1975</a>).</li>
                 <li><strong>A&nbsp;=&nbsp;442&nbsp;Hz, NY Phil.:</strong> the New York Philharmonic's.</li>
                 <li><strong>A&nbsp;=&nbsp;443&nbsp;Hz, Berlin Phil.:</strong> the Berliner Philharmoniker's.</li>
-                <li><strong>A&nbsp;=&nbsp;465&nbsp;Hz, Chorton:</strong> <a href="https://musicalquestions.wordpress.com/2020/04/18/the-complex-puzzle-of-historical-pitch/" target="_blank">Chorton</a>, a Baroque German organ pitch.</li>
+                <li><strong>A&nbsp;=&nbsp;465&nbsp;Hz, Chorton:</strong> <a href="https://musicalquestions.wordpress.com/2020/04/18/the-complex-puzzle-of-historical-pitch/" target="_blank" rel="noopener noreferrer">Chorton</a>, a Baroque German organ pitch.</li>
             </ul>
-            The A4 slider beside it fine-tunes that, as the frequency of A4 in Hz; between the presets, the drop-down says Other.
+            The A4 slider beside it fine-tunes that, as the frequency of A4 in Hz; between the presets, the dropdown says Other.
         </li>
-        <li>The <strong>Temperament</strong> control retunes the Piano. A4 stays at the frequency shown on the <strong>A4</strong> slider as the other notes shift. The list starts with Equal, the default, followed by the historical tunings, oldest first.
+        <li><strong>Temperament:</strong> Retunes the Piano. A4 stays at the frequency shown on the <strong>A4</strong> slider as the other notes shift. The list starts with Equal, the default, followed by the historical tunings, oldest first.
             <ul>
-                <li><strong>Equal:</strong> <a href="https://en.wikipedia.org/wiki/12_equal_temperament" target="_blank">12-tone equal temperament</a>.</li>
-                <li><strong>Pythagorean:</strong> <a href="https://en.wikipedia.org/wiki/Pythagorean_tuning" target="_blank">Pythagorean tuning</a>, medieval.</li>
-                <li><strong>¼ Comma Meantone:</strong> after <a href="https://en.wikipedia.org/wiki/Pietro_Aron" target="_blank">Pietro Aron</a> (1523) (<a href="https://en.wikipedia.org/wiki/Quarter-comma_meantone" target="_blank">quarter-comma meantone</a>).</li>
+                <li><strong>Equal:</strong> <a href="https://en.wikipedia.org/wiki/12_equal_temperament" target="_blank" rel="noopener noreferrer">12-tone equal temperament</a>.</li>
+                <li><strong>Pythagorean:</strong> <a href="https://en.wikipedia.org/wiki/Pythagorean_tuning" target="_blank" rel="noopener noreferrer">Pythagorean tuning</a>, medieval.</li>
+                <li><strong>¼ Comma Meantone:</strong> after <a href="https://en.wikipedia.org/wiki/Pietro_Aron" target="_blank" rel="noopener noreferrer">Pietro Aron</a> (1523) (<a href="https://en.wikipedia.org/wiki/Quarter-comma_meantone" target="_blank" rel="noopener noreferrer">quarter-comma meantone</a>).</li>
                 <li><strong>¼ Comma Meantone, A♭:</strong> the same, with A♭ in place of G♯.</li>
-                <li><strong>⅙ Comma Meantone:</strong> Baroque (<a href="https://en.wikipedia.org/wiki/Meantone_temperament" target="_blank">meantone temperament</a>).</li>
-                <li><strong>Werckmeister III:</strong> <a href="https://www.hpschd.nu/index.html?nav/nav-4.html&amp;t/welcome.html&amp;https://www.hpschd.nu/tech/tmp/werckmeister.html" target="_blank">Werckmeister III</a> (1691).</li>
-                <li><strong>Vallotti:</strong> <a href="https://en.wikipedia.org/wiki/Vallotti_temperament" target="_blank">Vallotti</a> (1754).</li>
-                <li><strong>Kirnberger III:</strong> <a href="https://en.wikipedia.org/wiki/Kirnberger_temperament" target="_blank">Kirnberger III</a> (1779).</li>
-                <li><strong>Young:</strong> <a href="https://en.wikipedia.org/wiki/Young_temperament" target="_blank">Young</a> (1799).</li>
-                <li><strong>Lehman Bach:</strong> (2005) <a href="https://www.larips.com" target="_blank">Bradley Lehman</a>'s reading of the tuning Bach drew on the title page of the Well-Tempered Clavier.</li>
+                <li><strong>⅙ Comma Meantone:</strong> Baroque (<a href="https://en.wikipedia.org/wiki/Meantone_temperament" target="_blank" rel="noopener noreferrer">meantone temperament</a>).</li>
+                <li><strong>Werckmeister III:</strong> <a href="https://www.hpschd.nu/index.html?nav/nav-4.html&amp;t/welcome.html&amp;https://www.hpschd.nu/tech/tmp/werckmeister.html" target="_blank" rel="noopener noreferrer">Werckmeister III</a> (1691).</li>
+                <li><strong>Vallotti:</strong> <a href="https://en.wikipedia.org/wiki/Vallotti_temperament" target="_blank" rel="noopener noreferrer">Vallotti</a> (1754).</li>
+                <li><strong>Kirnberger III:</strong> <a href="https://en.wikipedia.org/wiki/Kirnberger_temperament" target="_blank" rel="noopener noreferrer">Kirnberger III</a> (1779).</li>
+                <li><strong>Young:</strong> <a href="https://en.wikipedia.org/wiki/Young_temperament" target="_blank" rel="noopener noreferrer">Young</a> (1799).</li>
+                <li><strong>Lehman Bach:</strong> (2005) <a href="https://www.larips.com" target="_blank" rel="noopener noreferrer">Bradley Lehman</a>'s reading of the tuning Bach drew on the title page of the Well-Tempered Clavier.</li>
             </ul>
         </li>
-        <li><strong>Timbre and Voices:</strong> The Timbre drop-down chooses the sound:
+        <li id="piano-timbre-voices"><strong>Timbre and Voices:</strong> The Timbre dropdown chooses the sound:
             <ul>
-                <li><strong>Piano:</strong> the included <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank">Salamander Grand Piano samples</a> of a Yamaha C5 (<a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank">Salamander V3</a>).</li>
-                <li><strong>Organ:</strong> an organ-like steady tone, like a <a href="https://en.wikipedia.org/wiki/Flue_pipe" target="_blank">flue pipe</a>'s.</li>
-                <li><strong>Tuning Fork:</strong> a synthesized sine wave, effectively a <a href="https://www.whipplemuseum.cam.ac.uk/explore-whipple-collections/acoustics/historical-notes-brief-chronicle-tuning-fork" target="_blank">tuning fork</a>.</li>
+                <li><strong>Piano:</strong> the included <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener noreferrer">Salamander Grand Piano samples</a> of a Yamaha C5 (<a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank" rel="noopener noreferrer">Salamander V3</a>).</li>
+                <li><strong>Organ:</strong> an organ-like steady tone, like a <a href="https://en.wikipedia.org/wiki/Flue_pipe" target="_blank" rel="noopener noreferrer">flue pipe</a>'s.</li>
+                <li><strong>Tuning Fork:</strong> a synthesized sine wave, effectively a <a href="https://www.whipplemuseum.cam.ac.uk/explore-whipple-collections/acoustics/historical-notes-brief-chronicle-tuning-fork" target="_blank" rel="noopener noreferrer">tuning fork</a>.</li>
             </ul>
             The Voices slider sets how many notes can sound at once, up to 16.
         </li>
     </ul>
 
-    <p><strong>The Organ, for tuning and ear training:</strong> The organ timbre is a steady tone, like an organ pipe's, that sounds for as long as you hold its key, or with sustain mode on, until you tap the key again. Together with sustain mode, that makes it the timbre for listening to intervals:</p>
+    <p id="piano-organ"><strong>The Organ, for tuning and ear training:</strong> The organ timbre is a steady tone, like an organ pipe's, that sounds for as long as you hold its key, or with sustain mode on, until you tap the key again. Together with sustain mode, that makes it the timbre for listening to intervals:</p>
     <ul>
         <li><strong>Tuning by beats.</strong> Two notes slightly out of tune with each other beat: their sound pulses, faster the further out they are. The beats come from the notes' harmonics; a major third's, for example, from the lower note's fifth harmonic against the upper note's fourth. The organ has those harmonics, so its beats are clear, and it doesn't fade, so they're steady. The tuning fork's pure sine wave has none, so with it many intervals don't beat at all. Hold a note on the organ, play the same note on your instrument, and adjust until the beating slows and stops.</li>
         <li><strong>Hearing temperaments.</strong> Hold a major third, C and E, and switch the Temperament setting: in equal temperament the third beats quickly; in ¼ comma meantone it's pure and still; in Werckmeister III it lies between, and differs from key to key. The same works for fifths: in Pythagorean tuning all are pure but the wolf, G♯–E♭, while equal temperament and meantone narrow them, so that they beat, and the well temperaments, such as Werckmeister III and Vallotti, narrow some and leave the rest pure.</li>
@@ -2819,9 +2849,7 @@ function closeVideo(event, container) {
 
     <div class="note">The tuning and pitch detection tools are provided for reference purposes and may not be suitable for professional instrument tuning.</div>
 
-    <div class="note">Most options include links to explanatory web articles. To select an option, tap the option name itself rather than the link.</div>
-
-    <h3 id="more-review">9.6 More Ring: Review<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-review"/></svg></h3>
+    <h3 id="more-review">9.5 More Ring: Review<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-review"/></svg></h3>
 
     <p>Review records audio and video and lets you replay the last 15 seconds by default. Change this with <a href="#review-length" class="chapter-link">Review Length</a> in the Options tab. Review discards older footage as it records and clears the recording when you close the tool.</p>
 
@@ -2855,7 +2883,7 @@ function closeVideo(event, container) {
 
     <ul>
         <li><strong>Video Direction:</strong> Choose whether the video tab shows you as others see you (Front) or as in a mirror (Mirror).</li>
-        <li id="review-length">Use <strong>Review Length</strong> to set how far back you can replay, from 5 seconds up to 10 minutes. The slider shows the selected length, such as <strong>Last 4m 35s</strong>. Longer recordings use more memory. A 10-minute recording can take a few hundred megabytes. On a device with little memory, such as a tablet or Chromebook with 4 GB, a shorter length is safer, especially with large scores open.</li>
+        <li id="review-length"><strong>Review Length:</strong> Set how far back you can replay, from 5 seconds up to 10 minutes. The slider shows the selected length, such as <strong>Last 4m 35s</strong>. Longer recordings use more memory. A 10-minute recording can take a few hundred megabytes. On a device with little memory, such as a tablet or Chromebook with 4 GB, a shorter length is safer, especially with large scores open.</li>
         <li><strong>Input Devices:</strong> If your device has more than one microphone or camera, choose the ones the tool uses from the two lists, each showing the devices by name.</li>
     </ul>
 
@@ -2864,7 +2892,7 @@ function closeVideo(event, container) {
         <figcaption>Review panel Options tab showing camera, recording, and device settings</figcaption>
     </figure>
 
-    <h3 id="more-keyboard">9.7 More Ring: Keyboard<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-keyboard"/></svg></h3>
+    <h3 id="more-keyboard">9.6 More Ring: Keyboard<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-keyboard"/></svg></h3>
 
     <p>On-screen keyboard for text entry and progressive search.</p>
 
@@ -2877,8 +2905,8 @@ function closeVideo(event, container) {
     or for situations where the operating system's software keyboard is inconvenient to summon. It serves two main purposes:</p>
 
     <ul>
-        <li><strong>Text annotation</strong> — enter text for the Ink Ring's <a href="#ink-text" class="chapter-link">Text</a> annotation tool.</li>
-        <li><strong>Progressive search</strong> lets you type part of a name in a file list or dropdown. Podium scrolls to the first match and highlights the matching text. The full list stays available. In a dropdown, such as <strong>Group</strong> in the <a href="#ink-symbols" class="chapter-link">Symbols panel</a>, Podium also selects the matching option as you type.</li>
+        <li><strong>Text annotation:</strong> Enter text for the Ink Ring's <a href="#ink-text" class="chapter-link">Text</a> annotation tool.</li>
+        <li><strong>Progressive search:</strong> Type part of a name in a file list or dropdown. Podium scrolls to the first match and highlights the matching text. The full list stays available. In a dropdown, such as <strong>Group</strong> in the <a href="#ink-symbols" class="chapter-link">Symbols panel</a>, Podium also selects the matching option as you type.</li>
     </ul>
 
     <p>The key labeled "<strong>…</strong>" switches the keyboard to its <strong>special keys</strong> layout, which includes international characters, cursor arrow keys, and the Home and End keys. The key labeled "<strong>Aa</strong>" switches back to the normal letter keys. The arrow keys are also useful for testing your <a href="#page-numbers" class="chapter-link">foot pedal configuration</a> without needing the physical pedal nearby.</p>
@@ -2898,7 +2926,7 @@ function closeVideo(event, container) {
         <p class="video-status" role="status"></p>
     </figure>
 
-    <h3 id="more-volume">9.8 More Ring: Volume<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-volume"/></svg></h3>
+    <h3 id="more-volume">9.7 More Ring: Volume<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-volume"/></svg></h3>
 
     <p>Master volume control for all Podium audio output (metronome, piano, review playback).</p>
 
@@ -2916,11 +2944,11 @@ function closeVideo(event, container) {
 
     <p>Podium can be your whole practice room: score, tuner, metronome, and a recorder that lets you hear and see yourself as others do.</p>
     <ol>
-        <li><strong>Tune up.</strong> Drag the <a href="#more-piano" class="chapter-link">Piano</a> out of the More Ring and turn on its Pitch Detector (the tuning fork icon); it needs a microphone, built in or plugged in. Play a note on your instrument: the Piano marks the nearest note and shows how many cents (hundredths of a semitone) sharp or flat you are. To match your ensemble's pitch, open the Piano's <strong>Settings</strong> and choose a <a href="#piano-reference-pitch" class="chapter-link"><strong>Reference Pitch</strong> preset or adjust the <strong>A4</strong> slider</a>. To tune by ear instead, turn on Autorepeat with the Tuning Fork timbre, and listen for beats.</li>
+        <li><strong>Tune up.</strong> Drag the <a href="#more-piano" class="chapter-link">Piano</a> out of the More Ring and turn on its Pitch Detector (the tuning fork icon); it needs a microphone, built in or plugged in. Play a note on your instrument: the Piano marks the nearest note and shows how many cents (hundredths of a semitone) sharp or flat you are. To match your ensemble's pitch, open the Piano's <strong>Settings</strong> and choose a <a href="#piano-reference-pitch" class="chapter-link"><strong>Reference Pitch</strong> preset or adjust the <strong>A4</strong> slider</a>. To tune by ear instead, turn on Sustain Mode with the Organ timbre (or Autorepeat with the Tuning Fork timbre), and listen for beats.</li>
         <li><strong>Open the score in Book layout.</strong> <a href="#layout-book" class="chapter-link">Book layout</a> looks and turns like a printed score, so you practice your page turns along with the notes.</li>
         <li><strong>Mark it up.</strong> The <a href="#ink-pen-pencil" class="chapter-link">Pen and Pencil</a> are configured separately, so set them up for two jobs: for instance, the Pencil in a bright color at low opacity, as a highlighter for difficult passages, and the Pen in a dark color for notes to yourself. For fingerings, use the <a href="#ink-symbols" class="chapter-link">Symbols</a> tool's Fingering group (to jump to it, open the group list and type <em>fing</em> on a physical keyboard or Podium's <a href="#more-keyboard" class="chapter-link">Keyboard</a> panel), or <a href="#ink-text" class="chapter-link">Text</a>. <a href="#bookmarks" class="chapter-link">Bookmark</a> the pages with the hardest passages, to jump back to them quickly.</li>
         <li><strong>Keep practice notes.</strong> Add a blank page anywhere in the score with the Page Ring's <a href="#page-add" class="chapter-link">Add</a> cell: activate it, then tap the right half of a page to add the new page after it (the left half, before it). On it, keep notes about your progress, handwritten with the Pen or Pencil, or typed with Text. The page is saved with the score, so your notes are there at the next practice session.</li>
-        <li><strong>Use the metronome.</strong> Drag the <a href="#more-metronome" class="chapter-link">Metronome</a> out of the More Ring and set the tempo, starting slowly. Drag its graphic onto the background to <a href="#detached-panels" class="chapter-link">detach</a> it beside the score: there, a long-press starts and stops it, and tapping it at the speed you want sets the tempo.</li>
+        <li><strong>Use the metronome.</strong> Drag the <a href="#more-metronome" class="chapter-link">Metronome</a> out of the More Ring and set the tempo, starting slowly. Drag its graphic onto the background to <a href="#detached-panels" class="chapter-link">detach</a> it beside the score: there, a long press starts and stops it, and tapping it at the speed you want sets the tempo.</li>
         <li><strong>Record and review.</strong> If your device has a camera and microphone, drag <a href="#more-review" class="chapter-link">Review</a> out of the More Ring. It records while you play and keeps the most recent part of your session. Use <a href="#review-length" class="chapter-link">Review Length</a> in the Options tab to set how much it keeps. After a passage, drag the scrubber left to watch and hear it again. Let playback finish or drag the scrubber all the way right, then tap <strong>Live</strong> to start a fresh recording.</li>
     </ol>
 
@@ -2997,7 +3025,7 @@ function closeVideo(event, container) {
         <li><strong>Open other editions.</strong> For each other edition you want to compare, right-click its download icon and choose <em>PODIUM: Sheet Music Studio</em> &rarr; <em>Open with Podium (New Tab)</em>, so each opens in a tab of its own.</li>
         <li><strong>Compare side by side.</strong> Drag each edition's tab out of the browser's tab strip, so it becomes a window of its own. Then arrange the windows side by side, using your system's window tiling or by hand. Each window is a complete Podium, with its own layout: show fewer pages in each, so the editions stay readable.</li>
         <li><strong>Collect passages</strong> (optional). To gather corresponding passages from several editions into one score, <a href="#page-export-import" class="chapter-link">Export</a> their pages from each window, then Import them all into one score, such as a new one made with <a href="#score-new" class="chapter-link">New</a>.</li>
-        <li><strong>Save your work.</strong> A score opened from IMSLP has no file of yours yet: save it in the <a href="#score-open-save" class="chapter-link">Save Panel</a>, under a name of your choosing, locally or in cloud storage.</li>
+        <li><strong>Save your work.</strong> A score opened from IMSLP has no file of yours yet: save it in the <a href="#score-open-save" class="chapter-link">Save panel</a>, under a name of your choosing, locally or in cloud storage.</li>
     </ol>
 
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
@@ -3006,7 +3034,7 @@ function closeVideo(event, container) {
 <section id="author">
     <h2>Chapter 11: About the Author</h2>
 
-    <p>I'm a Canadian software engineer living in Colorado. Originally a classical guitar wannabe, I studied music theory / computer music at McGill U (<a href="https://www.mcgill.ca/music/" target="_blank">EMS</a>) and Stanford U (<a href="https://ccrma.stanford.edu/" target="_blank">CCRMA</a>). After ~30 years in the software industry, I now devote way too much of my free time to various music projects.</p>
+    <p>I'm a Canadian software engineer living in Colorado. Originally a classical guitar wannabe, I studied music theory / computer music at McGill U (<a href="https://www.mcgill.ca/music/" target="_blank" rel="noopener noreferrer">EMS</a>) and Stanford U (<a href="https://ccrma.stanford.edu/" target="_blank" rel="noopener noreferrer">CCRMA</a>). After ~30 years in the software industry, I now devote way too much of my free time to various music projects.</p>
 
     <p><em>-glen diener</em><br>
     <a href="mailto:glen@studiop5.org">glen@studiop5.org</a></p>
@@ -3016,9 +3044,9 @@ function closeVideo(event, container) {
 <section id="credits">
     <h2>Credits</h2>
 
-    <p>The scores shown in this guidebook's pictures and videos are in the public domain. Most come from <a href="https://imslp.org" target="_blank" rel="noopener noreferrer">IMSLP</a>, the Petrucci Music Library, whose volunteers scan and share public-domain scores for everyone: thank you. The scores shown include Bach's Cello Suites in the Bach-Gesellschaft edition, and Scott Joplin's Maple Leaf Rag in its first edition (John Stark &amp; Son, 1899). The short tunes in the set list video, such as Greensleeves, Ode to Joy and Twinkle, Twinkle, Little Star, are public-domain melodies, engraved for this guidebook with <a href="https://www.verovio.org" target="_blank" rel="noopener noreferrer">Verovio</a>. The photographs are the author's own.</p>
+    <p>The scores shown in this guidebook's pictures and videos are in the public domain. Most come from <a href="https://imslp.org" target="_blank" rel="noopener noreferrer">IMSLP</a>, the Petrucci Music Library, whose volunteers scan and share public-domain scores for everyone: thank you. The scores shown include Bach's Cello Suites in the Bach-Gesellschaft edition, and Scott Joplin's Maple Leaf Rag in its first edition (John Stark &amp; Son, 1899). The short tunes in the set list video, such as Greensleeves, Ode to Joy, and Twinkle, Twinkle, Little Star, are public-domain melodies, engraved for this guidebook with <a href="https://www.verovio.org" target="_blank" rel="noopener noreferrer">Verovio</a>. The photographs are the author's own.</p>
 
-    <p>The fonts, code and sounds Podium itself is built on are credited in the About panel's <a href="#app-about" class="chapter-link">Credits tab</a>.</p>
+    <p>The fonts, code, and sounds Podium itself is built on are credited in the About panel's <a href="#app-about" class="chapter-link">Credits tab</a>.</p>
 
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 </section>
@@ -3068,12 +3096,13 @@ function closeVideo(event, container) {
     <dl>
         <dt>Cell Auto-Deactivation</dt><dd> &mdash; <a href="#auto-deactivation">Ch.3</a></dd>
         <dt>Cell Locking</dt><dd> &mdash; <a href="#cell-locking">Ch.3</a>, <a href="#ink">Ch.6</a></dd>
-        <dt>Clock<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-clock"/></svg></dt><dd> &mdash; <a href="#more-clock">9.4</a></dd>
+        <dt>Clock<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-clock"/></svg></dt><dd> &mdash; <a href="#more-clock">9.3</a></dd>
         <dt>Close<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-close"/></svg></dt><dd> &mdash; <a href="#score-close">4.3</a></dd>
         <dt>Cloud storage</dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
         <dt>Color chooser</dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a>, <a href="#page-add">7.2</a></dd>
-        <dt>Conducting patterns</dt><dd> &mdash; <a href="#more-metronome">9.2</a></dd>
-        <dt>Copy</dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#page-cut-copy-paste">7.3</a></dd>
+        <dt>Conducting patterns</dt><dd> &mdash; <a href="#more-metronome">9.1</a></dd>
+        <dt>Copy<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-copy"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-copy-page"/></svg></dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#page-cut-copy-paste">7.3</a></dd>
+        <dt>Copy-protected PDF</dt><dd> &mdash; <a href="#score-open-save">4.1</a>, <a href="#score-print">4.4</a>, <a href="#page-merge">7.6</a></dd>
         <dt>Create a Set List</dt><dd> &mdash; <a href="#howto-setlists">10.2</a></dd>
         <dt>Credits</dt><dd> &mdash; <a href="#app-about">8.1</a>, <a href="#credits">Credits</a></dd>
         <dt>Crop<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-crop"/></svg></dt><dd> &mdash; <a href="#page-crop">7.9</a></dd>
@@ -3082,13 +3111,13 @@ function closeVideo(event, container) {
         <dt>Cross-instance sharing</dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
         <dt>CSS pixels</dt><dd> &mdash; <a href="#layout-book">5.1</a>, <a href="#layout-horizontal">5.2</a></dd>
         <dt>Curtain<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-curtain"/></svg></dt><dd> &mdash; <a href="#app-curtain">8.5</a></dd>
-        <dt>Cut</dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#page-cut-copy-paste">7.3</a></dd>
+        <dt>Cut<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-cut"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-cut-page"/></svg></dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#page-cut-copy-paste">7.3</a></dd>
     </dl>
     <div class="idx-letter">D</div>
     <dl>
         <dt>Dark theme</dt><dd> &mdash; <a href="#app-theme">8.2</a></dd>
         <dt>Delcamp</dt><dd> &mdash; <a href="#running">Ch.2</a></dd>
-        <dt>Detached Panels</dt><dd> &mdash; <a href="#detached-panels">9.1</a></dd>
+        <dt>Detached Panels</dt><dd> &mdash; <a href="#detached-panels">Ch.3</a></dd>
         <dt>Details<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-details"/></svg></dt><dd> &mdash; <a href="#score-details">4.5</a></dd>
         <dt>Display quality</dt><dd> &mdash; <a href="#score-details">4.5</a></dd>
         <dt>Drag and drop</dt><dd> &mdash; <a href="#score-open-save">4.1</a>, <a href="#ink-cut-copy-paste">6.5</a></dd>
@@ -3099,9 +3128,9 @@ function closeVideo(event, container) {
         <dt>E-reader</dt><dd> &mdash; <a href="#overture">Overture</a></dd>
         <dt>Edit<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-edit"/></svg></dt><dd> &mdash; <a href="#ink-edit">6.8</a></dd>
         <dt>Editions, comparing</dt><dd> &mdash; <a href="#howto-study">10.4</a></dd>
-        <dt>Equal temperament</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
+        <dt>Equal temperament</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
         <dt>Expand mode</dt><dd> &mdash; <a href="#score-details">4.5</a></dd>
-        <dt>Export</dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
+        <dt>Export<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-export-page"/></svg></dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
     </dl>
     <div class="idx-letter">F</div>
     <dl>
@@ -3116,6 +3145,7 @@ function closeVideo(event, container) {
     <div class="idx-letter">G</div>
     <dl>
         <dt>Gestures</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
+        <dt>Glass theme</dt><dd> &mdash; <a href="#app-theme">8.2</a></dd>
         <dt>Google Drive</dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
         <dt>Grid<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-grid"/></svg></dt><dd> &mdash; <a href="#ink-grid">6.7</a></dd>
         <dt>Grip</dt><dd> &mdash; <a href="#grip">Ch.3</a></dd>
@@ -3130,7 +3160,7 @@ function closeVideo(event, container) {
     <div class="idx-letter">I</div>
     <dl>
         <dt>Images, importing</dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a></dd>
-        <dt>Import<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-export-page"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-import-page"/></svg></dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
+        <dt>Import<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-import-page"/></svg></dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
         <dt>IMSLP</dt><dd> &mdash; <a href="#howto-study">10.4</a>, <a href="#running">Ch.2</a></dd>
         <dt>Ink Ring</dt><dd> &mdash; <a href="#ink">Ch.6</a></dd>
         <dt>Inner ring</dt><dd> &mdash; <a href="#menu">Ch.3</a></dd>
@@ -3139,15 +3169,16 @@ function closeVideo(event, container) {
     </dl>
     <div class="idx-letter">K</div>
     <dl>
-        <dt>Keyboard<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-keyboard"/></svg></dt><dd> &mdash; <a href="#more-keyboard">9.7</a></dd>
+        <dt>Keyboard<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-keyboard"/></svg></dt><dd> &mdash; <a href="#more-keyboard">9.6</a></dd>
         <dt>Keyboard shortcuts</dt><dd> &mdash; <a href="#page-numbers">7.1</a></dd>
     </dl>
     <div class="idx-letter">L</div>
     <dl>
+        <dt>Language</dt><dd> &mdash; <a href="#language">2.5</a></dd>
         <dt>Layout Ring</dt><dd> &mdash; <a href="#layout">Ch.5</a></dd>
         <dt>Light theme</dt><dd> &mdash; <a href="#app-theme">8.2</a></dd>
         <dt>Line drawing</dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
-        <dt>Live mode</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
+        <dt>Live mode</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
         <dt>Local storage</dt><dd> &mdash; <a href="#app-storage">8.4</a></dd>
         <dt>Long press</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
     </dl>
@@ -3160,8 +3191,8 @@ function closeVideo(event, container) {
         <dt>Menu</dt><dd> &mdash; <a href="#menu">Ch.3</a></dd>
         <dt>Merge<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-merge"/></svg></dt><dd> &mdash; <a href="#page-merge">7.6</a></dd>
         <dt>Metadata</dt><dd> &mdash; <a href="#score-details">4.5</a></dd>
-        <dt>Metronome<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-metronome"/></svg></dt><dd> &mdash; <a href="#more-metronome">9.2</a></dd>
-        <dt>Microphone</dt><dd> &mdash; <a href="#more-piano">9.5</a>, <a href="#more-review">9.6</a></dd>
+        <dt>Metronome<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-metronome"/></svg></dt><dd> &mdash; <a href="#more-metronome">9.1</a></dd>
+        <dt>Microphone</dt><dd> &mdash; <a href="#more-piano">9.4</a>, <a href="#more-review">9.5</a></dd>
         <dt>More Ring</dt><dd> &mdash; <a href="#more">Ch.9</a></dd>
         <dt>Mouse controls</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>Musicology</dt><dd> &mdash; <a href="#howto-study">10.4</a></dd>
@@ -3178,7 +3209,7 @@ function closeVideo(event, container) {
         <dt>Offline use</dt><dd> &mdash; <a href="#running">Ch.2</a></dd>
         <dt>OneDrive</dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
         <dt>Opacity</dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a>, <a href="#page-add">7.2</a></dd>
-        <dt>Open</dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
+        <dt>Open<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-open"/></svg></dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
         <dt>Open source</dt><dd> &mdash; <a href="#overture">Overture</a></dd>
         <dt>Outer ring</dt><dd> &mdash; <a href="#menu">Ch.3</a></dd>
     </dl>
@@ -3193,20 +3224,18 @@ function closeVideo(event, container) {
         <dt>Page Turning</dt><dd> &mdash; <a href="#turning-pages">Ch.5</a></dd>
         <dt>Pager</dt><dd> &mdash; <a href="#turning-pages">Ch.5</a></dd>
         <dt>Panels</dt><dd> &mdash; <a href="#panels">Ch.3</a></dd>
-        <dt>Password-protected PDF</dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
-        <dt>Paste<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-cut-page"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-copy-page"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-paste-page"/></svg></dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#page-cut-copy-paste">7.3</a></dd>
+        <dt>Paste<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-paste"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-paste-page"/></svg></dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#page-cut-copy-paste">7.3</a></dd>
         <dt>Paste buffer</dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a></dd>
         <dt>PDF files</dt><dd> &mdash; <a href="#score-open-save">4.1</a>, <a href="#overture">Overture</a></dd>
-        <dt>Pen</dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
-        <dt>Pencil<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-pen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-pencil"/></svg></dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
-        <dt>Piano<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-piano"/></svg></dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
+        <dt>Pen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-pen"/></svg></dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
+        <dt>Pencil<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-pencil"/></svg></dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
+        <dt>Piano<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-piano"/></svg></dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
         <dt>Pinch-zoom</dt><dd> &mdash; <a href="#layout-book">5.1</a>, <a href="#interface">Ch.3</a></dd>
-        <dt>Pitch detector</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
-        <dt>Playback</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
+        <dt>Pitch detector</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>Playback</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
         <dt>Practice</dt><dd> &mdash; <a href="#howto-practice">10.1</a></dd>
         <dt>Practice scores</dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
         <dt>Practice with Podium</dt><dd> &mdash; <a href="#howto-practice">10.1</a></dd>
-        <dt>Precision sliders</dt><dd> &mdash; <a href="#ink-edit">6.8</a></dd>
         <dt>Print<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-print"/></svg></dt><dd> &mdash; <a href="#score-print">4.4</a></dd>
         <dt>Printing</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Privacy</dt><dd> &mdash; <a href="#page-export-import">7.5</a>, <a href="#app-storage">8.4</a></dd>
@@ -3221,24 +3250,24 @@ function closeVideo(event, container) {
     <dl>
         <dt>Rastrum<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-rastrum"/></svg></dt><dd> &mdash; <a href="#ink-rastrum">6.2</a></dd>
         <dt>Recent files</dt><dd> &mdash; <a href="#score-open-save">4.1</a>, <a href="#app-storage">8.4</a></dd>
-        <dt>Recording</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
+        <dt>Recording</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
         <dt>Reorder pages</dt><dd> &mdash; <a href="#layout-table">5.4</a></dd>
         <dt>Resize</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>Revert to saved</dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
-        <dt>Review<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-review"/></svg></dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
+        <dt>Review<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-review"/></svg></dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
         <dt>Roman numerals</dt><dd> &mdash; <a href="#page-numbers">7.1</a></dd>
         <dt>Rotating rings</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>Running Podium</dt><dd> &mdash; <a href="#running">Ch.2</a></dd>
     </dl>
     <div class="idx-letter">S</div>
     <dl>
-        <dt>Salamander Grand Piano</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
-        <dt>Save<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-open"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-save"/></svg></dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
+        <dt>Salamander Grand Piano</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>Save<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-save"/></svg></dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
         <dt>Saving</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Saving Scores</dt><dd> &mdash; <a href="#score-saving">4.1</a></dd>
         <dt>Score Ring</dt><dd> &mdash; <a href="#score">Ch.4</a></dd>
         <dt>Screen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-full-screen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-normal-screen"/></svg></dt><dd> &mdash; <a href="#app-screen">8.7</a></dd>
-        <dt>Scrubber</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
+        <dt>Scrubber</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
         <dt>Sections</dt><dd> &mdash; <a href="#table-marked">5.4</a></dd>
         <dt>Set lists</dt><dd> &mdash; <a href="#howto-setlists">10.2</a>, <a href="#page-merge">7.6</a></dd>
         <dt>Set Up a Tablet for Performance</dt><dd> &mdash; <a href="#howto-tablet">10.3</a></dd>
@@ -3247,16 +3276,16 @@ function closeVideo(event, container) {
         <dt>Sliders</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>SMuFL</dt><dd> &mdash; <a href="#ink-symbols">6.4</a></dd>
         <dt>Snap scrolling</dt><dd> &mdash; <a href="#layout-horizontal">5.2</a>, <a href="#layout-vertical">5.3</a></dd>
-        <dt>Spectrogram</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
-        <dt>Split times</dt><dd> &mdash; <a href="#more-stopwatch">9.3</a></dd>
+        <dt>Spectrogram</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
+        <dt>Split times</dt><dd> &mdash; <a href="#more-stopwatch">9.2</a></dd>
         <dt>Staff space</dt><dd> &mdash; <a href="#ink-rastrum">6.2</a>, <a href="#ink-symbols">6.4</a></dd>
         <dt>Staves</dt><dd> &mdash; <a href="#ink-rastrum">6.2</a></dd>
-        <dt>Stopwatch<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-stopwatch"/></svg></dt><dd> &mdash; <a href="#more-stopwatch">9.3</a></dd>
+        <dt>Stopwatch<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-stopwatch"/></svg></dt><dd> &mdash; <a href="#more-stopwatch">9.2</a></dd>
         <dt>Storage<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-storage"/></svg></dt><dd> &mdash; <a href="#app-storage">8.4</a></dd>
         <dt>Straightening and Quarter Turns</dt><dd> &mdash; <a href="#crop-straighten">7.9</a></dd>
         <dt>Straightening scans</dt><dd> &mdash; <a href="#crop-straighten">7.9</a></dd>
         <dt>Study and Compare Scores</dt><dd> &mdash; <a href="#howto-study">10.4</a></dd>
-        <dt>Sustain mode</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
+        <dt>Sustain mode</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
         <dt>Symbol library</dt><dd> &mdash; <a href="#ink-symbols">6.4</a></dd>
         <dt>Symbols<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-symbols"/></svg></dt><dd> &mdash; <a href="#ink-symbols">6.4</a></dd>
     </dl>
@@ -3266,33 +3295,34 @@ function closeVideo(event, container) {
         <dt>Table<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-table"/></svg></dt><dd> &mdash; <a href="#layout-table">5.4</a></dd>
         <dt>Tablets</dt><dd> &mdash; <a href="#howto-tablet">10.3</a>, <a href="#pwa">2.2</a></dd>
         <dt>Tapping Save</dt><dd> &mdash; <a href="#score-quick-save">4.1</a></dd>
-        <dt>Temperament</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
+        <dt>Temperament</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
         <dt>Text<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-text"/></svg></dt><dd> &mdash; <a href="#ink-text">6.3</a></dd>
         <dt>Theme<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-light"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-glass"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-dark"/></svg></dt><dd> &mdash; <a href="#app-theme">8.2</a></dd>
-        <dt>Timbre</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
+        <dt>Timbre</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
         <dt>Transform handles</dt><dd> &mdash; <a href="#ink-edit">6.8</a></dd>
-        <dt>Tuner</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
-        <dt>Tuning</dt><dd> &mdash; <a href="#howto-practice">10.1</a>, <a href="#more-piano">9.5</a></dd>
+        <dt>Translation</dt><dd> &mdash; <a href="#language">2.5</a></dd>
+        <dt>Tuner</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>Tuning</dt><dd> &mdash; <a href="#howto-practice">10.1</a>, <a href="#more-piano">9.4</a></dd>
     </dl>
     <div class="idx-letter">U</div>
     <dl>
-        <dt>Undo<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-undo-page"/></svg></dt><dd> &mdash; <a href="#ink-undo">6.6</a>, <a href="#page-undo">7.4</a></dd>
+        <dt>Undo<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-undo"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-undo-page"/></svg></dt><dd> &mdash; <a href="#ink-undo">6.6</a>, <a href="#page-undo">7.4</a></dd>
         <dt>Undo history</dt><dd> &mdash; <a href="#ink-undo">6.6</a>, <a href="#page-undo">7.4</a></dd>
         <dt>Using Podium in Your Language</dt><dd> &mdash; <a href="#language">2.5</a></dd>
     </dl>
     <div class="idx-letter">V</div>
     <dl>
         <dt>Vertical<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-vertical-scroll"/></svg></dt><dd> &mdash; <a href="#layout-vertical">5.3</a></dd>
-        <dt>Volume<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-volume"/></svg></dt><dd> &mdash; <a href="#more-volume">9.8</a></dd>
+        <dt>Volume<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-volume"/></svg></dt><dd> &mdash; <a href="#more-volume">9.7</a></dd>
     </dl>
     <div class="idx-letter">W</div>
     <dl>
         <dt>Wakelock<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-wakelock"/></svg></dt><dd> &mdash; <a href="#app-wakelock">8.6</a></dd>
-        <dt>Waveform</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
+        <dt>Waveform</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
     </dl>
     <div class="idx-letter">Y</div>
     <dl>
-        <dt>YIN pitch detection</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
+        <dt>YIN pitch detection</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
     </dl>
     <div class="idx-letter">Z</div>
     <dl>
@@ -3303,7 +3333,7 @@ function closeVideo(event, container) {
 <!-- END KEYWORD INDEX -->
 
 <footer style="margin-top:3em;padding:2em 1em;border-top:1px solid #ccc;font-size:.75em;color:#666;text-align:center;">
-    <p>Copyright &copy; 2025 Glendon Diener. This document is part of the Podium project, licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0-standalone.html" target="_blank">GNU Affero General Public License v3</a>.</p>
+    <p>Copyright &copy; 2025 Glendon Diener. This document is part of the Podium project, licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0-standalone.html" target="_blank" rel="noopener noreferrer">GNU Affero General Public License v3</a>.</p>
     <p>All product names, logos, and brands mentioned in this document are property of their respective owners and are used for identification purposes only.</p>
     <p>Users are responsible for ensuring they have the right to use any score files opened in Podium.</p>
 </footer>
