@@ -880,7 +880,7 @@ class Piano {
     // Pitch: a preset from the drop-down, fine-tuned by the A4 slider (cents from 440 Hz); off a
     // preset, the drop-down says Other.
     let presets = [[415, "Baroque"], [430.54, "Scientific"], [432, "Verdi's A"], [440, "Standard"],
-      [442, "NY Phil."], [443, "Berlin Phil."], [466, "Chorton"]].map(([hz, name]) => [`A = ${hz} Hz, ${name}`, hz]);
+      [442, "NY Phil."], [443, "Berlin Phil."], [465, "Chorton"]].map(([hz, name]) => [`A = ${hz} Hz, ${name}`, hz]);
     let presetOf = (cents) => presets.find(([, hz]) => Math.abs(centsToHz(cents) - hz) < .005);
     // The slider shows just the pitch; its floating message, while it's dragged, adds the cents from
     // 440 Hz (after "...": see SliderGroup.formatMsg). Hz and cents are units, never translated.
