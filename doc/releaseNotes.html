@@ -39,7 +39,7 @@
             font-size: 2em;
             margin: 1.5em 0 0.5em;
             color: #2c3e50;
-            border-bottom: 2px solid #3498db;
+            border-bottom: 2px solid rgba(45, 90, 120, 0.35);
             padding-bottom: 0.3em;
         }
 
@@ -51,7 +51,7 @@
 
         p {
             margin: 0.8em 0;
-            text-align: justify;
+            text-align: left;
         }
 
         ul, ol {
@@ -63,12 +63,17 @@
         }
 
         a {
-            color: #3498db;
-            text-decoration: none;
+            color: #2d5a78;
+            text-decoration: underline;
+            text-decoration-color: rgba(45, 90, 120, 0.35);
+            text-decoration-skip-ink: none;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.22em;
         }
 
-        a:hover {
-            text-decoration: underline;
+        a:hover,
+        a:focus-visible {
+            text-decoration-color: currentColor;
         }
 
         nav {
@@ -106,21 +111,16 @@
         }
 
         .note {
-            background: #fff9e6;
-            border-left: 4px solid #f39c12;
+            background: rgba(45, 90, 120, 0.05);
+            border-left: 3px solid rgba(45, 90, 120, 0.35);
             padding: 1em;
             margin: 1em 0;
         }
 
         .note::before {
             content: "Note: ";
-            font-weight: bold;
-        }
-
-        .version-header {
-            display: flex;
-            align-items: baseline;
-            gap: 0.6em;
+            font-weight: 600;
+            color: #2d5a78;
         }
 
         .version-tag {
@@ -133,7 +133,7 @@
         .entry {
             margin: 2em 0;
             padding-left: 1em;
-            border-left: 3px solid #ecf0f1;
+            border-left: 3px solid rgba(45, 90, 120, 0.18);
         }
 
         .entry h3 {
@@ -152,16 +152,6 @@
             margin-top: 0.6em;
         }
 
-        .pending {
-            background: #f0f4ff;
-            border-left: 4px solid #3498db;
-            padding: 1.5em;
-            border-radius: 0 8px 8px 0;
-            margin: 1em 0;
-            color: #555;
-            font-style: italic;
-        }
-
         @media print {
             body { max-width: 100%; }
             nav { display: none; }
@@ -178,7 +168,7 @@
 <nav>
     <h2>Versions</h2>
     <ul>
-        <li><a href="#v3.0.0">Version 3.0.0</a> <span class="version-date">— coming soon</span></li>
+        <li><a href="#v3.0.0">Version 3.0.0</a> <span class="version-date">— December 2026</span></li>
         <li><a href="#v2.3.1">Version 2.3.1</a> <span class="version-date">— October 2026</span></li>
         <li><a href="#v2.3.0">Version 2.3.0</a> <span class="version-date">— October 2026</span></li>
         <li><a href="#v2.2.0">Version 2.2.0</a> <span class="version-date">— August 2026</span></li>
@@ -195,35 +185,27 @@
 
 
 <!-- ═══════════════════════════════════════════════════════════ V3.0 -->
-<!-- (date to be set at release) -->
 <section id="v3.0.0">
-    <h2>Version 3.0.0 <span class="version-tag">— coming soon</span></h2>
+    <h2>Version 3.0.0 <span class="version-tag">— December 2026</span></h2>
+
+    <p>Version 3.0.0 introduces set lists, bookmark-based section selection (Marked view in Table
+    layout), non-destructive page cropping and straightening, a visual refresh across every panel
+    and theme, and an interactive Guidebook that follows along as you use PODIUM.</p>
 
     <div class="entry">
-        <h3>Merge: Page Ranges, for Set Lists</h3>
-        <p class="location">Page Ring &rarr; Merge</p>
-        <p>Merge now builds set lists: one score holding just the pieces you'll play, in the
-        order you'll play them. Choose a PDF, tap where its pages go, and a dialog lets you
-        pick which of them to merge.</p>
+        <h3>Set Lists: Page Ranges in Merge and Import</h3>
+        <p class="location">Page Ring &rarr; Merge, Import</p>
+        <p>Merge and Import can now assemble set lists by pulling selected page ranges from other
+        PDFs — such as single pieces from a fake book or collection. When merging or importing, a
+        new dialog offers:</p>
         <ul>
-            <li><strong>Page ranges:</strong> the dialog's From: and To: sliders choose the
-            pages to merge, such as one tune from a fake book. If the PDF was saved by PODIUM,
-            they're numbered the way it numbers its pages.</li>
-            <li><strong>Mark:</strong> bookmarks the first merged page and the page after them, so
-            each piece gets a bookmark, and the bookmarks become the set list's index.</li>
-            <li><strong>Ink:</strong> keeps the merged pages' annotations; turn it off for
-            clean copies.</li>
-            <li><strong>Before or after:</strong> tap the left half of a page to merge before
-            it, the right half to merge after it, so pieces can be added at the end.</li>
-            <li><strong>Stays loaded:</strong> the chosen PDF stays loaded until you choose
-            another or change scores, so you can merge several ranges from it without choosing
-            it again. On desktop, you can also drop a PDF on the Merge cell.</li>
-            <li><strong>Undo:</strong> a merge can now be undone, all of its pages at once.
-            The same goes for Import.</li>
-            <li><strong>Copy protected PDFs</strong> can't be merged, or merged into.</li>
-            <li><strong>Import works the same way:</strong> it confirms with the same dialog,
-            with From: and To: for the shared buffer's pages, and its own Mark and Ink.</li>
+            <li><strong>Page ranges:</strong> choose which pages to merge with the <strong>From:</strong>
+            and <strong>To:</strong> sliders.</li>
+            <li><strong>Automatic bookmarking:</strong> leave <strong>Mark</strong> on to bookmark
+            each merged piece (and the page following it), building a navigable index as you go.</li>
         </ul>
+        <p>On desktop, you can also drop a PDF straight onto the Merge cell, and an entire Merge or
+        Import can now be undone in one step with bookmarks kept aligned.</p>
         <p class="guidebook-link">
             See the Guidebook: <a href="Guidebook.html#page-merge">&sect;7.6 Merge</a>,
             <a href="Guidebook.html#howto-setlists">&sect;10.2 Create a Set List</a>
@@ -231,21 +213,19 @@
     </div>
 
     <div class="entry">
-        <h3>Table: Marked, an Index of the Score</h3>
+        <h3>Table: Marked View for Set Lists and Sections</h3>
         <p class="location">Layout Ring &rarr; Table &rarr; Show: Marked</p>
-        <p>The Table layout's new Marked button shows just the bookmarked pages, and page 1.
-        Each stands for its section, from its page up to the next bookmark: in a set list built
-        with Merge's Mark, that's one page per piece.</p>
+        <p>Table layout's new <strong>Marked</strong> view displays only bookmarked pages (plus
+        page 1). Each thumbnail represents the section from that bookmark up to the next — giving
+        you one thumbnail per piece in a set list.</p>
         <ul>
-            <li><strong>See the whole set:</strong> each page shows its section's number of
-            pages. Tap a page to go to it; Page Down, the arrow keys and pedals step from one
-            section to the next.</li>
-            <li><strong>Reorder by dragging:</strong> drag a page to move its whole section,
-            or drag it off the table to cut it.</li>
-            <li><strong>The Page ring works on sections:</strong> Cut, Copy, Export and Flatten
-            take the whole section, and Add, Paste, Import and Merge put their pages before or
-            after it, as a section of their own. A cut section comes back with one Undo.</li>
-            <li><strong>Unmark a page</strong> to join its section to the one before it.</li>
+            <li><strong>Table of contents:</strong> each thumbnail shows its section's page count.
+            Tap a thumbnail — or step between sections with arrow keys, Page Down, or a foot
+            pedal — to make it the current page, so switching to another layout opens straight to
+            that piece.</li>
+            <li><strong>Edit whole sections at once:</strong> drag a thumbnail to cut or reorder an
+            entire section. Page Ring operations (Cut, Copy, Paste, Export, Import, Merge, Flatten)
+            also act on the full section and undo in a single step.</li>
         </ul>
         <p class="guidebook-link">
             See the Guidebook: <a href="Guidebook.html#layout-table">&sect;5.4 Table</a>
@@ -253,316 +233,93 @@
     </div>
 
     <div class="entry">
-        <h3>Crop: Trim, Straighten and Quarter-Turn Pages</h3>
+        <h3>Crop: Trim Margins</h3>
         <p class="location">Page Ring &rarr; Crop</p>
-        <p>A new Crop cell trims a page's margins, so its music fills more of the screen: useful
-        for scans with wide borders, and for set lists built from different sources.</p>
+        <p>A new <strong>Crop</strong> tool trims wide margins so the music fills more of the
+        screen. When the Crop tool is active:</p>
         <ul>
-            <li><strong>Pinch to crop:</strong> with the cell active, pinch on a page to zoom into
-            it, and move your fingers to choose the part that shows. With a mouse, Ctrl+wheel zooms
-            and Ctrl+drag moves. The page is redrawn sharp a moment after you stop.</li>
-            <li><strong>Cropped pages fill the frame:</strong> whatever part of a page you choose is
-            enlarged to fill the frame every page gets, so a page of another shape can lose its
-            margins on two sides alone. Zoom out past the whole page to shrink a page that's too large
-            beside its neighbors, and move it within its frame. Page Sizing's Center and Expand now
-            apply only to pages that aren't cropped.</li>
-            <li><strong>The Crop panel:</strong> drag out from the cell for buttons that crop a step
-            at a time, one that turns a page's crop off and on again (off, the crop is kept), and Auto,
-            which crops a page to its printed music, leaving out most page numbers, titles and
-            plate numbers set apart above or below it. Its runners step from page to page, moving the
-            layout as it usually moves. Small labels, readable through the panel, name its less
-            obvious buttons: ¼ Turn, Auto and Crop.</li>
-            <li><strong>Straighten:</strong> the Crop panel's Rotate buttons turn a crooked scan's music, a twentieth
-            of a degree at a time, up to 45 degrees either way, on a page not yet annotated.</li>
-            <li><strong>Quarter Turn:</strong> turns a page scanned sideways or upside down a quarter turn,
-            with its annotations and crop. Other PDF readers show it rotated too.</li>
-            <li><strong>Whole sections:</strong> in Table with Marked, a crop goes to every page of
-            the section: a quick way to rough in the crops of a whole piece.</li>
-            <li><strong>Per page, saved, and undoable:</strong> each page has its own crop, saved
-            with the score, kept by Cut, Copy, Paste and Merge, and undone by the Page Ring's Undo,
-            as are straightening and quarter turns. Annotations move and scale with the crop, and on a
-            page you've zoomed out, you can annotate the margin around it.</li>
-            <li><strong>Nothing is lost:</strong> PODIUM keeps the whole page in the file, so a crop
-            can be changed or turned off later. Other PDF readers show just the cropped part, without
-            its straightening or the annotations in its margin.</li>
-            <li><strong>Printing:</strong> cropped pages print as PODIUM shows them, enlarged to fill
-            the page, straightened, and with the annotations in their margins.</li>
+            <li><strong>Pinch and drag:</strong> pinch to zoom in on a page and drag to position the
+            area you want (Ctrl+wheel and Ctrl+drag with a mouse); the cropped region enlarges to
+            fill the page frame.</li>
+            <li><strong>Whole-section crops:</strong> with Table's Marked view active, any crop
+            applied to a bookmarked thumbnail is applied identically to every page in that
+            section.</li>
         </ul>
+        <p>Drag out from the Crop cell to open the <strong>Crop panel</strong> for finer
+        control:</p>
+        <ul>
+            <li><strong>Step controls:</strong> adjust the crop's position and zoom a step at a
+            time.</li>
+            <li><strong>On/off toggle:</strong> turn a page's crop off and back on without losing
+            it.</li>
+            <li><strong>Runners:</strong> step from page to page while adjusting crops.</li>
+            <li><strong>Auto:</strong> automatically trims white space around the edges of a score
+            page — particularly useful in Table layout with Marked view to automatically crop a
+            whole section (or an entire score) at once.</li>
+            <li><strong>Quarter Turn:</strong> rotates sideways or upside-down scans in 90&deg;
+            steps along with their annotations and crop.</li>
+            <li><strong>Straighten:</strong> rotates crooked scans in 0.05&deg; steps (up to
+            &plusmn;45&deg;, on unannotated pages).</li>
+        </ul>
+        <p>Crops, straightening, and quarter turns are non-destructive — the full original page
+        stays intact in the file — and are saved per page, undoable, and reflected when
+        printing.</p>
         <p class="guidebook-link">
             See the Guidebook: <a href="Guidebook.html#page-crop">&sect;7.9 Crop</a>
         </p>
     </div>
 
     <div class="entry">
-        <h3>A Cleaner Look for Panels</h3>
-        <p class="location">All panels, in every theme</p>
-        <p>PODIUM's panels have been restyled to be clearer and easier to scan, while keeping
-        their familiar layout and feel:</p>
+        <h3>Piano: Settings Strip, Organ Timbre, and New Temperaments</h3>
+        <p class="location">More Ring &rarr; Piano</p>
+        <p>Piano settings now open as a compact horizontal strip along the top of the keys instead of
+        a tabbed panel covering the keyboard, so you can play while adjusting controls — even holding
+        a chord while switching temperaments to hear it retune. Drag the strip sideways when it is
+        wider than the keyboard.</p>
         <ul>
-            <li><strong>A new interface font,</strong> Inter, designed for reading on screens. It
-            comes in real weights, so panel titles, tabs, headings and buttons stand out and small
-            text is crisper.</li>
-            <li><strong>Sections:</strong> each part of a panel now has a small heading, such as
-            COLOR, STYLE or PAGE FIT, and a fine rule separating it from the next.</li>
-            <li><strong>Buttons</strong> are tiles that match the circular menu. The chosen one
-            becomes active, like a selected menu cell. A toggle, which shows one choice at a time
-            (such as Play or Pause), has a dot for each choice under its icon, and flips over when
-            tapped.</li>
-            <li><strong>Sliders</strong> look like a mixing desk's faders: easy to grab, with an
-            index line that lights while the value changes.</li>
-            <li><strong>Dropdowns</strong> are lighter and match the rest of the panel, and the
-            Text panel's Font list shows each font in its own typeface.</li>
-            <li><strong>Labels</strong> are quieter than the values they describe, so the
-            values stand out.</li>
-            <li><strong>A panel's icon shows its cell's state.</strong> While the cell is
-            active, the icon in the panel's header is active too, and while it's locked, the lock
-            circle appears above the icon. Double-tapping the header to activate the cell now
-            shows the result right there.</li>
-        </ul>
-    </div>
-
-    <div class="entry">
-        <h3>The Guidebook Follows You</h3>
-        <p class="location">App Ring &rarr; Guide</p>
-        <p>While the Guidebook is open, whatever you touch in PODIUM turns it to the section
-        about that thing: a menu cell, the grip, a panel, the score's layout or a pager. PODIUM
-        works exactly as before; the Guidebook simply keeps up. To read about the Symbols tool,
-        just tap the Symbols cell. In the browser extension, the Guidebook's tab follows along
-        too.</p>
-        <ul>
-            <li><strong>A better fit:</strong> the Guidebook panel first opens beside the menu,
-            covering no more than about a quarter of the screen, and remembers the size you leave
-            it at.</li>
-            <li><strong>Text size:</strong> new <strong>A&minus;</strong> and <strong>A+</strong>
-            buttons at the top right of the Guidebook set its text size, from 25% up to 300%,
-            keeping your place as it changes. They work wherever you read the Guidebook, even
-            outside PODIUM.</li>
-            <li><strong>Zooming:</strong> pinching or Ctrl+wheel over the Guidebook's text now
-            resizes the Guidebook panel, instead of the score or the whole browser page.</li>
+            <li><strong>Organ timbre:</strong> a new steady tone whose harmonics make beats easy to
+            hear when tuning.</li>
+            <li><strong>Five historical temperaments:</strong> Pythagorean, &#8537;-comma meantone,
+            &frac14;-comma meantone with A&#9837;, Vallotti, and Lehman's Bach temperament.</li>
         </ul>
         <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#app-guide">§8.3 Guide</a>
+            See the Guidebook: <a href="Guidebook.html#more-piano">&sect;9.4 Piano</a>
         </p>
     </div>
 
     <div class="entry">
-        <h3>A Simpler Print Panel</h3>
-        <p class="location">Score Ring &rarr; Print</p>
-        <p>The Print panel is laid out like Merge's dialog: the page range and settings first,
-        then, below a line, Print and Cancel.</p>
-        <ul>
-            <li><strong>Page range:</strong> From: and To: sliders, side by side, start at the
-            whole score. The range follows pages you add or cut, and while it's more than 100
-            pages, the panel suggests printing in smaller sections.</li>
-            <li><strong>Ink:</strong> a single on/off button replaces the separate Ink and
-            No Ink buttons. When active, your annotations are printed too, and it stays the way
-            you leave it.</li>
-            <li><strong>Crop:</strong> a new on/off button. When active, cropped pages print
-            enlarged and straightened, as PODIUM shows them; turn it off to print every page whole.</li>
-            <li><strong>Turn pages while it's open:</strong> the panel can stay open while you
-            look through the score for the pages to print.</li>
-            <li><strong>Straight to the print dialog:</strong> on desktop, Print brings up the
-            browser's print dialog directly. On phones and tablets, a message explains what to
-            do, and its Open button opens the PDF in a new tab to print from there.</li>
-            <li><strong>Copy protected PDFs</strong> are printed only if they permit printing,
-            and then as originally opened, without your changes. Otherwise, the Print cell is
-            disabled.</li>
-        </ul>
-        <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#score-print">&sect;4.4 Print</a>
-        </p>
-    </div>
-
-    <div class="entry">
-        <h3>New Guidebook Chapter: How Do I...</h3>
-        <p class="location">Guidebook &rarr; Chapter 10</p>
-        <p>The other chapters describe PODIUM one cell at a time. The new Chapter 10 puts them
-        together, with step-by-step guides to four common jobs: practicing, creating a set list,
-        setting up a tablet for performance, and studying and comparing scores (including
-        IMSLP editions side by side).</p>
-        <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#howto">Chapter 10: How Do I...</a>
-        </p>
-    </div>
-
-    <div class="entry">
-        <h3>Recent Colors, One Tap Away</h3>
-        <p class="location">Pen, Pencil, Rastrum, Text, Symbols, Add and New panels</p>
-        <p>The large color swatch is now a small round chip, followed by chips for the colors
-        you've used most recently. Tap a recent color to use it right away, without opening the
-        color chooser: switching between, say, black, red and blue pencil takes a single tap.
-        The recent colors are shared by every panel with a Color section.</p>
-        <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#ink-pen-pencil">§6.1 Pen, Pencil</a>
-        </p>
-    </div>
-
-    <div class="entry">
-        <h3>Details Panel</h3>
-        <p class="location">Score Ring &rarr; Details</p>
-        <p>The Details panel is easier to read: dates are shown in your own date format, the
-        file size reads like "3.4 MB", and the page size is shown once, in millimeters (with
-        common paper sizes such as A4 or Letter named), points and inches. A section headed
-        Original PDF shows the metadata of the PDF the score came from. It also counts the
-        score's bookmarks, with a Clear button that removes them all at once.</p>
-        <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#score-details">§4.5 Details</a>
-        </p>
-    </div>
-
-    <div class="entry">
-        <h3>Review: Replay Up to 10 Minutes</h3>
-        <p class="location">More Ring &rarr; Review &rarr; Options</p>
-        <p>The Review tool can now keep up to the last 10 minutes of your practice for instant
-        replay (it was 2 minutes). The new <strong>Review Length</strong> setting reads simply,
-        for example, "Last 4m 35s", and the scrubber now counts back from the present moment:
-        "&minus;1:05" is 1 minute 5 seconds ago. Recordings use less memory than before, so even
-        long review lengths stay practical on smaller devices.</p>
-        <p>Choose the microphone and camera from two lists that show each device by name. With
-        a wide camera, the Options view is no longer cut off at the bottom.</p>
-        <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#more-review">§9.6 Review</a>
-        </p>
-    </div>
-
-    <div class="entry">
-        <h3>Piano: Settings in a Strip Over the Keys</h3>
-        <p class="location">More Ring &rarr; Piano &rarr; Settings</p>
-        <p>The Piano's settings are now one strip of controls lying over the tops of the keys, in
-        place of a tabbed panel that covered the middle of the keyboard. The strip is shorter than
-        the black keys, so you can play while you change a setting. Notes already sounding follow
-        the change: hold a chord and switch temperaments to hear it retune.</p>
-        <p>From left to right: <strong>Width</strong> and <strong>Keys</strong>, a
-        <strong>Reference Pitch</strong> drop-down with the <strong>A4</strong> slider,
-        <strong>Temperament</strong>, and <strong>Timbre</strong> with <strong>Voices</strong>.
-        When the strip is wider than the Piano, drag it sideways to bring a control into view;
-        its edges fade where there's more.</p>
-        <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#more-piano">§9.5 Piano</a>
-        </p>
-    </div>
-
-    <div class="entry">
-        <h3>Pager Cursors and Bookmark Tabs</h3>
-        <p class="location">Book, Horizontal, Vertical and Table layouts</p>
-        <p>Each pager cursor now sits at the position of the page it shows: in the Horizontal
-        and Vertical layouts, the right cursor no longer sits where the left one belongs. A page
-        number also lines up with the bookmark tab beside it. Bookmark tabs look like file-folder
-        tabs, curling around the rollers in the scroll layouts, and use a new set of colors that
-        are easier to tell apart from each other and from the background in every theme. In the
-        Table layout, a bookmarked page shows its number on a ribbon of the bookmark's color,
-        notched at its foot like a traditional bookmark ribbon, and page numbers are now readable
-        in the Dark theme. The page number on a dark bookmark color is shown in white.</p>
-        <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#bookmarks">§5 Bookmarks</a>
-        </p>
-    </div>
-
-    <div class="entry">
-        <h3>Panels That Resize Cleanly</h3>
-        <p class="location">Pen, Pencil, Rastrum, Text and Symbols panels</p>
-        <p>Some parts of the restyled panels didn't keep up when a panel was made bigger or
-        smaller. Now:</p>
-        <ul>
-            <li><strong>Recent colors</strong> grow and shrink with their panel.</li>
-            <li><strong>The Symbols grid</strong> stays centered, with equal margins all round, and
-            shows four whole rows of symbols.</li>
-            <li><strong>The previews</strong> in the Pen, Pencil and Rastrum panels are centered
-            and drawn whole, and a top-to-bottom rastrum is shown in full.</li>
-            <li><strong>The Text panel's</strong> line spacing slider is now called
-            <strong>Line</strong>, so its value fits on one line.</li>
-        </ul>
-        <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#ink-text">§6.3 Text</a>
-        </p>
-    </div>
-
-    <div class="entry">
-        <h3>File Lists in Every Theme</h3>
-        <p class="location">Open, Save and Copy panels</p>
-        <p>Each file and folder is shown on a tile of its own color, which is the same in every
-        theme, and now so is its text: names and details no longer turn pale in the Dark theme.
-        Files and folders with very short names, such as "x2", now get a color too, and
-        similar names get clearly different colors (so the colors of your files and folders have
-        changed).</p>
-    </div>
-
-    <div class="entry">
-        <h3>Credits</h3>
-        <p class="location">App Ring &rarr; About &rarr; Credits</p>
-        <p>The credits are easier to read, grouped under Fonts, Code and Sound, each with its
-        version, copyright holder and license, and are up to date with the versions PODIUM
-        actually uses. Drag the list to scroll it.</p>
-        <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#app-about">§8.1 About</a>
-        </p>
-    </div>
-
-    <div class="entry">
-        <h3>Saving Keeps a PDF's Creation Date</h3>
-        <p class="location">Saving a score</p>
-        <p>Saving a score that came from a PDF file wiped that PDF's original creation date. The
-        creation date, like the rest of the original PDF's metadata, is now kept.</p>
-    </div>
-
-    <div class="entry">
-        <h3>Smaller Improvements</h3>
+        <h3>Other Improvements</h3>
         <p class="location">Throughout PODIUM</p>
         <ul>
-            <li>Links are a lighter blue in the Dark theme, where plain blue was hard to read.</li>
-            <li>Slider values are bolder in the Light and Glass themes, so they stand out from
-            their labels.</li>
-            <li>Menu cell names are slightly bolder.</li>
-            <li>The About panel's License page centers its title and copyright line over
-            left-aligned text.</li>
-            <li>The Storage panel's statistics are laid out in two columns, like the Details
-            panel.</li>
-            <li>The Keyboard's key names are no longer changed by your browser's translation
-            feature.</li>
-            <li>The Page ring's icons share one look: each shows a page with its symbol inside.</li>
-            <li>The layout panels and the Grid panel show page numbers with a single Numbers
-            button, active when they're on, in place of On and Off buttons.</li>
-            <li>Buttons with longer names, such as Numbers, widen to fit them.</li>
-            <li>Copy and Paste in the Page ring carry several pages at once (a Marked section),
-            and Paste puts them all in, in order.</li>
-            <li>Merging into the middle of a score no longer leaves bookmarks on the wrong pages,
-            and merged pages keep their own bookmarks.</li>
-            <li>In the Table layout, with an Ink tool active, you can annotate any page straight
-            away: it becomes the current page as you start, with no need to tap it first.</li>
-            <li>The Edit panel has Copy, Paste and Undo buttons beside Cut, one in each corner, with
-            small labels you can read through the controls. Each works just as its Ink ring cell
-            does: a tap activates it (Cut, say, then cuts whatever annotation you touch, on any
-            page), a long press locks it, and the button is marked active and locked as the cell
-            is. When it deactivates, the Edit cell comes back as it was, even locked. Changes made
-            with the panel's buttons can now be undone one at a time.</li>
-            <li>In the Dark theme, an active menu cell is easier to tell from an inactive one.</li>
-            <li>The Dark theme's background is darker, so the menu and panels stand out from it.</li>
-            <li>The Piano panel has more historical temperaments: Pythagorean, ⅙-comma meantone,
-            ¼-comma meantone with A♭, Vallotti, and Lehman's Bach temperament.</li>
-            <li>The Piano panel has an Organ timbre: a steady tone whose harmonics make beats easy
-            to hear when tuning.</li>
+            <li><strong>Review:</strong> now keeps up to 10 minutes of practice for instant replay
+            (up from 2 minutes) while using less memory
+            (<a href="Guidebook.html#more-review">&sect;9.5 Review</a>).</li>
+            <li><strong>Visual refresh:</strong> restyled panels and themes with clearer typography
+            and controls, one-tap recent colors across annotation panels, redesigned bookmark tabs
+            and pager cursors, and higher-contrast file lists and Dark theme.</li>
+            <li><strong>Interactive Guidebook:</strong> while the Guidebook is open in the app,
+            tapping any PODIUM UI element opens the corresponding Guidebook section, and a new
+            toolbar adds a back button (to return to your previous location) alongside
+            <strong>A&minus;</strong>/<strong>A+</strong> text-size controls
+            (<a href="Guidebook.html#app-guide">&sect;8.3 Guide</a>).</li>
+            <li><strong>New "How Do I..." chapter:</strong> step-by-step workflows for practicing,
+            building set lists, setting up a tablet for performance, and comparing editions side by
+            side (<a href="Guidebook.html#howto">Chapter 10: How Do I...</a>).</li>
+            <li><strong>Direct annotation in Table layout:</strong> with an Ink tool active, start
+            annotating any page immediately without tapping to select it first.</li>
+            <li><strong>Text tool fonts:</strong> Vercetti has been replaced with the Inter font
+            (existing Vercetti text renders in Helvetica), and Bravura has been removed from the
+            Text tool (use <strong>Symbols</strong> for music symbols; existing Bravura text stays
+            intact).</li>
         </ul>
-    </div>
-
-    <div class="entry">
-        <h3>Text Tool Fonts: Vercetti and Bravura Removed</h3>
-        <p class="location">Ink Ring: Text</p>
-        <p>The Text tool no longer offers the Vercetti font: its license doesn't allow it to be
-        distributed publicly, as PODIUM is. Text you've already written in Vercetti is shown in
-        Helvetica, which is similar.</p>
-        <p>Nor does it offer the Bravura music font, which has music symbols but no ordinary
-        letters: text typed in it looked right on screen, but its letters could be lost when the
-        score was saved. For music symbols, use the Symbols tool, which is unchanged. Text you've
-        already written in Bravura stays as it is.</p>
     </div>
 
     <div class="entry">
         <h3>Known Issue: Some Score Sites Won't Open in the Extension</h3>
         <p class="location">Browser extension</p>
-        <p>Because of recent changes to their bot detection, some score sites, such as CPDL, no
-        longer let the extension open their PDF links. In the meantime, open the link in your
-        browser, save the PDF, then drag the saved file onto PODIUM. We hope to have a fix in
-        the next release.</p>
+        <p>Recent bot-detection changes on some score sites, such as CPDL, prevent the extension
+        from opening their PDF links directly. As a workaround, download the PDF in your browser and
+        drag it onto PODIUM. We hope to address this in the next release.</p>
     </div>
 </section>
 
@@ -601,7 +358,7 @@
         <p>The Volume panel now shows the volume as a percentage, from 0% to 100%, and the slider
         moves in finer 1% steps (previously 10%).</p>
         <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#more-volume">§9.8 Volume</a>
+            See the Guidebook: <a href="Guidebook.html#more-volume">§9.7 Volume</a>
         </p>
     </div>
 
@@ -779,7 +536,7 @@
         in the Symbols panel. As you type, Podium jumps to the first matching name and highlights it
         while keeping the full list available.</p>
         <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#more-keyboard">§9.7 Keyboard</a>
+            See the Guidebook: <a href="Guidebook.html#more-keyboard">§9.6 Keyboard</a>
         </p>
     </div>
 
@@ -793,7 +550,7 @@
             <li><strong>Latency</strong> slider — adjusts the timing offset between the audible tick and the visual ictus (the moment the pendulum or conductor's hand reaches its beat point). Use it when the click and animation feel out of sync — particularly helpful when listening through Bluetooth headphones, which introduce inherent audio delay.</li>
         </ul>
         <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#more-metronome">§9.2 Metronome</a>
+            See the Guidebook: <a href="Guidebook.html#more-metronome">§9.1 Metronome</a>
         </p>
     </div>
 
@@ -802,7 +559,7 @@
         <p class="location">More ring → Piano</p>
         <p>The Piano panel now has improved control of its width and the visible piano keys.</p>
         <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#more-piano">§9.5 Piano</a>
+            See the Guidebook: <a href="Guidebook.html#more-piano">§9.4 Piano</a>
         </p>
     </div>
 
@@ -975,7 +732,7 @@
         <div class="note">The tuner requires microphone access. Your browser will prompt for permission the first
         time you open it.</div>
         <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#more-piano">§9.5 Piano</a>
+            See the Guidebook: <a href="Guidebook.html#more-piano">§9.4 Piano</a>
         </p>
     </div>
 
@@ -1077,7 +834,7 @@
         that are narrower than the widest page in the score up to match, producing consistent margins and a more
         uniform reading experience.</p>
         <p class="guidebook-link">
-            See the Guidebook: <a href="Guidebook.html#score-details">§4.4 Score Ring: Details</a>
+            See the Guidebook: <a href="Guidebook.html#score-details">§4.5 Score Ring: Details</a>
         </p>
     </div>
 
