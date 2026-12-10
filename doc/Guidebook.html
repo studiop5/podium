@@ -74,15 +74,28 @@
             margin: 0.3em 0;
         }
 
+        /* Links are quiet while reading, close to the text in colour with a light underline, and
+           answer when looked for: pointed at or focused, the underline goes solid. */
         a {
-            color: #176594;
+            color: #2d5a78;
             text-decoration: underline;
-            text-underline-offset: 0.28em;
+            text-decoration-color: rgba(45, 90, 120, 0.35);
+            text-decoration-skip-ink: none;
             text-decoration-thickness: 1px;
+            text-underline-offset: 0.22em;
         }
 
-        a:hover {
-            text-decoration: underline;
+        a:hover,
+        a:focus-visible { /* (the focus outline: see a:focus-visible, below) */
+            text-decoration-color: currentColor;
+        }
+
+        #toc a:active {
+            background-color: rgba(45, 90, 120, 0.12);
+        }
+
+        #toc > ul > li > ul {
+            font-size: 0.85em;
         }
 
         nav {
@@ -297,7 +310,6 @@
         }
 
         .chapter-link {
-            font-weight: 500;
             white-space: normal;
         }
 
@@ -326,7 +338,6 @@
             text-align: center;
             margin: 2em 0 1em;
             font-size: 0.9em;
-            color: #176594;
         }
 
 
@@ -389,6 +400,7 @@
 
             a {
                 color: #000;
+                text-decoration-color: currentColor;
             }
 
             figure {
@@ -781,7 +793,7 @@ function closeVideo(event, container) {
         <li><a href="#running">Chapter 2: Running Podium</a> — <span style="color:#666">Launch from URL or install</span>
             <ul>
                 <li><a href="#extension">2.1 Browser Extension</a> — <span style="color:#666">Install as a browser extension on desktop</span></li>
-                <li><a href="#pwa">2.2 Progressive Web App (PWA)</a> — <span style="color:#666">Install as a standalone app on any device</span></li>
+                <li><a href="#pwa">2.2 Progressive Web App (PWA)</a> — <span style="color:#666">Install from a supported desktop or mobile browser</span></li>
                 <li><a href="#browsers">2.3 Browser Compatibility</a> — <span style="color:#666">Supported browsers and platforms</span></li>
                 <li><a href="#foot-pedal">2.4 Foot Pedal</a> — <span style="color:#666">Page turning with a Bluetooth or USB foot pedal</span></li>
                 <li><a href="#language">2.5 Using Podium in Your Language</a> — <span style="color:#666">Translate the interface with your browser</span></li>
@@ -883,7 +895,7 @@ function closeVideo(event, container) {
     </ul>
     <p><strong>...that runs on:</strong></p>
     <ul>
-        <li>Desktops, Laptops, Chromebooks, tablets, smartphones: anything with a browser!</li>
+        <li>Desktops, laptops, Chromebooks, tablets, and phones with a <a href="#browsers">supported browser</a></li>
     </ul>
     <p><strong>...with input devices:</strong></p>
     <ul>
@@ -910,7 +922,8 @@ function closeVideo(event, container) {
     <h3>Getting Started in 3 Steps:</h3>
 
     <h4>1. Open a Score</h4>
-    <p>Launch Podium at <a href="https://studiop5.org/podium" target="_blank">https://studiop5.org/podium</a>. You'll see a circular menu on a gray background, and the Score cell is highlighted. Drag out from the Open cell to reveal the Open Panel. Select a storage location (Local, Google Drive, Dropbox, OneDrive, or Recent), then navigate to a PDF score and tap to open it.</p>
+    <p>Launch Podium at <a href="https://studiop5.org/podium" target="_blank">https://studiop5.org/podium</a>. You'll see a circular menu on a gray background, and the Score cell is highlighted. Drag out from the Open cell to reveal the Open Panel.
+    Choose a tab (Local, Google Drive, Dropbox, OneDrive, or Recent). If you choose <strong>Local</strong> and see a prompt to open the file picker, tap it. For cloud storage, sign in to your provider if prompted. Then select your PDF to open it.</p>
 
     <figure>
         <div class="video-container">
@@ -985,7 +998,7 @@ function closeVideo(event, container) {
         <figcaption>Screenshot (dark theme) showing Ink Ring activated with various annotation types visible on a score</figcaption>
         <p class="video-status" role="status"></p>
     </figure>
-    <div class="note">Most Ink tools <a href="#auto-deactivation" class="chapter-link">automatically deactivate</a> after four seconds of inactivity, so you won't accidentally add an annotation when you wanted to navigate to a different page. You can override this by <a href="#cell-locking" class="chapter-link">locking the cell</a>: long-press it and a small circle will appear on its outer edge. Press the cell again (or activate a different cell) to unlock.</div>
+    <div class="note">Most Ink tools <a href="#auto-deactivation" class="chapter-link">turn off after four seconds of inactivity</a>. For repeated use, long-press the cell to <a href="#cell-locking" class="chapter-link">lock the tool on</a>. A small circle appears at the cell's outer edge. Tap the cell again to turn the tool off.</div>
 
     <p>See <a href="#ink" class="chapter-link">Chapter 6: Ink Ring</a> for complete annotation tools and techniques.</p>
 
@@ -1025,12 +1038,12 @@ function closeVideo(event, container) {
     <h4>Background Gestures:</h4>
     <ul>
         <li><strong>Swipe up:</strong> Toggle menu: reset and center menu / collapse and park it in the upper left.</li>
-        <li><strong>Swipe down:</strong> Toggle full-screen (on iPhone/iPad, entering full-screen isn't available — use the <a href="#app-screen">Screen button</a> in the App Ring instead).</li>
+        <li><strong>Swipe down:</strong> Toggle full screen on supported devices. See <a href="#app-screen">Screen</a> for iPhone and iPad.</li>
         <li><strong>Long press:</strong> Summon menu to that location</li>
     </ul>
 
     <h3>Saving Your Work</h3>
-    <p>Tap the inner ring's Score cell, then tap Save (or drag out from Save to choose a new location/name). Your annotations and settings are saved within the PDF file.</p>
+    <p>Tap <strong>Score</strong>, then tap <strong>Save</strong> to save your changes and follow any prompts. Dragging out from <strong>Save</strong> works like <strong>Save As</strong>, letting you choose a new name or location. Choose <strong>Local</strong> to save through your device, or choose a cloud provider tab to upload directly to your account. Your annotations and settings are saved within the PDF file.</p>
     <figure>
         <div class="video-container">
             <img src="assets/quicksave.jpg" alt="Save Panel">
@@ -1041,11 +1054,11 @@ function closeVideo(event, container) {
                 Your browser does not support the video tag.
             </video>
         </div>
-        <figcaption>Screenshot showing Save Panel with file name field and storage options</figcaption>
+        <figcaption>Save panel with the Drive tab selected</figcaption>
         <p class="video-status" role="status"></p>
     </figure>
 
-    <p>See <a href="#score" class="chapter-link">Chapter 4: Score Ring</a> for saving, printing, and score details.</p>
+    <p>See <a href="#score-saving" class="chapter-link">Saving Scores</a> for the Local and cloud upload steps.</p>
 
     <h3>Managing Pages</h3>
     <p>To add, remove, or rearrange pages, tap the inner ring's Page cell. The outer ring provides:</p>
@@ -1129,19 +1142,15 @@ function closeVideo(event, container) {
 
     <p>The simplest way to use Podium is to launch it directly from the URL. No installation required. Just open <a href="https://studiop5.org/podium" target="_blank">studiop5.org/podium</a> in your browser and start using it immediately. There is no registration, login, or onboarding of any kind.</p>
 
-    <p>However, installation may be desirable in certain situations, especially when using Podium in performance where internet connectivity cannot be assumed.</p>
+    <p>You can also install Podium as a <a href="#pwa">web app</a>. On iPad, launching it from the Home Screen gives your score the space normally occupied by Safari's address bar and tabs. It also turns off Safari's edge swipes, such as swiping in from the left edge to go back, so a page turn or a panel drag can't navigate away from Podium by accident. For opening PDF links directly from the web on a computer, use the <a href="#extension">browser extension</a>.</p>
 
-    <p><strong>Offline use.</strong> After your first visit, Podium stores itself on your device automatically, so it can open and run without an internet connection, even without explicit installation. However, if you plan to use Podium offline, for example in performance, <strong>installing it is strongly recommended</strong>. Without explicit installation, the browser may quietly discard the stored copy when it needs space or when you clear your browsing history, leaving you without Podium when you need it most. Fortunately, Podium is remarkably compact: the storage it uses on your device is roughly equivalent to two photos from a typical smartphone camera.</p>
+    <p id="offline-use"><strong>Offline use.</strong> After Podium loads online, the browser caches a copy of the app. You can reopen that copy offline as long as the browser retains it. A browser or device can clear cached data, including for installed web apps. The desktop extension includes the app itself and can launch without fetching it from the web.</p>
 
-    <p>Installing as a <strong>browser extension</strong> or <strong>PWA</strong> makes Podium a permanent resident on your device. The extension, being fully self-contained, is the most robust option for offline use on desktop. A PWA install is equally reliable on Android, desktop, and Chromebook. The one exception is iPhone and iPad: even as an installed PWA, the system may occasionally require an internet connection after a long period of inactivity; simply open Podium every now and then to keep it fresh.</p>
-
-    <p><strong>iPad screen real estate and gestures.</strong> Installing Podium as a PWA is particularly important on iPads. By default, Safari adds significant "decoration" (address bars, tab strips, and toolbars) that consumes precious screen space. When launched from the iPad home screen as a PWA, Podium runs in full-screen standalone mode, reclaiming every pixel of screen real estate for your sheet music. Furthermore, standalone mode suppresses Safari's default edge-swipe gestures (like swiping from the left edge to go back in history), ensuring that page turns and panel dragging never trigger accidental browser navigation during a performance.</p>
-
-    <p>Keep in mind that only scores you have stored locally will be available offline; scores in cloud storage require an internet connection to open. If you use Podium in a language other than English, browser translation may also need a connection; see <a href="#language">2.5 Using Podium in Your Language</a>.</p>
+    <p>Before a performance, open Podium online in the browser or installed app you plan to use. Save the PDFs to the device, then disconnect and check that you can reopen Podium and open the scores through <strong>Local</strong>. Opening scores through the cloud tabs requires a connection. Browser translation may also need one, as explained in <a href="#language">Using Podium in Your Language</a>.</p>
 
     <h3 id="extension">2.1 Browser Extension</h3>
 
-    <p>Podium can be installed as a browser extension in supported desktop browsers (Chrome, Edge, and other Chromium-based browsers like Brave or Opera). After installation, the Podium icon will be available under the browser's extensions menu (the puzzle piece icon in the toolbar). We recommend pinning it straight away for easy access: tap the puzzle piece, find Podium in the list, and tap the pin icon next to it. Once pinned, tap the Podium icon in the toolbar and tap "Launch Podium" to open the app directly. Scores can then be loaded in the usual way. The extension also provides two fast ways to open scores while you are browsing the web:</p>
+    <p>Install the Podium extension from the <a href="https://chromewebstore.google.com/detail/podium-sheet-music-studio/penkgamkpammmhjgejgiahhofjcfjfpe" target="_blank" rel="noopener noreferrer">Chrome Web Store</a> in desktop Chrome or Edge. If Edge asks whether to allow extensions from other stores, allow it to continue the installation. Open the browser's <strong>Extensions</strong> menu to pin Podium to the toolbar, then choose <strong>Launch Podium</strong> from its icon. The extension also gives you two ways to open scores while browsing the web.</p>
 
     <ul>
         <li><strong>Right-click Menu (Context Menu):</strong> You can right-click any PDF link on a web page and select "Open with Podium," under "PODIUM: Sheet Music Studio." This is the fastest way to grab a score while you are browsing. "Open with Podium" opens the score in the Podium tab you already have open, if any, replacing its score; "Open with Podium (New Tab)" always opens a new tab, keeping the scores you have open. For <a href="https://imslp.org" target="_blank" rel="noopener noreferrer">IMSLP</a> scores, it works best if you are logged in to your IMSLP account; if not, the link opens normally so you can complete the disclaimer or login process in the browser. For other sites, the first attempt will show a permission dialog asking for access to that website. This is a standard security measure that allows Podium to "see" and download the PDF for you. Once granted, the permission is remembered and not requested again.</li>
@@ -1167,29 +1176,29 @@ function closeVideo(event, container) {
         <p class="video-status" role="status"></p>
     </figure>
 
-    <div class="note">Podium's extension is not available on iPhone or iPad, but can be installed as a progressive web app: see below. On Android, Chrome does not support extensions. Other third-party Chromium-based browsers like Kiwi Browser and Lemur Browser support Chrome extensions on Android, and Edge for Android has limited Beta support, though note that Podium is not yet tested on these browsers.</div>
+    <div class="note">On a phone or tablet, run Podium in the browser or install the <a href="#pwa">web app</a>.</div>
 
     <h3 id="pwa">2.2 Progressive Web App (PWA)</h3>
 
-    <p>Podium can also be installed as a Progressive Web App. Once installed, Podium appears as a standalone application on your device and works offline.</p>
+    <p>Open <a href="https://studiop5.org/podium" target="_blank">studiop5.org/podium</a> in the browser you want to install from. An installed web app opens from its own icon. For use without a connection, follow the <a href="#offline-use">offline steps</a>.</p>
 
-    <p><strong>Desktop (Chrome, Edge, etc.):</strong> When visiting the Podium URL, look for the Podium icon and "Open in app" prompt in the address bar. Tap to install.</p>
+    <p>In <strong>Chrome on a computer or Chromebook</strong>, choose the install icon in the address bar or open the three-dot menu and choose <strong>Cast, save, and share &rarr; Install page as app</strong>. In <strong>Edge on a computer</strong>, use the install icon or choose <strong>More tools &rarr; Apps &rarr; Install this site as an app</strong> from the browser menu. See the <a href="https://support.google.com/chrome/answer/9658361" target="_blank" rel="noopener noreferrer">Chrome instructions</a> or the <a href="https://support.microsoft.com/en-US/edge/install-manage-or-uninstall-apps-in-microsoft-edge" target="_blank" rel="noopener noreferrer">Edge instructions</a>.</p>
 
     <figure>
-        <img class="small" src="assets/pwa.jpg" alt="Chrome PWA install prompt in address bar">
+        <img class="small" src="assets/pwa.jpg" alt="Podium web app prompt in the Chrome address bar">
         <figcaption>Chrome address bar showing Podium icon and "Open in app" prompt (Linux)</figcaption>
     </figure>
 
-    <p><strong>Android (Chrome):</strong> Tap the browser menu (three dots) and select <strong>Add to Home Screen</strong>. A popup will offer two options: choose <strong>Install</strong> (not "Create shortcut") for the full PWA experience with the correct icon and offline support. Podium will appear in your apps drawer, where you can add it to your home screen in the usual way.</p>
+    <p>In <strong>Chrome on Android</strong>, open the three-dot menu and choose <strong>Install and create shortcut</strong> or <strong>Add to Home Screen</strong>, depending on your version. Then choose <strong>Install</strong> when prompted. See the <a href="https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid" target="_blank" rel="noopener noreferrer">Chrome instructions for Android</a>.</p>
 
-    <p><strong>iPhone/iPad:</strong> Apple does not display automatic install prompts for PWAs. To install, open Podium in your mobile browser (such as Safari or Chrome), tap the <strong>Share button</strong> <span style="display:inline-block;position:relative;width:.7em;height:1em;vertical-align:-.15em;">&#x2610;<span style="position:absolute;left:.1em;top:-.55em;font-size:1.2em;">&#x2191;</span></span> in the toolbar (iPhone: bottom center; iPad: beside the address bar), scroll down in the share sheet and tap <strong>"Add to Home Screen"</strong>, then tap <strong>"Add"</strong>. Once installed, the Podium icon appears on your home screen; if you long-press it, the system refers to it as a <strong>bookmark</strong> — this is normal Apple terminology for home screen web apps. Also note that if the PWA is not used for several weeks, the iPhone/iPad system may offload the app's data. This can cause settings to reset or require an internet connection to re-verify the app on its next launch. To prevent this, simply open Podium occasionally.</p>
+    <p>In <strong>Safari on iPhone or iPad</strong>, open <strong>Share</strong> and choose <strong>Add to Home Screen</strong>. Depending on your layout, <strong>Share</strong> may be in the page menu, and <strong>Add to Home Screen</strong> may be under <strong>View More</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. Launch Podium from its Home Screen icon. See Apple's instructions for <a href="https://support.apple.com/guide/iphone/iphea86e5236/ios" target="_blank" rel="noopener noreferrer">iPhone</a> and <a href="https://support.apple.com/guide/ipad/ipad8f1f7a29/ipados" target="_blank" rel="noopener noreferrer">iPad</a>.</p>
 
-    <div class="note">A significant advantage of the PWA over running Podium in a browser tab is that it always occupies the full screen with no browser toolbar, address bar, or other distractions: a clean, app-like experience unique to the PWA. As a result, the Screen button and the full-screen swipe gesture have no effect when running as a PWA, since Podium is already in full screen.</div>
+    <p>In <strong>Safari on Mac</strong> with macOS Sonoma 14 or later, choose <strong>File &rarr; Add to Dock</strong>, then click <strong>Add</strong>. See <a href="https://support.apple.com/104996" target="_blank" rel="noopener noreferrer">Apple's instructions for Mac</a>.</p>
 
-    <div class="note">Naturally, when offline, only locally stored scores can be accessed.</div>
+    <p>In recent versions of <strong>Firefox on Windows</strong>, use the web apps button in the address bar to open Podium in its own window and pin it to the taskbar. In <strong>Firefox on Android</strong>, use <strong>Install</strong> in the browser menu when offered. See Mozilla's instructions for <a href="https://support.mozilla.org/en-US/kb/web-apps-firefox-windows" target="_blank" rel="noopener noreferrer">Windows</a> and <a href="https://support.mozilla.org/en-US/kb/use-web-apps-firefox-android" target="_blank" rel="noopener noreferrer">Android</a>.</p>
 
     <h3 id="browsers">2.3 Browser Compatibility</h3>
-    <p>Podium works in all modern browsers. The table below summarizes feature availability:</p>
+    <p>Podium runs in current versions of Chrome, Edge, Firefox, and Safari. Installation, local saving, and full-screen controls vary by browser and device. The Chrome, Edge, and Firefox columns cover computers and Android.</p>
     <div class="table-scroll" role="region" aria-label="Browser compatibility table" tabindex="0">
     <table class="compat">
         <caption>Feature availability by browser</caption>
@@ -1200,57 +1209,37 @@ function closeVideo(event, container) {
             <th scope="col">Safari</th>
         </tr>
         <tr>
-            <th scope="row">Core functionality</th>
-            <td class="yes">Full</td>
-            <td class="yes">Full</td>
-            <td class="yes">Full</td>
+            <th scope="row"><a href="#score-save-local">Local saving</a></th>
+            <td class="yes">System save dialog where supported</td>
+            <td class="partial">Uses browser download settings</td>
+            <td class="partial">Share sheet or download</td>
         </tr>
         <tr>
-            <th scope="row">Local file open/save</th>
-            <td class="yes">Remembers location</td>
-            <td class="partial">Choose location each save</td>
-            <td class="partial">Choose location each save</td>
+            <th scope="row"><a href="#app-screen">Full screen in a browser tab</a></th>
+            <td class="yes">Use Screen or swipe down on the background</td>
+            <td class="yes">Use Screen or swipe down on the background</td>
+            <td class="partial">On Mac, use Screen or swipe down. On iPad, use Screen to enter. On iPhone, open the Home Screen web app for a view without browser toolbars.</td>
         </tr>
         <tr>
-            <th scope="row">Full-screen swipe gesture</th>
-            <td class="yes">Full</td>
-            <td class="yes">Full</td>
-            <td class="partial">Enter: use <a href="#app-screen">Screen button</a> (iPhone/iPad)</td>
+            <th scope="row"><a href="#extension">Podium browser extension</a></th>
+            <td class="yes">Desktop Chrome and Edge</td>
+            <td class="no">Unavailable</td>
+            <td class="no">Unavailable</td>
         </tr>
         <tr>
-            <th scope="row">Browser extension</th>
-            <td class="yes">Full</td>
-            <td class="no">N/A</td>
-            <td class="no">N/A</td>
-        </tr>
-        <tr>
-            <th scope="row">PWA install</th>
-            <td class="yes">Full</td>
-            <td class="no">N/A</td>
-            <td class="partial">iPhone/iPad: Full. Mac: macOS Sonoma or later.</td>
-        </tr>
-        <tr>
-            <th scope="row">Cloud storage</th>
-            <td class="yes">Full</td>
-            <td class="yes">Full</td>
-            <td class="yes">Full</td>
-        </tr>
-        <tr>
-            <th scope="row">Offline use</th>
-            <td class="yes">Works in browser tab; PWA install recommended for reliability</td>
-            <td class="yes">Works in browser tab; PWA install recommended for reliability</td>
-            <td class="partial">Works in browser tab; PWA install recommended. iPhone/iPad: cache may expire after long inactivity.</td>
+            <th scope="row"><a href="#pwa">Install as a web app</a></th>
+            <td class="yes">Desktop Chrome and Edge, Chrome on Chromebook and Android</td>
+            <td class="partial">Web-app window on Windows. Home Screen app on Android.</td>
+            <td class="yes">Home Screen app on iPhone and iPad. Add to Dock on macOS Sonoma 14 or later.</td>
         </tr>
     </table>
     </div>
-    <p>For the best experience, <strong>Chrome, Edge, or similar browsers</strong> are recommended.</p>
-
-    <h4>Recommended browser by platform:</h4>
+    <h4>Recommended browsers by platform</h4>
     <ul>
         <li><strong>Windows, Mac, Linux:</strong> Chrome or Edge</li>
         <li><strong>Chromebook:</strong> Chrome (built-in)</li>
         <li><strong>Android phone/tablet:</strong> Chrome or Edge</li>
-        <li><strong>iPhone, iPad:</strong> Any: on iPhone and iPad, all browsers behave the same as Safari, so the Safari column applies no matter which browser you use</li>
+        <li><strong>iPhone and iPad:</strong> Safari. Other browsers may put their controls in different places.</li>
     </ul>
 
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
@@ -1323,7 +1312,7 @@ function closeVideo(event, container) {
     <h3>Background Gestures</h3>
     <ul>
         <li><strong>Swipe up:</strong> Toggle menu: reset and center menu / collapse and park it in the upper left</li>
-        <li><strong>Swipe down:</strong> Toggle full-screen (entering full-screen is not available on iPhone/iPad; use the <a href="#app-screen">Screen button</a> instead)</li>
+        <li><strong>Swipe down:</strong> Toggle full screen on supported devices. See <a href="#app-screen">Screen</a> for iPhone and iPad.</li>
         <li><strong>Long press:</strong> Summon menu to that spot</li>
     </ul>
 
@@ -1342,21 +1331,30 @@ function closeVideo(event, container) {
     <p>Tap any cell to activate it. This determines which cells appear in the outer ring. Only one inner ring cell can be active at a time. Active cells have a white background.</p>
 
     <h4>Outer Ring</h4>
-    <p>Tap any cell to activate it and trigger its action. Only one outer ring cell can be active at a time.</p>
+    <p>Only one outer ring cell can be active at a time. Some cells, such as <strong>Close</strong>, start their action as soon as you tap them.</p>
+
+    <p>For most Ink Ring and Page Ring tools, tap the cell to activate the tool, then tap or drag on a score page to use it. While the cell stays highlighted, you can use the tool again without returning to the menu. Tap the highlighted cell again to turn the tool off.</p>
 
     <p>Unavailable cells are grayed out. On launch, only the Score and More cells (inner ring) and Open and New cells (outer ring) are available.</p>
 
     <h4 id="auto-deactivation">Cell Auto-Deactivation</h4>
 
-    <p>Cells in the Ink Ring and Page Ring automatically deactivate after 4 seconds of inactivity, returning control to normal page navigation. This is an important feature: when an Ink or Page cell is active, touch gestures on score pages are intercepted by that cell's action rather than being interpreted as page navigation. Auto-deactivation ensures you won't accidentally draw on a page or delete it when you intended to simply turn the page.</p>
+    <p>Most Ink and Page tools turn off after four seconds of inactivity. Once the tool is off, your usual page gestures work again.</p>
 
     <h4 id="cell-locking">Cell Locking</h4>
 
-    <p>To prevent a cell from auto-deactivating, long-press it. A locked cell displays a circle around its outer edge and remains active indefinitely. Long-press the cell again, or select a different cell, to unlock it. If the cell's panel is open, the circle also appears above the icon in the panel's header. Cell locking is supported by all Ink Ring cells and most Page Ring cells.</p>
+    <p>Long-press a cell to lock its tool on for repeated use. All Ink Ring tools and most Page Ring tools support locking. A small circle appears at the cell's outer edge and above its icon in the panel header if the panel is open.</p>
+
+    <ul>
+        <li><strong>Tap</strong> the locked cell to turn the tool off immediately and clear the lock.</li>
+        <li><strong>Long-press</strong> the locked cell again to unlock it and restart the inactivity timer. The tool stays active until it times out or you turn it off.</li>
+    </ul>
+
+    <p>Activating a different tool in the same ring also turns off the previous tool and clears its lock.</p>
 
     <figure>
-        <img src="assets/interfacelocking.jpg" alt="Locked cell showing circle indicator around outer edge">
-        <figcaption>Closeup of a locked cell with circle indicator around its outer edge</figcaption>
+        <img src="assets/interfacelocking.jpg" alt="A small outlined circle at the outer edge of a locked cell">
+        <figcaption>The small circle shows that the cell is locked</figcaption>
     </figure>
 
     <h4>Rotating Rings</h4>
@@ -1435,8 +1433,8 @@ function closeVideo(event, container) {
     <ul>
         <li><strong>Open (drag):</strong> Drag out to reveal a Panel that opens stored PDF score files from digital storage</li>
         <li><strong>Open (tap):</strong> After a score is open, tapping this cell reverts the score to its saved state</li>
-        <li><strong>Save (drag):</strong> Drag out to reveal a Panel that writes the currently open score to digital storage</li>
-        <li><strong>Save (tap):</strong> After a score is open, tapping this cell saves the score to its original location</li>
+        <li><strong>Save</strong> (drag) works like <strong>Save As</strong>. It opens the Save panel so you can choose a new name or location.</li>
+        <li><strong>Save</strong> (tap) saves to the current destination when available. See <a href="#score-quick-save" class="chapter-link">Tapping Save</a> for when the browser or Podium asks where to save.</li>
         <li><strong>New (drag):</strong> Drag out to reveal a Panel that configures properties of newly created scores</li>
         <li><strong>New (tap):</strong> Tap this cell to create a new, empty score</li>
         <li><strong>Close (tap):</strong> Close the current score</li>
@@ -1448,13 +1446,13 @@ function closeVideo(event, container) {
 
     <p>Open and save PDF score files.</p>
 
-    <p>Both Open and Save Panels work with locally attached storage or with cloud storage services: Google Drive, Dropbox, or Microsoft OneDrive. These services require accounts and are subject to their respective terms of service.</p>
+    <p>The Open and Save panels offer a <strong>Local</strong> tab and separate tabs for Google Drive, Dropbox, and OneDrive. The cloud tabs connect directly to those services, which require accounts and are subject to their respective terms of service.</p>
 
     <h4>Panel Navigation (Common to Both)</h4>
 
-    <p>In either Panel, tap any tab on the tab strip to select a storage service. Drag the strip left ⇄ right to access other tabs.</p>
+    <p>Tap a tab to choose where to open or save a score. Drag the tab strip left or right to see more tabs.</p>
 
-    <p>Each Panel displays a scrolling list of PDF file and folder entries. Drag or fling that list up/down to scroll the contents. The list is alphabetical A-Z, with directories grouped after files.</p>
+    <p>The cloud tabs show a list of PDF files and folders. Drag or fling the list up or down to scroll. Files and folders are listed alphabetically, with folders grouped after files.</p>
 
     <p>Tap a folder entry to repopulate the list with that folder's contents. Below the tab strip is the Folder Path strip: it shows the current folder path. Tap a folder name or icon to load the corresponding folder. Tap the current (last) folder name to refresh the listing from the cloud provider. Tap New to create a new folder.</p>
 
@@ -1490,36 +1488,32 @@ function closeVideo(event, container) {
 
     <p><strong>Drag and Drop (Desktop):</strong> On desktop browsers, you can drag a PDF file directly from your file manager onto Podium to open it: onto the Local tab, or anywhere else in Podium's browser tab. Dropped onto the Page Ring's Merge cell, it's chosen for merging instead: see <a href="#page-merge" class="chapter-link">Merge</a>. A PNG or JPEG image dropped onto a score page is added to that page instead: see <a href="#ink-cut-copy-paste" class="chapter-link">Cut, Copy, Paste</a>.</p>
 
-    <h4>Saving Scores</h4>
+    <h4 id="score-saving">Saving Scores</h4>
 
-    <p>The Save Panel has a widget for editing the file name. Beside the widget there is an Upload button: tap it to save the current score, with the given name, to the selected folder.</p>
+    <p>Drag out from the <strong>Save</strong> cell to open the Save panel. It works like <strong>Save As</strong> in other apps, letting you choose a new name or location for your PDF.</p>
+
+    <p id="score-save-local">To save through your device, select <strong>Local</strong> and tap the save icon in the panel. If your browser supports the File System Access API's save picker, it opens your system's save dialog. Choose the file name and location there. The dialog may offer cloud folders, such as a synced OneDrive folder.</p>
+
+    <p>With browsers that use a share sheet for local saving, choose a destination there. On iPhone or iPad, choose <strong>Save to Files</strong>, then select a folder on your device or in iCloud Drive. If the browser uses a download, its download settings control where the file goes. If the save controls don't let you choose a file name, set the name in <a href="#score-details" class="chapter-link">Details</a> before saving.</p>
+
+    <p>To upload directly to a cloud account, select its tab in Podium and sign in if prompted. Open the destination folder, enter a file name, and tap <strong>Upload</strong>.</p>
 
     <figure>
-        <img src="assets/scoresave.jpg" alt="Save Panel">
-        <figcaption>Save Panel with file name editor and upload button</figcaption>
+        <img src="assets/scoresave.jpg" alt="Save panel with the Drive tab, file name field, and Upload button">
+        <figcaption>Save panel showing the file name field and Upload button on the Drive tab</figcaption>
     </figure>
 
-    <p>The Menu's Save cell is also tappable. With a score open, tapping the Save cell saves the current file to its original location, bypassing the Save Panel.</p>
+    <h4 id="score-quick-save">Tapping Save</h4>
 
-    <h4>Local Save on Firefox</h4>
+    <p>Tap <strong>Save</strong> to save to the current cloud folder or update a local file that Podium still has permission to write to. When it needs a destination for a local score, Podium uses the same save dialog, share sheet, or download as the <strong>Local</strong> tab.</p>
 
-    <p>Firefox does not support the File System Access API, so local saving works differently:</p>
-    <ul>
-        <li><strong>Desktop (Linux, Windows, Mac):</strong> The score opens as a PDF file in a new browser tab. Right-click and choose "Save Page As" to save it locally.</li>
-        <li><strong>Android:</strong> The score opens in a new tab with a download button. Tap the button to download. The file name cannot be changed and no folder selection is available&mdash;files go to your Downloads folder.</li>
-    </ul>
+    <p>For a new score or a PDF opened directly from a web link, tapping <strong>Save</strong> opens the Save panel so you can choose a destination.</p>
 
-    <h4 id="firefox-settings">Recommended Firefox Desktop Settings</h4>
+    <h4 id="firefox-settings">Firefox Download Settings</h4>
 
-    <p>For the best experience with Podium on Firefox desktop, configure these settings (found in Firefox Settings &rarr; General):</p>
-    <ul>
-        <li><strong>Files and Applications &rarr; Downloads:</strong> Select "Always ask you where to save files". This lets you choose the file name and save location when saving scores locally.</li>
-        <li><strong>Files and Applications &rarr; Applications:</strong> Find "Portable Document Format (PDF)" in the list and set it to "Always ask". This prevents Firefox from automatically opening PDFs in its built-in viewer, allowing you to choose to open them with Podium instead.</li>
-    </ul>
+    <p>When Firefox downloads the PDF, it uses the location set in <strong>Settings &rarr; Downloads</strong>. On desktop, enable the option to ask where to save files if you want to choose a location each time. In some versions, the <strong>Downloads</strong> settings are under <strong>General</strong>. See <a href="https://support.mozilla.org/en-US/kb/where-find-and-manage-downloaded-files-firefox" target="_blank">Firefox's download settings guide</a>.</p>
 
     <div class="note">Firefox on Android, iPhone, and iPad is not recommended for use with Podium. On these devices, use Chrome (Android) or Safari (iPhone/iPad) for the best experience.</div>
-
-    <p>On platforms that don't allow specifying the file name during save, edit the score name first in the Details Panel (Score Ring &rarr; Details). The .pdf extension is not required&mdash;it's added automatically on save if not present.</p>
 
     <h4>Copy Protection and Restricted PDFs</h4>
 
@@ -1556,20 +1550,22 @@ function closeVideo(event, container) {
 
     <h3 id="score-print">4.4 Score Ring: Print<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-print"/></svg></h3>
 
-    <p>Print the current score with or without annotations and crops.</p>
+    <p>Print the current score. Choose a page range and whether to include Ink and crops.</p>
 
     <figure>
         <img src="assets/scoreprint.jpg" alt="Print panel">
-        <figcaption>Print panel showing the page range, and the Ink and Crop settings</figcaption>
+        <figcaption>Print panel showing the page range and the Ink and Crop settings</figcaption>
     </figure>
 
-    <p>Drag out from the Print cell to open the Print panel. You can keep it open while you turn pages, to find the ones to print. In Podium, user-created annotations are called Ink. The panel's range and settings come first, then, below a line, its actions:</p>
+    <p>Drag out from the <strong>Print</strong> cell to open the Print panel. You can leave it open while you turn pages to find the ones you want to print.</p>
     <ul>
-        <li><strong>From</strong> and <strong>To:</strong> the range of pages to print: all of them, at first</li>
-        <li><strong>Ink:</strong> when active (the default), the annotations are printed too; tap it to print the original PDF only. It stays the way you leave it.</li>
-        <li><strong>Crop:</strong> when active (the default), <a href="#page-crop" class="chapter-link">cropped</a> pages print as Podium shows them, enlarged to fill the page, straightened, and with any annotations in the margin around them; tap it to print every page whole, as if it weren't cropped. It stays the way you leave it.</li>
-        <li><strong>Print</strong> brings up the browser's print dialog (or, if the browser can't print it that way, opens the PDF in a new tab to print from there), and <strong>Cancel</strong> closes the panel</li>
+        <li><strong>From</strong> and <strong>To</strong> select the first and last pages to print. The whole score is selected when you open the panel.</li>
+        <li>Turn <strong>Ink</strong> off to omit Podium's annotation layer. Annotations already <a href="#page-flatten" class="chapter-link">flattened</a> into the PDF before you opened it still print.</li>
+        <li>With <strong>Crop</strong> on, each <a href="#page-crop" class="chapter-link">cropped</a> page prints the view you set in Podium, scaled to fill the printed page and including any straightening. With <strong>Ink</strong> also on, annotations visible in that view print too, including any in the space around the PDF page. Turn <strong>Crop</strong> off to print the full page.</li>
+        <li><strong>Print</strong> opens the browser's print dialog or opens the PDF in a new tab so you can print it from there. <strong>Cancel</strong> closes the panel.</li>
     </ul>
+
+    <p><strong>Ink</strong> and <strong>Crop</strong> are on by default, and Podium remembers how you leave them. The selected range and the Crop setting apply with Ink on or off. The range uses the score's current pages and their order, including page edits you've made before printing.</p>
 
     <div class="note"><strong>iPhone/iPad:</strong> Safari does not support automatic print dialogs from web apps. After tapping Print, a message reminds you what to do, and its <strong>Open</strong> button opens your PDF in a new tab. From there, print with your device's own controls (in Safari, Print is in the Share menu).</div>
     <div class="note"><strong>Android:</strong> Chrome does not support automatic print dialogs for PDFs either. After tapping Print, a message reminds you what to do, and its <strong>Open</strong> button opens your PDF in a new tab. From there, tap the <strong>&#x22EE;</strong> menu and choose <strong>Print</strong>.</div>
@@ -1592,12 +1588,12 @@ function closeVideo(event, container) {
 
     <p><strong>Original PDF:</strong> If the score came from a PDF file, the last section of the panel shows that PDF's own metadata, such as its title, author, the program that created it, and its creation and modification dates. This is a record of the score's provenance: Podium keeps it unchanged when it saves the score, and shows each field under the name the PDF itself uses (for example, <em>CreationDate</em> and <em>ModDate</em>), so there's no doubt about which field is which.</p>
 
-    <p><strong>Page Sizing:</strong> In Podium, all pages in a score are displayed at the same size, though this is not necessarily the case for PDF files in general. A single PDF file can contain pages of many different sizes&mdash;for example, a score might mix Letter and A4 pages, or include wide foldout pages alongside standard portrait pages. This is common with scanned scores from libraries like IMSLP, where pages may have been scanned at different times or from different editions. By default, Podium sizes pages to match the largest page in the PDF and centers smaller pages within that rectangle. The Details Panel contains a radio button that determines how smaller pages are treated:</p>
+    <p id="details-page-sizing">Podium displays every page in a score in a frame of the same size. It measures pages before cropping, using the width of the widest page and the height of the tallest. A wide foldout can set the width while a tall portrait page sets the height. The <strong>Page Sizing</strong> setting controls how smaller pages fit inside that frame.</p>
     <ul>
-        <li><strong>Center:</strong> (Default) Smaller pages are centered within the uniform page size</li>
-        <li><strong>Expand:</strong> Smaller pages are resized so their largest dimension—height or width—fills the uniform page size, and the other dimension is centered</li>
+        <li><strong>Center</strong> (default) keeps smaller pages at their original size and centers them inside the frame.</li>
+        <li><strong>Expand</strong> enlarges smaller pages until they reach the frame's width or height, whichever they reach first. The page keeps its proportions and stays centered.</li>
     </ul>
-    <p>Page Sizing applies only to pages that aren't <a href="#page-crop" class="chapter-link">cropped</a>: a cropped page always fills the uniform page size.</p>
+    <p>When a <a href="#page-crop" class="chapter-link">crop</a> is on, Podium enlarges the area you chose for that page to fill the frame.</p>
 
     <p><strong>Display Quality:</strong> The panel allows you to configure display quality. Higher quality uses more memory but provides sharper rendering.</p>
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
@@ -1627,7 +1623,7 @@ function closeVideo(event, container) {
 
     <div class="note">A remembered view is tied to the screen size it was captured on. If you reopen a score on a device with a differently sized window — or simply rotate a tablet between portrait and landscape — Podium ignores the saved position and falls back to the default fit, so the score can never end up positioned off-screen.</div>
 
-    <div class="note">In a Podium Layout, all pages must be the same size. Whenever a score file is opened, the maximum page width and height are first determined. Then, if any pages are smaller than this maximum, they are by default centered and padded with a gray border on all sides. Alternatively, smaller pages can be expanded: the score is scaled so its largest dimension fills the page, then centered in the other dimension. See the <a href="#score-details" class="chapter-link">Details Panel</a> to configure this behavior.</div>
+    <div class="note">Every page in the layout occupies a frame as wide as the score's widest page and as tall as its tallest, measured before cropping. Podium centers smaller pages in that frame by default. See <a href="#details-page-sizing" class="chapter-link">Page Sizing</a> in the Details panel for the options.</div>
 
     <h4 id="turning-pages">Page Turning</h4>
     <p>Book, Horizontal, and Vertical layouts all support four ways to navigate pages:</p>
@@ -1853,7 +1849,7 @@ function closeVideo(event, container) {
 
     <div class="note">Normally, any gestures made on score pages are interpreted as page navigation commands. However, if the Ink Ring is selected, and if it has an activated cell, that cell's action will be performed instead.</div>
 
-    <div class="note">When an Ink Ring Cell is activated, it stays active until tapped again, or until a different Ink Ring Cell is activated. Cells automatically deactivate after 4 seconds if not used. To prevent this, long-press a cell to lock it&mdash;a circle appears around its outer edge to indicate the lock. Long-press again or select a different cell to unlock. All Ink Ring cells support locking.</div>
+    <div class="note">Ink tools turn off after four seconds of inactivity. To keep one active for repeated use, long-press its cell to <a href="#cell-locking" class="chapter-link">lock it on</a>.</div>
 
     <h3>Tools Overview:</h3>
 
@@ -1935,14 +1931,16 @@ function closeVideo(event, container) {
 
     <h3 id="ink-text">6.3 Ink Ring: Text<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-text"/></svg></h3>
 
-    <p>Add text boxes to a page.</p>
+    <p>Activate the <strong>Text</strong> cell, then tap where you want a new text box on the score and start typing. While <strong>Text</strong> is active, tap an existing box to edit it.</p>
+
+    <p>Tap elsewhere on the page to finish editing, then tap where you want the next box. You can <a href="#cell-locking" class="chapter-link">lock Text on</a> with a long press if you plan to add several boxes.</p>
 
     <figure>
         <img src="assets/inktext.jpg" alt="Text Panel">
         <figcaption>Text Panel</figcaption>
     </figure>
 
-    <p>The Text Panel allows you to configure text properties:</p>
+    <p>Drag out from the <strong>Text</strong> cell to open its panel and adjust the text settings.</p>
     <ul>
         <li><strong>Line:</strong> sets the inter-line spacing of multi-line text: the distance from one line to the next, in pixels.</li>
         <li><strong>Font:</strong> choose from standard PDF text fonts, plus Patrick Hand. (For music symbols, use the Symbols tool.)</li>
@@ -1957,7 +1955,7 @@ function closeVideo(event, container) {
         <figcaption>Symbols Panel showing the Basic group</figcaption>
     </figure>
 
-    <p>Symbols are drawn from the <a href="https://github.com/steinbergmedia/bravura" target="_blank">Bravura font</a>, the SMuFL reference font, giving access to nearly 3,000 music symbols organized into named groups. The <a href="https://www.w3.org/2021/03/smufl14/" target="_blank">SMuFL specification</a> documents all standard groups and their contents.</p>
+    <p>Symbols are drawn from the <a href="https://github.com/steinbergmedia/bravura" target="_blank">Bravura font</a>, the SMuFL reference font, giving access to nearly 3,000 music symbols organized into named groups. The <a href="https://www.w3.org/2021/03/smufl14/" target="_blank">SMuFL specification</a> documents all standard groups and their contents. You can also open it from the <strong>SMuFL</strong> link at the bottom of the Symbols panel. In the specification, scroll down to <strong>Glyph tables</strong> in the left sidebar to browse the symbol categories.</p>
 
     <p>Choose a group from the dropdown, then tap a symbol in the grid to select it. The grid scrolls vertically and shows many symbols at once.</p>
 
@@ -1978,7 +1976,7 @@ function closeVideo(event, container) {
             symbols.</li>
     </ul>
 
-    <div class="note">The Group dropdown contains 132 entries — scrolling through them to find a particular group can be tedious. To jump directly to any group, type the first few letters of its name using a physical keyboard or Podium's on-screen <a href="#more-keyboard" class="chapter-link">Keyboard</a> (More Ring). The first group whose name matches what you have typed is selected automatically.</div>
+    <div class="note">The <strong>Group</strong> dropdown contains 132 entries. To find a group, open the dropdown and type a few letters from its name using a physical keyboard or Podium's on-screen <a href="#more-keyboard" class="chapter-link">Keyboard</a> in the More Ring. Podium selects the first matching group and scrolls it into view.</div>
 
     <p><strong>Staff Space Sizing:</strong> This setting sizes the symbol by specifying the distance between adjacent staff lines the symbol is designed for. Matching this value with the staff space setting in the <a href="#ink-rastrum" class="chapter-link">Rastrum tool</a> ensures that symbols and staves are correctly sized relative to each other.</p>
 
@@ -2092,7 +2090,9 @@ function closeVideo(event, container) {
         <li><strong>Cut, Copy, Paste, and Undo buttons</strong> (the four corners) — the Ink Ring's <a href="#ink-cut-copy-paste" class="chapter-link">Cut, Copy, Paste</a>, and <a href="#ink-undo" class="chapter-link">Undo</a> cells, close at hand: see below.</li>
     </ul>
 
-    <p id="edit-panel-cells"><strong>Cut, Copy, Paste, and Undo:</strong> Each of the panel's corner buttons works exactly as its cell on the Ink Ring does. Tap it to activate that tool: Cut (top left) turns your finger or stylus into scissors, so any annotation you then touch, on any page shown, is cut; Copy (top right) copies each annotation you touch; Paste (bottom left) pastes the paste buffer wherever you touch a page; and Undo (bottom right) undoes the last change on whichever page you touch. If an annotation is selected when you activate Cut or Copy, it's cut or copied straight away. Tap the button again to deactivate the tool; otherwise it deactivates by itself after a few seconds without use, as the cells do. Long-press it to lock the tool on, and long-press again to unlock it. A button is marked as its cell is: highlighted while active, with a small circle while locked. Paste and Undo are unavailable until there is something to paste or undo.</p>
+    <p id="edit-panel-cells"><strong>Cut, Copy, Paste, and Undo:</strong> Each of the panel's corner buttons works exactly as its cell on the Ink Ring does. Tap it to activate that tool: Cut (top left) turns your finger or stylus into scissors, so any annotation you then touch, on any page shown, is cut; Copy (top right) copies each annotation you touch; Paste (bottom left) pastes the paste buffer wherever you touch a page; and Undo (bottom right) undoes the last change on whichever page you touch. If an annotation is selected when you activate Cut or Copy, it's cut or copied straight away. Paste and Undo are unavailable until there is something to paste or undo.</p>
+
+    <p>Tap the button again to turn the tool off. Long-press it to <a href="#cell-locking" class="chapter-link">lock the tool on</a>, then long-press again to clear the lock and restart the timeout. The button is highlighted while active and shows a small circle while locked.</p>
 
     <p>When a tool you activated from the panel deactivates, the Edit cell returns to how it was before: inactive, active, or active and locked. So with the Edit cell locked, you can cut a few annotations, tap Cut again, and carry on editing. Moving straight from one of the four tools to another (Cut, then Paste) still returns to that same Edit state at the end; activating any other Ink cell, such as Pencil, leaves Edit as it is. The selection is left as the tool left it.</p>
 
@@ -2116,6 +2116,8 @@ function closeVideo(event, container) {
 
     <p>Manage the pages and page numbers of a score.</p>
 
+    <div class="note">In Table layout with <strong>Marked</strong> on, each thumbnail represents a whole section. A tap or drag can affect every page in that section. For details on how each tool behaves, see <a href="#table-marked" class="chapter-link">Marked: an Index of the Score</a>.</div>
+
     <figure>
         <img src="assets/pagecells.jpg" alt="Page Ring menu cells" class="cells">
         <figcaption>Page Ring menu cells</figcaption>
@@ -2123,7 +2125,7 @@ function closeVideo(event, container) {
 
     <div class="note">Normally, any gestures made on score pages are interpreted as page navigation commands. However, if the Page Ring is selected, and if it has an activated cell, that cell's action will be performed instead.</div>
 
-    <div class="note">When a Page Ring Cell is activated, it stays active until tapped again, or until a different Page Ring Cell is activated. Cells automatically deactivate after 4 seconds if not used. To prevent this, long-press a cell to lock it&mdash;a circle appears around its outer edge to indicate the lock. Long-press again or select a different cell to unlock. All Page Ring cells support locking except Numbers, which never activates&mdash;it simply holds a panel for configuring page numbering and keyboard shortcuts.</div>
+    <div class="note">Most Page Ring tools turn off after four seconds of inactivity. For repeated use, long-press the tool's cell to <a href="#cell-locking" class="chapter-link">lock it on</a>. The <strong>Numbers</strong> cell provides a panel for page numbering and keyboard shortcuts.</div>
 
     <h3>Page Ring Tools:</h3>
 
@@ -2219,7 +2221,7 @@ function closeVideo(event, container) {
 
     <h4>To set the size of added pages:</h4>
     <ul>
-        <li><strong>Match Score (default):</strong> Added pages will have the maximum page width and height of all pages in the score. See the <a href="#score-details">Score Ring: Details Panel</a> for an explanation of expand vs center options.</li>
+        <li><strong>Match Score</strong> (default) gives new pages the same dimensions as the score's <a href="#details-page-sizing">page frame</a>.</li>
         <li><strong>Standard Size:</strong> Choose from standard paper sizes (Letter, Legal, A4, etc.).</li>
         <li><strong>Custom Size:</strong> Specify custom dimensions for added pages.</li>
     </ul>
@@ -2303,11 +2305,11 @@ function closeVideo(event, container) {
     <div class="note">Because a merge operation restarts the score's undo history, you'll be prompted to confirm before the operation is performed. The merge itself can be undone, all of its pages at once: see <a href="#page-undo" class="chapter-link">Undo</a>.</div>
 
 
-    <p>After each merge the cell stays active, so you can tap additional pages to insert the same source PDF at multiple positions without reloading it. The cell deactivates automatically after a few seconds, or immediately when you tap it again. The file stays loaded, though: turn to another page, tap the Merge cell to reactivate it, and tap where the next pages go, without choosing the file again. It stays loaded until you choose another file, or open another score or close this one.</p>
+    <p>After each merge, the cell stays active so you can tap another page to insert from the same PDF. If the cell times out or you tap it to turn it off, the file stays loaded. Tap <strong>Merge</strong> to reactivate it when you're ready to insert more pages. The file stays loaded until you choose another file, open another score, or close this one.</p>
 
     <h4>Locking for repeated use</h4>
 
-    <p>Long-press the Merge cell to lock it. A locked cell remains active indefinitely — useful when you need to merge the same file into many pages without the cell timing out. Long-press again, or tap the cell, to unlock it.</p>
+    <p>Long-press <strong>Merge</strong> to keep it active while you insert pages at several points in the score. Long-press it again to unlock it and restart the timeout, or tap it to turn it off. See <a href="#cell-locking" class="chapter-link">Cell Locking</a>.</p>
 
     <h4>Example: A Set List</h4>
 
@@ -2379,14 +2381,11 @@ function closeVideo(event, container) {
 
     <h3 id="page-crop">7.9 Page Ring: Crop<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-crop"/></svg></h3>
 
-    <p>Trim a page's margins so the music fills more of the screen. Podium displays every page in a score at the same size, even when the PDF pages have different original sizes. Cropping lets you choose how much of the PDF page to show. It gives you more control over how each page fits than the score-wide <a href="#score-details" class="chapter-link"><strong>Center</strong> and <strong>Expand</strong></a> settings.</p>
+    <p>Use Crop to trim the margins so the music fills more of the screen. Every page in a score has the same size frame. You can move or zoom the PDF page inside that frame to choose what shows.</p>
 
     <figure>
-        <div style="position:relative; width:90%; max-width:1536px; margin:0 auto;">
-            <img src="assets/crop-page-sizes.jpg" width="1536" height="1024" style="display:block; width:100%; max-width:100%;" alt="A smaller PDF page of I'm a Little Teapot sits inside a Podium page. The Podium page is as wide as the widest uncropped PDF page in the score, and as tall as the tallest. Cropping moves or scales the PDF page within the Podium page.">
-            <img src="assets/crop-teapot-page.png" alt="" style="position:absolute; left:10.42%; top:15.82%; width:35.22%; height:68.46%; object-fit:contain; background:white;">
-        </div>
-        <figcaption>A PDF page and the space it occupies in Podium</figcaption>
+        <img src="assets/crop-page-sizes.jpg" width="1536" height="1024" style="display:block; width:90%; max-width:1536px; margin:0 auto;" alt="A sheet of music for Twinkle, Twinkle, Little Star sits inside a larger frame labeled Podium page. Cropping moves or zooms the sheet music inside the frame.">
+        <figcaption>A PDF page inside its Podium page frame</figcaption>
     </figure>
 
     <p>Activate the Crop cell, then adjust the page you want to crop.</p>
@@ -2395,7 +2394,7 @@ function closeVideo(event, container) {
         <li><strong>With a mouse</strong> — hold Ctrl and turn the wheel over the page to zoom. Hold Ctrl and drag to move the music within the page.</li>
     </ul>
 
-    <p>While the Crop cell is active, these gestures move and scale the PDF page within the Podium page. The layout stays in place. To work on several pages without the Crop cell timing out, long-press it to lock it.</p>
+    <p>With Crop active, the layout stays in place while you adjust the music inside the frame. To keep Crop active while you work on several pages, long-press the cell to lock it.</p>
 
     <p>On a scan with wide margins, zoom in until the staves are easy to read, then center the music on the page.</p>
 
@@ -2405,7 +2404,7 @@ function closeVideo(event, container) {
 
     <p>Drag out from the Crop cell to open the Crop panel. The panel's controls can be <a href="#detached-panels" class="chapter-link">detached</a>, which often makes them easier to use because they take up less space and have a transparent background. Use the buttons to adjust the crop in small steps, fit it to the music automatically, or change the page's orientation.</p>
 
-    <p>Tap the <strong>Crop toggle</strong> at the bottom left to turn your crop on or off. With the crop on, Podium uses the zoom and position you chose for that page. The button shows crop marks when the crop is on and a plain rectangle when it's off. With the crop off, Podium fits the entire PDF page using the <strong>Center</strong> or <strong>Expand</strong> setting in the <a href="#score-details" class="chapter-link">Details panel</a>. Podium remembers your crop. If you start cropping the page again, Podium turns the crop back on and picks up where you left off.</p>
+    <p>Tap the <strong>Crop toggle</strong> at the bottom left to turn your crop on or off. With the crop on, Podium uses the zoom and position you chose for that page. The button shows crop marks when the crop is on and a plain rectangle when it's off. With the crop off, Podium fits the entire PDF page inside the frame using the <a href="#details-page-sizing" class="chapter-link"><strong>Center</strong> or <strong>Expand</strong> setting</a>. Podium remembers your crop. If you start cropping the page again, Podium turns the crop back on and picks up where you left off.</p>
 
     <figure>
         <img src="assets/pagecrop.jpg" alt="Crop panel">
@@ -2453,11 +2452,11 @@ function closeVideo(event, container) {
 
     <h4 id="crop-page-size">Page Size</h4>
 
-    <p>Podium shows a score as something that could exist on paper: a bound copy whose pages are all one size, as large as its largest page. Cropping a page doesn't change the paper. When you zoom in, it  enlarges the PDF page within the Podium page, effectively reducing the margins around the music. When the PDF page is larger than the Podium page, its margins are effectively reduced.<p>
+    <p>Podium measures each page before cropping. Every page gets a frame as wide as the widest page and as tall as the tallest. Those dimensions can come from different pages.</p>
 
-    <p>You can also zoom out to shrink the PDF page, increasing the margins around around the Podium page. You can put annotations in that space too...zoom in and they slip out of sight, then zoom back out to see them again.</p>
+    <p>Zoom in to enlarge the music inside the frame and trim its margins. Zoom out to make room around the PDF page for annotations. If those annotations move out of view when you zoom back in, zoom out again to see them.</p>
 
-    <p>A Quarter Turn is the one page operation that changes the paper. A sideways page turned upright has a new shape. If that changes the width of the widest page in the score, or the height of the tallest, every page changes size to match, and Podium lays out the score again.</p>
+    <p>A <strong>Quarter Turn</strong> swaps the width and height of the page you turn. If that changes the score's maximum width or height, Podium resizes the frame for every page and lays out the score again.</p>
 
     <h4 id="crop-saving">Saving, Printing, and Sharing</h4>
 
@@ -2503,7 +2502,7 @@ function closeVideo(event, container) {
         <figcaption>About panel showing the Version tab</figcaption>
     </figure>
 
-    <h4>About Tab:</h4>
+    <h4>Version tab</h4>
     <p>Shows the application's version number and provides links to:</p>
     <ul>
         <li><strong><a href="https://studiop5.org/releaseNotes.html" target="_blank">Release Notes:</a></strong> Version history on the Podium website</li>
@@ -2513,10 +2512,10 @@ function closeVideo(event, container) {
         <li><strong><a href="https://github.com/studiop5/podium/issues" target="_blank">Issues:</a></strong> Bug reporting and feature requests</li>
     </ul>
 
-    <h4>Credits Tab:</h4>
+    <h4>Credits tab</h4>
     <p>Lists the fonts, code and sound Podium is built on, grouped under those headings, each with its version, copyright holder and license. Tap a name to visit its project. Drag the list up or down to see all of it.</p>
 
-    <h4>License Tab:</h4>
+    <h4>License tab</h4>
     <p>Official copyright and license statement (<a href="https://www.gnu.org/licenses/agpl-3.0-standalone.html" target="_blank">GNU Affero General Public License v3</a>).</p>
 
     <h3 id="app-theme">8.2 App Ring: Theme<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-light"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-glass"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-dark"/></svg></h3>
@@ -2537,7 +2536,7 @@ function closeVideo(event, container) {
 
     <p>The guidebook panel first opens beside the menu, covering no more than about a quarter of the screen. Resize it as you would any <a href="#panels">panel</a>; Podium remembers its size for next time. This size is kept in your browser, not in the score.</p>
 
-    <p><strong>Text size:</strong> the <strong>A&minus;</strong> and <strong>A+</strong> buttons at the top right of the guidebook make its text and figures smaller or larger, from 75% up to 300%; the button between them shows the current size, and tapping it returns to 100%. The guidebook keeps your place as the size changes and remembers the size you chose. These buttons are part of the guidebook itself, so they work wherever you read it, including in an ordinary browser tab.</p>
+    <p>Use <strong>A&minus;</strong> and <strong>A+</strong> at the top right of the guidebook to adjust the text size from 25% to 300%. The button between them shows the current size. Tap it to return to 100%. The guidebook keeps your place as the size changes and remembers the size you chose. These buttons work wherever you read the guidebook, including in a browser tab.</p>
     <p><strong>Back:</strong> the arrow button beside them steps back through the links you've followed in the guidebook, but never past where it opened, so it can't take you out of the guidebook (or, in its panel, out of Podium). It's grayed out until you've followed a link. Jumps the guidebook makes to follow you around the app aren't counted.</p>
 
     <h3 id="app-storage">8.4 App Ring: Storage<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-storage"/></svg></h3>
@@ -2590,7 +2589,7 @@ function closeVideo(event, container) {
 
     <h3 id="app-screen">8.7 App Ring: Screen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-full-screen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-normal-screen"/></svg></h3>
 
-    <p>Toggles full screen mode. Alternatively, toggle full screen by swiping down on the background. On iPhone/iPad, the swipe gesture can only exit full-screen; use this button to enter.</p>
+    <p>Tap <strong>Screen</strong> or swipe down on the background to toggle full screen in supported browsers. In Safari on iPad, tap <strong>Screen</strong> to enter full screen. On iPhone, launch Podium as a <a href="#pwa" class="chapter-link">Home Screen web app</a> to read without Safari's toolbars.</p>
 
     <p>Drag out from the Screen cell to open the <strong>Screen panel</strong>, which provides precise controls for moving and resizing Podium objects — the menu, score, or any open panel. It is particularly useful when a pinch-zoom gesture is too coarse for accurate positioning, or when working with a stylus.</p>
 
@@ -2756,7 +2755,7 @@ function closeVideo(event, container) {
 
     <div class="note">For traditional tuning using the "beats" method, use Autorepeat Mode with Tuning Fork timbre. For electronic tuning assistance, use the Pitch Detector described below.</div>
 
-    <p><strong>Pitch Detector:</strong> Identified by a tuning fork icon. Tap the Pitch Detector button to toggle pitch detection on/off. When on, a <a href="https://asa.scitation.org/doi/10.1121/1.1458024" target="_blank">YIN-based pitch detector</a> attempts to estimate the closest piano note to what it hears in the microphone. It overlays a whole note (semibreve) on the corresponding key, plus shows the number of cents deviation from that key's expected pitch. The opacity of the whole note reflects the algorithm's confidence; the symbol becomes more transparent as confidence decreases. If the key it marks is out of view, the keys scroll to show it. While the detector is on, each C key is labeled with its octave (C2 to C6), so you can tell which octave you're in. The expected pitch is the one the piano itself plays: it follows both the Settings Pitch setting and the Temperament setting (see below), so with Werckmeister III chosen, for example, the deviation shown is from Werckmeister III, not from equal temperament.</p>
+    <p><strong>Pitch Detector:</strong> Identified by a tuning fork icon. Tap the Pitch Detector button to toggle pitch detection on/off. When on, a <a href="https://asa.scitation.org/doi/10.1121/1.1458024" target="_blank">YIN-based pitch detector</a> attempts to estimate the closest piano note to what it hears in the microphone. It overlays a whole note (semibreve) on the corresponding key, plus shows the number of cents deviation from that key's expected pitch. The opacity of the whole note reflects the algorithm's confidence; the symbol becomes more transparent as confidence decreases. If the key it marks is out of view, the keys scroll to show it. While the detector is on, each C key is labeled with its octave (C2 to C6), so you can tell which octave you're in. The detector measures against the Piano's own tuning, which follows the frequency set with <a href="#piano-reference-pitch" class="chapter-link"><strong>Reference Pitch</strong> or <strong>A4</strong></a> and the selected <strong>Temperament</strong>. With Werckmeister III selected, for example, the cents reading is relative to that tuning.</p>
 
     <div class="note">The pitch detector is monophonic: it works best with a single note at a time. When multiple pitches or unpitched sounds (such as speech or noise) are present in the microphone input, the detector will produce unreliable results. If you play the Piano while the pitch detector is active, you may experience distorted sounds and inaccurate detection.</div>
 
@@ -2773,7 +2772,7 @@ function closeVideo(event, container) {
 
     <ul>
         <li><strong>Width and Keys:</strong> The Width slider sets the Piano's width, counted in white keys, from one octave (7 keys) up to the whole keyboard, even wider than the screen. When not all the keys fit, the Keys slider chooses which ones show; its label names the lowest and highest visible keys. The keys stay in view below the strip, so you can watch them move.</li>
-        <li><strong>Reference Pitch and A4:</strong> The Reference Pitch drop-down sets the pitch of the whole keyboard to a well-known one:
+        <li id="piano-reference-pitch">Use the <strong>Reference Pitch</strong> drop-down to choose a preset for the whole keyboard.
             <ul>
                 <li><strong>A&nbsp;=&nbsp;415&nbsp;Hz, Baroque:</strong> <a href="https://boulderbachbeat.wordpress.com/tag/chorton/" target="_blank">Baroque pitch</a>.</li>
                 <li><strong>A&nbsp;=&nbsp;430.54&nbsp;Hz, Scientific:</strong> <a href="https://en.wikipedia.org/wiki/Scientific_pitch" target="_blank">scientific pitch</a>.</li>
@@ -2785,7 +2784,7 @@ function closeVideo(event, container) {
             </ul>
             The A4 slider beside it fine-tunes that, as the frequency of A4 in Hz; between the presets, the drop-down says Other.
         </li>
-        <li><strong>Temperament:</strong> Retune the piano to one of several historical tunings, in place of the default equal temperament. A stays at the Pitch setting in every temperament; the other notes move around it. The tunings: Equal, the default, then the others, oldest first:
+        <li>The <strong>Temperament</strong> control retunes the Piano. A4 stays at the frequency shown on the <strong>A4</strong> slider as the other notes shift. The list starts with Equal, the default, followed by the historical tunings, oldest first.
             <ul>
                 <li><strong>Equal:</strong> <a href="https://en.wikipedia.org/wiki/12_equal_temperament" target="_blank">12-tone equal temperament</a>.</li>
                 <li><strong>Pythagorean:</strong> <a href="https://en.wikipedia.org/wiki/Pythagorean_tuning" target="_blank">Pythagorean tuning</a>, medieval.</li>
@@ -2822,47 +2821,26 @@ function closeVideo(event, container) {
 
     <h3 id="more-review">9.6 More Ring: Review<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-review"/></svg></h3>
 
-    <p>Record audio/video with instant replay.</p>
+    <p>Review records audio and video and lets you replay the last 15 seconds by default. Change this with <a href="#review-length" class="chapter-link">Review Length</a> in the Options tab. Review discards older footage as it records and clears the recording when you close the tool.</p>
 
     <div class="note">The browser will request camera and microphone permissions when this tool is first used. If Podium does not find a usable camera and microphone, this tool will not run.</div>
 
-    <p>Monitor a device's camera and microphone, with instant replay of the last 15 seconds (or anywhere from 5 seconds to 10 minutes: see Review Length, below).</p>
-
-    <div class="note">The tool is designed for interactive use only. By design, its recordings are transient and discarded when the tool is closed.</div>
-
-    <p>The Review panel has three tabs:</p>
-
-    <h4>Video Tab:</h4>
-    <p>Displays live video from your camera with playback controls.</p>
+    <h4>Video tab</h4>
+    <ol>
+        <li><strong>Replay a passage.</strong> Drag the scrubber left to where you want playback to begin. Review stops recording and plays from that point.</li>
+        <li><strong>Start recording again.</strong> Let playback finish or drag the scrubber all the way to the right. The play button now says <strong>Live</strong>. Tap it to start a fresh recording and clear the previous clip.</li>
+    </ol>
 
     <figure>
         <img src="assets/morereviewvideo.jpg" alt="Review video tab">
         <figcaption>Review panel Video tab showing live camera feed with playback controls</figcaption>
     </figure>
 
-    <p>The Review tool records you continuously while practicing/rehearsing. If you make a mistake (or do something great!) you can immediately replay the moment for analysis.</p>
+    <p>The scrubber counts back from the latest recorded moment. <strong>0:00</strong> is the end of the recording, and <strong>−1:05</strong> is 1 minute and 5 seconds earlier. To pause, tap <strong>Pause</strong>. Tap <strong>Live</strong> to resume a paused recording or <strong>Replay</strong> to resume paused playback.</p>
 
-    <p>You can let the Review run for hours without worrying about running out of memory. Behind the scenes, Podium automatically manages memory by keeping only the most recent portion of your session available for replay: as much as you set in the Review Length option, from 5 seconds up to 10 minutes. This ensures that you can always review your most recent performance without exhausting your device's resources.</p>
+    <div class="note">Recording can use a lot of battery. For long sessions, plug in your device.</div>
 
-    <div class="note">Although this prevents your system from consuming memory, it can use a lot of battery, so it works best if your device is plugged in to a power supply rather than running off battery.</div>
-
-    <p>At any time, the tool will be in one of two modes:</p>
-
-    <p><strong>Live Mode:</strong> Audio and video are continuously recorded, and the Play button displays "Live". As described above, older content is automatically discarded while recording continues, so you can always replay the most recent part of your session, as set by Review Length.</p>
-
-    <p>Pause recording by tapping the Pause button, and resume by tapping the Play button (labeled Live).</p>
-
-    <p>The scrubber will always be at the far right. It spans the most recent part of your session, up to the Review Length, and its label counts back from the present moment: <strong>0:00</strong> is now, and <strong>−1:05</strong> is 1 minute 5 seconds ago.</p>
-
-    <p>To enter Playback mode, drag the scrubber to the left. Playback begins at the chosen location.</p>
-
-    <p><strong>Playback Mode:</strong> Recorded audio and video are played back, and the Play button's text label is "Replay". The scrubber's label still counts back from the moment you stopped recording, so it counts up toward 0:00 as playback catches up.</p>
-
-    <p>Pause playback by tapping the Pause button, and resume by tapping the Play Button (labeled Replay).</p>
-
-    <p>To reenter Live mode, drag the scrubber to the right, or simply wait until Playback ends. Then tap the Play Button to restart recording. Any previous recording will be lost.</p>
-
-    <h4>Waveform Tab:</h4>
+    <h4>Waveform tab</h4>
     <p>Displays the waveform of the microphone input overlaid on a waterfall spectrum: useful for sound visualization.</p>
 
     <figure>
@@ -2870,16 +2848,14 @@ function closeVideo(event, container) {
         <figcaption>Review panel Waveform tab showing audio visualization</figcaption>
     </figure>
 
-    <h4>Options Tab:</h4>
+    <h4>Options tab</h4>
     <p>Configure the Review tool settings:</p>
 
     <ul>
         <li><strong>Video Direction:</strong> Choose whether the video tab shows you as others see you (Front) or as in a mirror (Mirror).</li>
-        <li><strong>Review Length:</strong> Set how far back you can replay, from 5 seconds up to 10 minutes (15 seconds at first). The slider shows it as, for example, <strong>Last 4m 35s</strong>.</li>
+        <li id="review-length">Use <strong>Review Length</strong> to set how far back you can replay, from 5 seconds up to 10 minutes. The slider shows the selected length, such as <strong>Last 4m 35s</strong>. Longer recordings use more memory. A 10-minute recording can take a few hundred megabytes. On a device with little memory, such as a tablet or Chromebook with 4 GB, a shorter length is safer, especially with large scores open.</li>
         <li><strong>Input Devices:</strong> If your device has more than one microphone or camera, choose the ones the tool uses from the two lists, each showing the devices by name.</li>
     </ul>
-
-    <div class="note">Longer review lengths use more memory: at 10 minutes, the recording can take a few hundred megabytes. On a device with little memory, such as a tablet or Chromebook with 4 GB, a shorter length is safer, especially with large scores open.</div>
 
     <figure>
         <img src="assets/morereviewoptions.jpg" alt="Review options tab">
@@ -2900,7 +2876,7 @@ function closeVideo(event, container) {
 
     <ul>
         <li><strong>Text annotation</strong> — enter text for the Ink Ring's <a href="#ink-text" class="chapter-link">Text</a> annotation tool.</li>
-        <li><strong>Progressive search</strong> — as you type, the result in the active field changes to show only the first matching item. Progressive search is available in file panels (Open and Save) and in any dropdown, most usefully the category picker in the <a href="#ink-symbols" class="chapter-link">Symbols panel</a>.</li>
+        <li><strong>Progressive search</strong> lets you type part of a name in a file list or dropdown. Podium scrolls to the first match and highlights the matching text. The full list stays available. In a dropdown, such as <strong>Group</strong> in the <a href="#ink-symbols" class="chapter-link">Symbols panel</a>, Podium also selects the matching option as you type.</li>
     </ul>
 
     <p>The key labeled "<strong>…</strong>" switches the keyboard to its <strong>special keys</strong> layout, which includes international characters, cursor arrow keys, and the Home and End keys. The key labeled "<strong>Aa</strong>" switches back to the normal letter keys. The arrow keys are also useful for testing your <a href="#page-numbers" class="chapter-link">foot pedal configuration</a> without needing the physical pedal nearby.</p>
@@ -2908,15 +2884,15 @@ function closeVideo(event, container) {
 
     <figure>
         <div class="video-container">
-            <img src="assets/moreprogressive.jpg" alt="Progressive search narrowing the Symbols category list">
-            <button type="button" class="play-overlay" aria-label="Play silent video: Narrow a list with progressive search" onclick="playVideo(this.parentElement)">Watch</button>
+            <img src="assets/moreprogressive.jpg" alt="Conductor symbols is selected in the Group dropdown, with other groups still visible">
+            <button type="button" class="play-overlay" aria-label="Play silent video: Jump to a symbol group with progressive search" onclick="playVideo(this.parentElement)">Watch</button>
             <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
-            <video aria-label="Narrow a list with progressive search (silent demonstration)" controls preload="none" tabindex="0">
+            <video aria-label="Jump to a symbol group with progressive search (silent demonstration)" controls preload="none" tabindex="0">
                 <source src="assets/moreprogressive.webm" type="video/webm">
                 Your browser does not support the video tag.
             </video>
         </div>
-        <figcaption>Progressive search narrowing the Symbols category list</figcaption>
+        <figcaption>Progressive search jumps to a matching group in the Symbols dropdown</figcaption>
         <p class="video-status" role="status"></p>
     </figure>
 
@@ -2938,12 +2914,12 @@ function closeVideo(event, container) {
 
     <p>Podium can be your whole practice room: score, tuner, metronome, and a recorder that lets you hear and see yourself as others do.</p>
     <ol>
-        <li><strong>Tune up.</strong> Drag the <a href="#more-piano" class="chapter-link">Piano</a> out of the More Ring and turn on its Pitch Detector (the tuning fork icon); it needs a microphone, built in or plugged in. Play a note on your instrument: the Piano marks the nearest note and shows how many cents (hundredths of a semitone) sharp or flat you are. If your ensemble tunes to something other than A4 = 440 Hz, change it in Settings: Pitch. To tune by ear instead, turn on Autorepeat with the Tuning Fork timbre, and listen for beats.</li>
+        <li><strong>Tune up.</strong> Drag the <a href="#more-piano" class="chapter-link">Piano</a> out of the More Ring and turn on its Pitch Detector (the tuning fork icon); it needs a microphone, built in or plugged in. Play a note on your instrument: the Piano marks the nearest note and shows how many cents (hundredths of a semitone) sharp or flat you are. To match your ensemble's pitch, open the Piano's <strong>Settings</strong> and choose a <a href="#piano-reference-pitch" class="chapter-link"><strong>Reference Pitch</strong> preset or adjust the <strong>A4</strong> slider</a>. To tune by ear instead, turn on Autorepeat with the Tuning Fork timbre, and listen for beats.</li>
         <li><strong>Open the score in Book layout.</strong> <a href="#layout-book" class="chapter-link">Book layout</a> looks and turns like a printed score, so you practice your page turns along with the notes.</li>
         <li><strong>Mark it up.</strong> The <a href="#ink-pen-pencil" class="chapter-link">Pen and Pencil</a> are configured separately, so set them up for two jobs: for instance, the Pencil in a bright color at low opacity, as a highlighter for difficult passages, and the Pen in a dark color for notes to yourself. For fingerings, use the <a href="#ink-symbols" class="chapter-link">Symbols</a> tool's Fingering group (to jump to it, open the group list and type <em>fing</em> on a physical keyboard or Podium's <a href="#more-keyboard" class="chapter-link">Keyboard</a> panel), or <a href="#ink-text" class="chapter-link">Text</a>. <a href="#bookmarks" class="chapter-link">Bookmark</a> the pages with the hardest passages, to jump back to them quickly.</li>
         <li><strong>Keep practice notes.</strong> Add a blank page anywhere in the score with the Page Ring's <a href="#page-add" class="chapter-link">Add</a> cell: activate it, then tap the right half of a page to add the new page after it (the left half, before it). On it, keep notes about your progress, handwritten with the Pen or Pencil, or typed with Text. The page is saved with the score, so your notes are there at the next practice session.</li>
         <li><strong>Use the metronome.</strong> Drag the <a href="#more-metronome" class="chapter-link">Metronome</a> out of the More Ring and set the tempo, starting slowly. Drag its graphic onto the background to <a href="#detached-panels" class="chapter-link">detach</a> it beside the score: there, a long-press starts and stops it, and tapping it at the speed you want sets the tempo.</li>
-        <li><strong>Record and review.</strong> If your device has a camera and microphone, drag <a href="#more-review" class="chapter-link">Review</a> out of the More Ring. It records you continuously, keeping only the most recent part of your session: set how much, from 5 seconds to 10 minutes, with Review Length in its Options tab. After a passage, drag the scrubber to the left to watch and hear it again, then drag it back to the right and press <strong>Live</strong> to carry on. Recording uses a lot of battery, so plug the device in.</li>
+        <li><strong>Record and review.</strong> If your device has a camera and microphone, drag <a href="#more-review" class="chapter-link">Review</a> out of the More Ring. It records while you play and keeps the most recent part of your session. Use <a href="#review-length" class="chapter-link">Review Length</a> in the Options tab to set how much it keeps. After a passage, drag the scrubber left to watch and hear it again. Let playback finish or drag the scrubber all the way right, then tap <strong>Live</strong> to start a fresh recording.</li>
     </ol>
 
     <h3 id="howto-setlists">10.2 Create a Set List</h3>
@@ -2967,15 +2943,15 @@ function closeVideo(event, container) {
 
     <p>Suppose you plan to open an upcoming performance with your own chart of a tune, a three-page PDF. Then come two standards from a fake book PDF, on its pages 45&ndash;46 and 112. The set closes with a lead sheet you've been learning in another Podium tab.</p>
     <ol>
-        <li><strong>Start with the first tune.</strong> Open your chart. Before changing anything, drag out from the Score Ring's Save cell to open the <a href="#score-open-save" class="chapter-link">Save Panel</a>, type a name for the set list (say, <em>Friday Gig</em>), and tap Upload. From now on, saving updates the set list, not your chart.</li>
+        <li><strong>Start with the first tune.</strong> Open your chart. Before changing anything, drag out from the Score Ring's <strong>Save</strong> cell and <a href="#score-saving" class="chapter-link">save a copy</a> under a new name, such as <em>Friday Gig</em>. If you choose <strong>Local</strong>, use your device's save controls. If you choose a cloud provider tab, enter the name in Podium and tap <strong>Upload</strong>.</li>
         <li><strong>Bookmark it.</strong> Long-press the first page's number to <a href="#bookmarks" class="chapter-link">bookmark</a> it.</li>
         <li><strong>Merge the first standard.</strong> Switch to <a href="#layout-table" class="chapter-link">Table layout</a>, where every page is in view; you'll stay in it until step 8. Drag out from the <a href="#page-merge" class="chapter-link">Merge</a> cell and choose the fake book's PDF in its panel. Tap the right half of the last page. In the dialog, set From: to 45 and To: to 46, leave Mark active so the tune gets its own bookmark, and tap Merge. (From: and To: number the PDF's pages as Podium does: by the <a href="#page-numbers" class="chapter-link">Numbers</a> settings saved with it, if it was saved from Podium, and otherwise simply 1, 2, 3&hellip; from its first page. Without such settings, they may not match the numbers printed in the book.)</li>
-        <li><strong>Merge the second standard.</strong> The fake book stays loaded. Tap the Merge cell to reactivate it, then the right half of the new last page. Set From: and To: to 112, and tap Merge.</li>
-        <li><strong>Collect the closer.</strong> In the other tab, tap the Page Ring's <a href="#page-export-import" class="chapter-link">Export</a> cell, then the lead sheet's page. (If the shared buffer already holds pages from earlier, first clear it in the Import Panel: Import inserts everything in the buffer.)</li>
-        <li><strong>Import the closer.</strong> Back in the set list's tab, tap the Import cell, then the right half of the last page. Leave Mark active, as it is unless you've turned it off, and confirm: the new page gets its own bookmark too.</li>
+        <li><strong>Merge the second standard.</strong> The fake book stays loaded. If the <strong>Merge</strong> cell is no longer highlighted, tap it to reactivate it. Tap the right half of the new last page, set both <strong>From</strong> and <strong>To</strong> to 112, and tap <strong>Merge</strong>.</li>
+        <li><strong>Collect the closer.</strong> In the other tab, tap the Page Ring's <a href="#page-export-import" class="chapter-link">Export</a> cell, then the lead sheet's page. This adds it to the end of the shared buffer.</li>
+        <li><strong>Import the closer.</strong> Back in the set list's tab, tap the <strong>Import</strong> cell, then the right half of the last page. If the buffer contains earlier exports, set both <strong>From</strong> and <strong>To</strong> to the last page in the buffer. Make sure <strong>Mark</strong> is on, then tap <strong>Import</strong> to give the lead sheet its own bookmark.</li>
         <li><strong>Check the order.</strong> Activate <a href="#table-marked" class="chapter-link">Marked</a> in Table's panel: each tune shows only its first page, with its number of pages. Drag that page to move the whole tune, or drag it off the table to remove it.</li>
         <li><strong>Trim the margins</strong> (optional). Pages from different sources often have different margins. In <a href="#layout-table" class="chapter-link">Table</a> with Marked active, <a href="#crop-sections" class="chapter-link">crop</a> each piece's first page to rough in the crops of all its pages. Then switch to the layout you'll perform in (say, <a href="#layout-book" class="chapter-link">Book</a>), where pages are full size, and adjust any page whose music doesn't quite fit.</li>
-        <li><strong>Save.</strong> Tap the Save cell.</li>
+        <li><strong>Save.</strong> Tap the <strong>Save</strong> cell and follow any prompts. If your browser downloads another copy, use the new PDF as your finished set list.</li>
     </ol>
 
     <figure>
@@ -2998,14 +2974,14 @@ function closeVideo(event, container) {
 
     <p>A tablet on a music stand is a good home for Podium. A few minutes of setup make it a reliable one for performance, especially with a <a href="#howto-setlists" class="chapter-link">set list</a> holding everything you'll play.</p>
     <ol>
-        <li><strong>Install it.</strong> Install Podium as a <a href="#pwa" class="chapter-link">Progressive Web App</a>. On an Android tablet, open Podium in Chrome, tap the menu (three dots), then Add to Home Screen, and choose Install. On iPad, open Podium in Safari (or any browser), tap the Share button, then Add to Home Screen. Installed, Podium opens from the home screen, works offline, and uses the whole screen, with no browser toolbars taking space. On iPad, it also stops Safari's edge swipes from navigating away by accident.</li>
-        <li><strong>Keep your scores on the tablet.</strong> Scores in cloud storage need an internet connection to open. For performance, save them to the tablet itself, using the Local tab: its file picker offers the tablet's own storage (<em>On My iPad</em> on iPad, internal storage on Android).</li>
+        <li><strong>Install it.</strong> Follow the <a href="#pwa" class="chapter-link">web app installation steps</a> for Chrome on Android or Safari on iPad. Launch Podium from its Home Screen icon so the browser toolbars leave more room for the score.</li>
+        <li><strong>Keep your scores on the tablet.</strong> For performance, use <a href="#score-save-local" class="chapter-link">Local</a> and choose a folder on the tablet itself, such as <em>On My iPad</em> on iPad or internal storage on Android. If the browser downloads the PDF, check the download location and move it to a folder on the tablet if needed.</li>
         <li><strong>Pick a layout.</strong> Try <a href="#layout-vertical" class="chapter-link">Vertical layout</a>, and in its panel set Fit: to Auto, so the whole page is visible, Show: to 1 page, so one page fills the screen, and Snap: to 1 page, so each turn moves exactly one page. Keep Pace: small (0.35 seconds/snap or less), so page turns by tapping are quick. Pinch to zoom and drag to position the score: Podium remembers the view for each layout, though rotating the tablet returns it to the default fit. To make the score bigger still, turn off Numbers in the layout's panel: that frees the margins they occupy. For pages with wide margins of their own, <a href="#page-crop" class="chapter-link">crop</a> them.</li>
         <li><strong>Keep the screen on.</strong> Turn on <a href="#app-wakelock" class="chapter-link">Wakelock</a>, so the screen doesn't dim or lock mid-piece. (On iPad, this needs iPadOS 16.4 or later.)</li>
         <li><strong>Add a foot pedal</strong> (optional). Pair a Bluetooth page-turner pedal in the tablet's Bluetooth settings, then choose what its keys do in <a href="#page-numbers" class="chapter-link">Numbers</a>. See <a href="#foot-pedal" class="chapter-link">Foot Pedal</a>.</li>
         <li><strong>Match the room.</strong> In a dark hall or pit, the Dark <a href="#app-theme" class="chapter-link">Theme</a> and a black or red <a href="#app-curtain" class="chapter-link">Curtain</a> keep the screen from glaring.</li>
     </ol>
-    <div class="note">On Android, an installed Podium keeps working offline. On iPad, one that goes unused for weeks may need an internet connection to start again: open it every so often, and always once before a performance.</div>
+    <div class="note">Before a performance, follow the <a href="#offline-use" class="chapter-link">offline steps</a> to check that you can reopen Podium and your scores without a connection.</div>
 
     <h3 id="howto-study">10.4 Study and Compare Scores</h3>
 
@@ -3127,9 +3103,9 @@ function closeVideo(event, container) {
     </dl>
     <div class="idx-letter">F</div>
     <dl>
-        <dt>File System Access API</dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
+        <dt>File System Access API</dt><dd> &mdash; <a href="#score-saving">4.1</a></dd>
         <dt>Fingerings</dt><dd> &mdash; <a href="#howto-practice">10.1</a></dd>
-        <dt>Firefox settings</dt><dd> &mdash; <a href="#firefox-settings">4.1</a></dd>
+        <dt>Firefox Download Settings</dt><dd> &mdash; <a href="#firefox-settings">4.1</a></dd>
         <dt>Flatten<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-flatten"/></svg></dt><dd> &mdash; <a href="#page-flatten">7.7</a></dd>
         <dt>Fling gesture</dt><dd> &mdash; <a href="#interface">Ch.3</a>, <a href="#turning-pages">Ch.5</a></dd>
         <dt>Foot Pedal</dt><dd> &mdash; <a href="#foot-pedal">2.4</a>, <a href="#page-numbers">7.1</a></dd>
@@ -3217,7 +3193,7 @@ function closeVideo(event, container) {
         <dt>Panels</dt><dd> &mdash; <a href="#panels">Ch.3</a></dd>
         <dt>Password-protected PDF</dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
         <dt>Paste<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-cut-page"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-copy-page"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-paste-page"/></svg></dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#page-cut-copy-paste">7.3</a></dd>
-        <dt>Paste buffer</dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
+        <dt>Paste buffer</dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a></dd>
         <dt>PDF files</dt><dd> &mdash; <a href="#score-open-save">4.1</a>, <a href="#overture">Overture</a></dd>
         <dt>Pen</dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
         <dt>Pencil<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-pen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-pencil"/></svg></dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
@@ -3257,6 +3233,7 @@ function closeVideo(event, container) {
         <dt>Salamander Grand Piano</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Save<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-open"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-save"/></svg></dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
         <dt>Saving</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
+        <dt>Saving Scores</dt><dd> &mdash; <a href="#score-saving">4.1</a></dd>
         <dt>Score Ring</dt><dd> &mdash; <a href="#score">Ch.4</a></dd>
         <dt>Screen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-full-screen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-normal-screen"/></svg></dt><dd> &mdash; <a href="#app-screen">8.7</a></dd>
         <dt>Scrubber</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
@@ -3286,6 +3263,7 @@ function closeVideo(event, container) {
         <dt>Tablature</dt><dd> &mdash; <a href="#ink-rastrum">6.2</a></dd>
         <dt>Table<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-table"/></svg></dt><dd> &mdash; <a href="#layout-table">5.4</a></dd>
         <dt>Tablets</dt><dd> &mdash; <a href="#howto-tablet">10.3</a>, <a href="#pwa">2.2</a></dd>
+        <dt>Tapping Save</dt><dd> &mdash; <a href="#score-quick-save">4.1</a></dd>
         <dt>Temperament</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Text<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-text"/></svg></dt><dd> &mdash; <a href="#ink-text">6.3</a></dd>
         <dt>Theme<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-light"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-glass"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-dark"/></svg></dt><dd> &mdash; <a href="#app-theme">8.2</a></dd>
@@ -3331,7 +3309,7 @@ function closeVideo(event, container) {
 <script>
 // Text size buttons: A− and A+ step through SIZES; the middle one shows the size and resets it
 (function () {
-    let SIZES = [75, 87.5, 100, 112.5, 125, 150, 175, 200, 250, 300];
+    let SIZES = [25, 37.5, 50, 62.5, 75, 87.5, 100, 112.5, 125, 150, 175, 200, 250, 300];
     let box = document.querySelector('.text-size');
     let label = box.querySelector('[data-step="0"]');
     let size = parseFloat(document.documentElement.style.fontSize) || 100;
