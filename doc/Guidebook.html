@@ -864,6 +864,7 @@ function closeVideo(event, container) {
             </ul>
         </li>
         <li><a href="#author">Chapter 11: About the Author</a></li>
+        <li><a href="#credits">Credits</a></li>
         <li><a href="#keyword-index">Index</a></li>
     </ul>
 </nav>
@@ -1019,7 +1020,7 @@ function closeVideo(event, container) {
     <p>Cells with small diamond-shaped pointers (like compass points) conceal panels used to configure the cell. Drag out from these cells to reveal the panel. Using this touch-drag-release motion, you can open and position any panel with a single gesture. Once open, you can always reposition a panel by dragging on its textured header. Hide any panel by flinging it, in any direction, from the header. Alternatively, close it by tapping its X button.</p>
 
     <h4>Resizing and Moving</h4>
-    <p>We've just seen that panels can be moved by dragging on their textured header. In addition, everything in Podium—menu, panels, layouts—is resizable and movable using two-finger pinch-and-pan gestures (or Ctrl+mouse/Ctrl+wheel for desktop). See <a href="#interface" class="chapter-link">Chapter 3: Interface Basics</a> for details.</p>
+    <p>Everything in Podium (menu, panels, and layouts) is resizable and movable using two-finger pinch-and-pan gestures (or Ctrl+mouse/Ctrl+wheel for desktop). See <a href="#interface" class="chapter-link">Chapter 3: Interface Basics</a> for details.</p>
 
     <h4>Background Gestures:</h4>
     <ul>
@@ -1105,6 +1106,20 @@ function closeVideo(event, container) {
 
     <h3>Need Help?</h3>
     <p>Tap the inner ring's App cell, then drag out from the Guide cell to open this document. Once the Guide is open, tapping on UI elements will scroll the Guide to the relevant section.</p>
+
+    <figure>
+        <div class="video-container">
+            <img src="assets/appguide.jpg" alt="The guidebook open beside the menu, at the Score Ring's New section">
+            <button type="button" class="play-overlay" aria-label="Play silent video: The guidebook follows what you tap" onclick="playVideo(this.parentElement)">Watch</button>
+            <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
+            <video aria-label="The guidebook follows what you tap (silent demonstration)" controls preload="none" tabindex="0">
+                <source src="assets/appguide.webm" type="video/webm">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+        <figcaption>Drag the Guide out of the App ring, then tap the Score Ring's New and Save cells: the guidebook turns to each section in turn</figcaption>
+        <p class="video-status" role="status"></p>
+    </figure>
 
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 </section>
@@ -1737,7 +1752,7 @@ function closeVideo(event, container) {
         <figcaption>Vertical layout on smartphone</figcaption>
     </figure>
 
-    <div class="note">For viewing on a smartphone or small tablet, Vertical layout often gives the best experience. Smartphones work best in landscape orientation. Activate full-screen mode, turn off Numbers, set Page Fit: Width, Show: 1 page, and Snap: disabled. Dismiss the Panel, either by tapping the close button's X, or by simply flinging the panel. Then thumb-scroll through the score. Pro tip: add a blank page at the end of the score so the bottom of the last page can be scrolled fully into view.</div>
+    <div class="note">For viewing on a smartphone or small tablet, Vertical layout often gives the best experience. Smartphones work best in landscape orientation. Activate full-screen mode, turn off Numbers, set Page Fit: Width, Show: 1 page, and Snap: disabled. Dismiss the Panel, either by tapping the close button's X, or by simply flinging the panel. Then thumb-scroll through the score. It helps to add a blank page at the end of the score, so that the bottom of the last page can be scrolled fully into view.</div>
 
     <h3 id="layout-table">5.4 Layout Ring: Table<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-table"/></svg></h3>
 
@@ -1802,6 +1817,20 @@ function closeVideo(event, container) {
         <li><strong>Use the Page Ring:</strong> its <a href="#page" class="chapter-link">cells</a> act on sections. Cut, Copy, Export and Flatten take the whole section, while Add, Paste, Import and Merge put their pages before or after it. <a href="#crop-sections" class="chapter-link">Crop</a> crops the whole section.</li>
         <li><strong>Join sections:</strong> long-press a page to remove its bookmark: its section joins the one before it. To split a section, turn <strong>Marked</strong> off, and bookmark the page where the new section should start.</li>
     </ul>
+
+    <figure>
+        <div class="video-container">
+            <img src="assets/layoutmarked.jpg" alt="Table layout with Marked active: three sections, starting at pages 1, 3 and 6">
+            <button type="button" class="play-overlay" aria-label="Play silent video: Remove a section in Marked" onclick="playVideo(this.parentElement)">Watch</button>
+            <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
+            <video aria-label="Remove a section in Marked (silent demonstration)" controls preload="none" tabindex="0">
+                <source src="assets/layoutmarked.webm" type="video/webm">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+        <figcaption>Bookmark pages 3 and 6 in Table, turn Marked on, drag page 3's section off the table, then turn Marked off: pages 3 to 5 are gone</figcaption>
+        <p class="video-status" role="status"></p>
+    </figure>
 
     <div class="note">Turn Marked off to see, and work on, single pages again. Marked is saved with the score's other settings whenever the score is saved.</div>
 
@@ -1877,8 +1906,17 @@ function closeVideo(event, container) {
     <p>Draw music staves.</p>
 
     <figure>
-        <img src="assets/inkrastrum.jpg" alt="Rastrum Panel">
+        <div class="video-container">
+            <img src="assets/inkrastrum.jpg" alt="Rastrum Panel">
+            <button type="button" class="play-overlay" aria-label="Play silent video: Draw a rastrum" onclick="playVideo(this.parentElement)">Watch</button>
+            <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
+            <video aria-label="Draw a rastrum (silent demonstration)" controls preload="none" tabindex="0">
+                <source src="assets/inkrastrum.webm" type="video/webm">
+                Your browser does not support the video tag.
+            </video>
+        </div>
         <figcaption>Rastrum Panel showing 5-line staff, staff with barlines, renaissance lute staff, plainchant staff, guitar and mandolin chord charts</figcaption>
+        <p class="video-status" role="status"></p>
     </figure>
 
     <p>The tool's name comes from the Latin word for "rake": a multi-nibbed writing instrument used to draw the parallel lines of musical staves on manuscript paper. Podium's Rastrum extends this concept, allowing you to draw up to 60 parallel lines with optional bar lines.</p>
@@ -2033,7 +2071,7 @@ function closeVideo(event, container) {
     <h4>Edit Panel</h4>
 
     <p>Drag out from the Edit cell to open the Edit panel, which provides precise controls for fine-tuning the position, size, and rotation of annotation objects — particularly useful when touch handles are too coarse for accurate adjustment, or when working with a stylus.</p>
-    <div class="note"><strong>Pro Tip:</strong> While editing annotations using direct manipulation works great for quick, simple tasks, the Edit Panel becomes invaluable when annotations become dense. Highly recommended if you are doing a lot of annotation.</div>
+    <div class="note">While editing annotations using direct manipulation works great for quick, simple tasks, the Edit Panel becomes invaluable when annotations become dense. Highly recommended if you are doing a lot of annotation.</div>
 
 
     <figure>
@@ -2313,7 +2351,7 @@ function closeVideo(event, container) {
 
     <p>Drag out from the Magnify cell to reveal a panel that displays a zoomed-in view of the page at the current touch point. Touch any page in the score and the magnifier panel updates in real time, showing both the PDF content and any annotations at the touched location.</p>
     <div class="note">Only the <a href="#table-current-page" class="chapter-link">current page</a> in a Table Layout can be magnified, not the thumbnails.</div>
-    <div class="note"><strong>Pro Tip:</strong> Think of the Magnify tool like a monitor connected to a camera. The magnifier panel is the monitor, and your finger or stylus is the camera. Activating the Magnify cell turns the camera on; dragging your finger across a score page then shows the area around the pointer dynamically in the monitor (you must lift and retouch to move between pages). When you deactivate the cell, the camera turns off and the last captured image remains in the panel until you reactivate the tool and touch the page again.</div>
+    <div class="note">Think of the Magnify tool like a monitor connected to a camera. The magnifier panel is the monitor, and your finger or stylus is the camera. Activating the Magnify cell turns the camera on; dragging your finger across a score page then shows the area around the pointer dynamically in the monitor (you must lift and retouch to move between pages). When you deactivate the cell, the camera turns off and the last captured image remains in the panel until you reactivate the tool and touch the page again.</div>
 
 
     <p>The panel's <strong>Zoom:</strong> slider adjusts the magnification level from 0.25x to 5x.</p>
@@ -2398,6 +2436,20 @@ function closeVideo(event, container) {
     <h4 id="crop-sections">Cropping a Whole Section</h4>
 
     <p>In <a href="#layout-table" class="chapter-link">Table</a> layout with <a href="#table-marked" class="chapter-link">Marked</a> on, each thumbnail represents a section and shows its first page. Adjust the crop on that page, and Podium applies it to the rest of the section. Rotate, Quarter Turn, and the Crop toggle also work across the section. Auto finds a crop for each page individually, so it allows for left- and right-hand pages with different margins. Once you have the crops roughly where you want them, switch out of Marked to fine-tune individual pages.</p>
+
+    <figure>
+        <div class="video-container">
+            <img src="assets/pagecropsection.jpg" alt="Three pages in Horizontal layout, each cropped to its music">
+            <button type="button" class="play-overlay" aria-label="Play silent video: Crop a whole section" onclick="playVideo(this.parentElement)">Watch</button>
+            <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
+            <video aria-label="Crop a whole section (silent demonstration)" controls preload="none" tabindex="0">
+                <source src="assets/pagecropsection.webm" type="video/webm">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+        <figcaption>In Table, turn Marked on: with no bookmarks, the whole score is one section. Auto in the Crop Panel crops every page individually</figcaption>
+        <p class="video-status" role="status"></p>
+    </figure>
 
     <h4 id="crop-page-size">Page Size</h4>
 
@@ -2617,8 +2669,17 @@ function closeVideo(event, container) {
     <p>Use the dropdown list to change the graphic from traditional metronome to conducting pattern, with six different beat patterns.</p>
 
     <figure>
-        <img src="assets/moremetronomeopts.jpg" alt="Metronome dropdown options">
+        <div class="video-container">
+            <img src="assets/moremetronomeopts.jpg" alt="Metronome dropdown options">
+            <button type="button" class="play-overlay" aria-label="Play silent video: Choose a metronome pattern, and detach the metronome" onclick="playVideo(this.parentElement)">Watch</button>
+            <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
+            <video aria-label="Choose a metronome pattern, and detach the metronome (silent demonstration)" controls preload="none" tabindex="0">
+                <source src="assets/moremetronomeopts.webm" type="video/webm">
+                Your browser does not support the video tag.
+            </video>
+        </div>
         <figcaption>Metronome display options, showing detached panels</figcaption>
+        <p class="video-status" role="status"></p>
     </figure>
 
     <p>Use the buttons to play/pause the metronome and the slider to set beats per minute. A <strong>Mute</strong> button silences the metronome's click without affecting Piano or Review playback. (You could always achieve this by setting the volume to zero in the <a href="#more-volume" class="chapter-link">Volume panel</a>, but that would silence all audio — the Mute button silences only the metronome.)</p>
@@ -2640,8 +2701,17 @@ function closeVideo(event, container) {
     <p>Timer for your practice sessions.</p>
 
     <figure>
-        <img src="assets/morestopwatch.jpg" alt="Stopwatch panel">
+        <div class="video-container">
+            <img src="assets/morestopwatch.jpg" alt="Stopwatch panel">
+            <button type="button" class="play-overlay" aria-label="Play silent video: Detach the stopwatch, start, stop and reset it" onclick="playVideo(this.parentElement)">Watch</button>
+            <button type="button" aria-label="Close video" class="close-video" onclick="closeVideo(event, this.parentElement)">&times;</button>
+            <video aria-label="Detach the stopwatch, start, stop and reset it (silent demonstration)" controls preload="none" tabindex="0">
+                <source src="assets/morestopwatch.webm" type="video/webm">
+                Your browser does not support the video tag.
+            </video>
+        </div>
         <figcaption>Stopwatch panel showing controls and split times</figcaption>
+        <p class="video-status" role="status"></p>
     </figure>
 
     <p>The stopwatch displays split times with the latest split first. When there are more than fit, drag the list up or down to scroll through them.</p>
@@ -2703,9 +2773,40 @@ function closeVideo(event, container) {
 
     <ul>
         <li><strong>Width and Keys:</strong> The Width slider sets the Piano's width, counted in white keys, from one octave (7 keys) up to the whole keyboard, even wider than the screen. When not all the keys fit, the Keys slider chooses which ones show; its label names the lowest and highest visible keys. The keys stay in view below the strip, so you can watch them move.</li>
-        <li><strong>Reference Pitch and A4:</strong> The Reference Pitch drop-down sets the pitch of the whole keyboard to a well-known one: A&nbsp;=&nbsp;415&nbsp;Hz, <a href="https://en.wiktionary.org/wiki/baroque_pitch" target="_blank">Baroque pitch</a>; A&nbsp;=&nbsp;430.54&nbsp;Hz, <a href="https://en.wikipedia.org/wiki/Scientific_pitch" target="_blank">scientific pitch</a>; A&nbsp;=&nbsp;432&nbsp;Hz, <a href="https://www.youtube.com/watch?v=LjR0WpWwLrE" target="_blank">Verdi's A</a>; A&nbsp;=&nbsp;440&nbsp;Hz, the standard (<a href="https://www.iso.org/standard/3601.html" target="_blank">ISO 16:1975</a>); A&nbsp;=&nbsp;442&nbsp;Hz, the New York Philharmonic's; A&nbsp;=&nbsp;443&nbsp;Hz, the Berliner Philharmoniker's; and A&nbsp;=&nbsp;466&nbsp;Hz, <a href="https://boulderbachbeat.wordpress.com/tag/chorton/" target="_blank">Chorton</a>, a Baroque German organ pitch. The A4 slider beside it fine-tunes that, as the frequency of A4 in Hz; between the presets, the drop-down says Other.</li>
-        <li><strong>Temperament:</strong> Retune the piano to one of several historical tunings, in place of the default equal temperament. A stays at the Pitch setting in every temperament; the other notes move around it. The tunings, oldest first: Equal (<a href="https://en.wikipedia.org/wiki/12_equal_temperament" target="_blank">12-tone equal temperament</a>); <a href="https://en.wikipedia.org/wiki/Pythagorean_tuning" target="_blank">Pythagorean</a>, medieval; ¼ Comma Meantone, after <a href="https://en.wikipedia.org/wiki/Pietro_Aron" target="_blank">Pietro Aron</a> (1523), and the same with A♭ in place of G♯ (<a href="https://en.wikipedia.org/wiki/Quarter-comma_meantone" target="_blank">quarter-comma meantone</a>); ⅙ Comma Meantone, Baroque (<a href="https://en.wikipedia.org/wiki/Meantone_temperament" target="_blank">meantone temperament</a>); <a href="https://www.hpschd.nu/index.html?nav/nav-4.html&amp;t/welcome.html&amp;https://www.hpschd.nu/tech/tmp/werckmeister.html" target="_blank">Werckmeister III</a> (1691); <a href="https://en.wikipedia.org/wiki/Vallotti_temperament" target="_blank">Vallotti</a> (1754); <a href="https://en.wikipedia.org/wiki/Kirnberger_temperament" target="_blank">Kirnberger III</a> (1779); <a href="https://en.wikipedia.org/wiki/Young_temperament" target="_blank">Young</a> (1799); and Lehman Bach (2005), <a href="https://www.larips.com" target="_blank">Bradley Lehman</a>'s reading of the tuning Bach drew on the title page of the Well-Tempered Clavier.</li>
-        <li><strong>Timbre and Voices:</strong> The Timbre drop-down chooses the sound: the included <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank">Salamander Grand Piano samples</a> of a Yamaha C5 (<a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank">Salamander V3</a>), an organ-like steady tone, like a <a href="https://en.wikipedia.org/wiki/Flue_pipe" target="_blank">flue pipe</a>'s, or a synthesized sine wave, effectively a <a href="https://www.whipplemuseum.cam.ac.uk/explore-whipple-collections/acoustics/historical-notes-brief-chronicle-tuning-fork" target="_blank">tuning fork</a>. The Voices slider sets how many notes can sound at once, up to 16.</li>
+        <li><strong>Reference Pitch and A4:</strong> The Reference Pitch drop-down sets the pitch of the whole keyboard to a well-known one:
+            <ul>
+                <li><strong>A&nbsp;=&nbsp;415&nbsp;Hz, Baroque:</strong> <a href="https://boulderbachbeat.wordpress.com/tag/chorton/" target="_blank">Baroque pitch</a>.</li>
+                <li><strong>A&nbsp;=&nbsp;430.54&nbsp;Hz, Scientific:</strong> <a href="https://en.wikipedia.org/wiki/Scientific_pitch" target="_blank">scientific pitch</a>.</li>
+                <li><strong>A&nbsp;=&nbsp;432&nbsp;Hz, Verdi's A:</strong> <a href="https://www.youtube.com/watch?v=LjR0WpWwLrE" target="_blank">Verdi's A</a>.</li>
+                <li><strong>A&nbsp;=&nbsp;440&nbsp;Hz, Standard:</strong> the standard (<a href="https://www.iso.org/standard/3601.html" target="_blank">ISO 16:1975</a>).</li>
+                <li><strong>A&nbsp;=&nbsp;442&nbsp;Hz, NY Phil.:</strong> the New York Philharmonic's.</li>
+                <li><strong>A&nbsp;=&nbsp;443&nbsp;Hz, Berlin Phil.:</strong> the Berliner Philharmoniker's.</li>
+                <li><strong>A&nbsp;=&nbsp;465&nbsp;Hz, Chorton:</strong> <a href="https://musicalquestions.wordpress.com/2020/04/18/the-complex-puzzle-of-historical-pitch/" target="_blank">Chorton</a>, a Baroque German organ pitch.</li>
+            </ul>
+            The A4 slider beside it fine-tunes that, as the frequency of A4 in Hz; between the presets, the drop-down says Other.
+        </li>
+        <li><strong>Temperament:</strong> Retune the piano to one of several historical tunings, in place of the default equal temperament. A stays at the Pitch setting in every temperament; the other notes move around it. The tunings: Equal, the default, then the others, oldest first:
+            <ul>
+                <li><strong>Equal:</strong> <a href="https://en.wikipedia.org/wiki/12_equal_temperament" target="_blank">12-tone equal temperament</a>.</li>
+                <li><strong>Pythagorean:</strong> <a href="https://en.wikipedia.org/wiki/Pythagorean_tuning" target="_blank">Pythagorean tuning</a>, medieval.</li>
+                <li><strong>¼ Comma Meantone:</strong> after <a href="https://en.wikipedia.org/wiki/Pietro_Aron" target="_blank">Pietro Aron</a> (1523) (<a href="https://en.wikipedia.org/wiki/Quarter-comma_meantone" target="_blank">quarter-comma meantone</a>).</li>
+                <li><strong>¼ Comma Meantone, A♭:</strong> the same, with A♭ in place of G♯.</li>
+                <li><strong>⅙ Comma Meantone:</strong> Baroque (<a href="https://en.wikipedia.org/wiki/Meantone_temperament" target="_blank">meantone temperament</a>).</li>
+                <li><strong>Werckmeister III:</strong> <a href="https://www.hpschd.nu/index.html?nav/nav-4.html&amp;t/welcome.html&amp;https://www.hpschd.nu/tech/tmp/werckmeister.html" target="_blank">Werckmeister III</a> (1691).</li>
+                <li><strong>Vallotti:</strong> <a href="https://en.wikipedia.org/wiki/Vallotti_temperament" target="_blank">Vallotti</a> (1754).</li>
+                <li><strong>Kirnberger III:</strong> <a href="https://en.wikipedia.org/wiki/Kirnberger_temperament" target="_blank">Kirnberger III</a> (1779).</li>
+                <li><strong>Young:</strong> <a href="https://en.wikipedia.org/wiki/Young_temperament" target="_blank">Young</a> (1799).</li>
+                <li><strong>Lehman Bach:</strong> (2005) <a href="https://www.larips.com" target="_blank">Bradley Lehman</a>'s reading of the tuning Bach drew on the title page of the Well-Tempered Clavier.</li>
+            </ul>
+        </li>
+        <li><strong>Timbre and Voices:</strong> The Timbre drop-down chooses the sound:
+            <ul>
+                <li><strong>Piano:</strong> the included <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank">Salamander Grand Piano samples</a> of a Yamaha C5 (<a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank">Salamander V3</a>).</li>
+                <li><strong>Organ:</strong> an organ-like steady tone, like a <a href="https://en.wikipedia.org/wiki/Flue_pipe" target="_blank">flue pipe</a>'s.</li>
+                <li><strong>Tuning Fork:</strong> a synthesized sine wave, effectively a <a href="https://www.whipplemuseum.cam.ac.uk/explore-whipple-collections/acoustics/historical-notes-brief-chronicle-tuning-fork" target="_blank">tuning fork</a>.</li>
+            </ul>
+            The Voices slider sets how many notes can sound at once, up to 16.
+        </li>
     </ul>
 
     <p><strong>The Organ, for tuning and ear training:</strong> The organ timbre is a steady tone, like an organ pipe's, that sounds for as long as you hold its key, or with sustain mode on, until you tap the key again. Together with sustain mode, that makes it the timbre for listening to intervals:</p>
@@ -2714,11 +2815,6 @@ function closeVideo(event, container) {
         <li><strong>Hearing temperaments.</strong> Hold a major third, C and E, and switch the Temperament setting: in equal temperament the third beats quickly; in ¼ comma meantone it's pure and still; in Werckmeister III it lies between, and differs from key to key. The same works for fifths: in Pythagorean tuning all are pure but the wolf, G♯–E♭, while equal temperament and meantone narrow them, so that they beat, and the well temperaments, such as Werckmeister III and Vallotti, narrow some and leave the rest pure.</li>
         <li><strong>Ear training.</strong> With sustain mode on, build an interval or a chord one key at a time and listen to it for as long as you like: to learn how each interval sounds, to sing a note against it and hear when you match it, or to tune a chord of your own voice or instrument against the held notes.</li>
     </ul>
-
-    <figure>
-        <img src="assets/morepianooptions.jpg" alt="Piano settings panel">
-        <figcaption>Piano settings showing Size, Pitch, Temperament, and Timbre tabs</figcaption>
-    </figure>
 
     <div class="note">The tuning and pitch detection tools are provided for reference purposes and may not be suitable for professional instrument tuning.</div>
 
@@ -2939,6 +3035,16 @@ function closeVideo(event, container) {
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 </section>
 
+<section id="credits">
+    <h2>Credits</h2>
+
+    <p>The scores shown in this guidebook's pictures and videos are in the public domain. Most come from <a href="https://imslp.org" target="_blank" rel="noopener noreferrer">IMSLP</a>, the Petrucci Music Library, whose volunteers scan and share public-domain scores for everyone: thank you. The scores shown include Bach's Cello Suites in the Bach-Gesellschaft edition, and Scott Joplin's Maple Leaf Rag in its first edition (John Stark &amp; Son, 1899). The short tunes in the set list video, such as Greensleeves, Ode to Joy and Twinkle, Twinkle, Little Star, are public-domain melodies, engraved for this guidebook with <a href="https://www.verovio.org" target="_blank" rel="noopener noreferrer">Verovio</a>. The photographs are the author's own.</p>
+
+    <p>The fonts, code and sounds Podium itself is built on are credited in the About panel's <a href="#app-about" class="chapter-link">Credits tab</a>.</p>
+
+    <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
+</section>
+
 
 </main>
 
@@ -2991,6 +3097,7 @@ function closeVideo(event, container) {
         <dt>Conducting patterns</dt><dd> &mdash; <a href="#more-metronome">9.2</a></dd>
         <dt>Copy</dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#page-cut-copy-paste">7.3</a></dd>
         <dt>Create a Set List</dt><dd> &mdash; <a href="#howto-setlists">10.2</a></dd>
+        <dt>Credits</dt><dd> &mdash; <a href="#app-about">8.1</a>, <a href="#credits">Credits</a></dd>
         <dt>Crop<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-crop"/></svg></dt><dd> &mdash; <a href="#page-crop">7.9</a></dd>
         <dt>Crop Panel</dt><dd> &mdash; <a href="#crop-panel">7.9</a></dd>
         <dt>Cropping a Whole Section</dt><dd> &mdash; <a href="#crop-sections">7.9</a></dd>
