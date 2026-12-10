@@ -21,6 +21,7 @@
 **/
 
 export {
+  docUrl,
   animate,
   animateStop,
   animMs,
@@ -2892,6 +2893,15 @@ function pnToHtml(pn, numbers) {
 function noTranslate(html) {
   // @return @html wrapped s.t. the browser's auto-translation leaves it alone.
   return `<span translate="no">${html}</span>`;
+}
+
+function docUrl(name) {
+  // The address of PODIUM's document @name (such as "Guidebook.html" or "releaseNotes.html"), on
+  // the site PODIUM was loaded from: a relative address, so that each site opens its own copy (the
+  // preview site its preview, the dev server its working copy). The browser extension is the
+  // exception: it runs from chrome-extension://, and doesn't carry the documents, so it opens the
+  // published ones.
+  return typeof chrome !== "undefined" && chrome.runtime?.id ? `https://studiop5.org/${name}` : name;
 }
 
 function pnToString(pn, useSMuFL = false, numbers = _score_?.numbers) {

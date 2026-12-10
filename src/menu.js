@@ -20,7 +20,7 @@
   <https://www.gnu.org/licenses/>.
 **/
 
-import { animate, animMs, clamp, css, dataIndex, delay, dialog, Drag, fontMap, getBox, helm, hide, iconSvg, listen, mergeRecent, numb, Schedule, schedule, svgWrap, toast, unlisten } from "./common.js";
+import { animate, animMs, clamp, docUrl, css, dataIndex, delay, dialog, Drag, fontMap, getBox, helm, hide, iconSvg, listen, mergeRecent, numb, Schedule, schedule, svgWrap, toast, unlisten } from "./common.js";
 import { checkUnsaved, FileSrc } from "./file.js";
 import { iconPaths } from "./icon.js";
 import { Layout } from "./layout.js";
@@ -299,7 +299,7 @@ class Menu {
         delay(2, () => dialog(
           `${iconSvg("Podium", { size: "4em" })}<br>
            PODIUM has been updated to version <strong>${_podiumVersion_}</strong>.<br><br>
-           <a href="https://studiop5.org/releaseNotes.html#v${_podiumVersion_}" target="_blank" rel="noopener">See what&rsquo;s new</a>`,
+           <a href="${docUrl("releaseNotes.html")}#v${_podiumVersion_}" target="_blank" rel="noopener">See what&rsquo;s new</a>`,
           { Close: { svg: "Cancel" } }
         ));
       } else {
