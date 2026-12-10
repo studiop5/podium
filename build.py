@@ -653,6 +653,7 @@ if args.guide:
         "Cloud storage": ["score-open-save"],
         "Color chooser": ["ink-pen-pencil", "page-add"],
         "Conducting patterns": ["more-metronome"],
+        "Credits": ["credits", "app-about"],
         "Cross-instance sharing": ["page-export-import"],
         "CSS pixels": ["layout-book", "layout-horizontal"],
         "Dark theme": ["app-theme"],
@@ -775,11 +776,10 @@ if args.guide:
             aid, text = m.group(1), m.group(2)
             # Remove HTML tags to parse chapter name correctly
             clean_text = _re.sub(r'<[^>]+>', '', text).strip()
-            if aid == 'overture':
-                label = 'Overture'
-            else:
-                ch = _re.match(r'Chapter (\d+)', clean_text)
-                label = f'Ch.{ch.group(1)}' if ch else 'Ch.1'
+            # A chapter is labelled by its number ("Ch.3"); an unnumbered section, such as the Overture
+            # or Credits, by its own heading
+            ch = _re.match(r'Chapter (\d+)', clean_text)
+            label = f'Ch.{ch.group(1)}' if ch else clean_text
             current_chapter_label = label
             current_section_label = label
             headings.append((aid, label, clean_text))
