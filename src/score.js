@@ -159,7 +159,7 @@ class Pg {
     return this;
   }
 
-  async renderPdf(canvas, signal = this.inflateCtrl?.signal) {
+  async renderPdf(canvas = this.canvas, signal = this.inflateCtrl?.signal) {
     // If this page is used to display pdf content (the usual case),
     // then this function renders that pdf to a dom canvas instance
     // referenced as this.mozCanvas (short for mozilla pdf library
@@ -167,6 +167,10 @@ class Pg {
     // the fabricjs as a fabric "background image", but that route
     // was found to have poorer resolution than using a dedicated
     // dom canvas, sigh.
+    // @canvas is the page's fabric canvas, which holds its ink. Inflation passes the one it is
+    // building, before this.canvas is set; a re-render of an inflated page (a new Display Quality,
+    // a new crop) uses the page's own, by default. (The Details panel once called this with no
+    // canvas, so each re-render failed at the end, at canvas.renderAll().)
     if(this.score.disposed) throw new DOMException("Score disposed", "AbortError");
     if(!this.score.mozDoc) return;
     let mozPg = await this.score.mozDoc.getPage(this.mozPn);
