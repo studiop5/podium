@@ -3249,8 +3249,10 @@ class ScreenPad extends EditPad {
       (elapsed >  600) ? { scale:0.02, translate: 5} :
                          { scale:0.01, translate: 1});
     let scale = 1 - a.scale ;
-    if(ScreenPanel.pzTarget != _body_) 
-      targets = [targets.find(([pzElm, size, box]) => pzElm === ScreenPanel.pzTarget)] ;
+    // Only the selected target, unless it's the whole screen. A filter, not a find: the target may
+    // have gone (closed, or hidden) since the targets were gathered, and then there's nothing to move.
+    if(ScreenPanel.pzTarget != _body_)
+      targets = targets.filter(([pzElm]) => pzElm === ScreenPanel.pzTarget) ;
     switch(pos) { // scale
       case(11): scale = 1 + a.scale ;
       case(13): targets.forEach((item) => { 
