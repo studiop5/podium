@@ -585,7 +585,6 @@ function initFabric() {
       canvas.clearContext(canvas.contextTop);
       canvas.fire("before:path:created", { path: this.path });
       canvas.add(this.path);
-      this.canvas.setActiveObject(this.path);
     },
   });
 }
