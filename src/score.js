@@ -380,6 +380,7 @@ class Pg {
         await new Promise((resolve, reject) =>
           canvas.loadFromJSON(this.json, () => resolve()));
         Pg.applyFlatten(canvas);
+        if (this.mozPn) canvas.backgroundColor = null; // From a file saved before toPdfAux dropped it: it would hide the pdf page.
       }
       checkAbort();
 
@@ -1512,6 +1513,7 @@ class Pg {
     // or they'd reappear as editable duplicates on reopen. With ink == "pdf"
     // every object was painted in; otherwise only the flattened ones were.
     json.objects = ink == "pdf" ? [] : json.objects.filter((obj) => !obj.flatten);
+    delete json.background; // A New pg's color is now painted into its pdf page (see Score.toPdfAux).
     json.bookmark = this.bookmark;
     json.crop = this.crop;
     json.marked = true; // This page's stamps are named as PODIUM's (see legacyStamps).
