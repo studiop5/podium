@@ -1856,8 +1856,12 @@ class LayoutPanel extends Panel {
       if (_score_ && this.cell == Layout.activeLayout.cell) {
         if(tag == "pgSnap") // no rebuild, but must update
           Layout.activeLayout.cell.geo.pgSnap = value ;
-        else
+        else {
+          // The rebuild keeps the user's pan-zoom (see userPz), but it's only written to the stash
+          // on a layout switch or save: capture it now. Not for a Page Fit, which just dropped it.
+          if (tag != "fit") Layout.activeLayout.capturePz();
           Layout.activeLayout.build(); // rebuild
+        }
       }
     };
 
