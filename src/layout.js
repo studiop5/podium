@@ -3238,6 +3238,9 @@ css("layout-themes", `
     --layout-border-color: #8B4513;
     --roll-cap-color: #8B4513;
   }
+  [data-theme="Dark"] {
+    --roll-cap-color: #8a8a8a; /* the default, near-black, vanishes into Dark's background */
+  }
   [data-scroll-orient="h"] .ScrollLayout__roll {
     box-shadow: 0 -3px 0 var(--roll-cap-color), 0 3px 0 var(--roll-cap-color);
   }
