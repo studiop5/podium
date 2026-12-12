@@ -1538,13 +1538,6 @@ class GuidePanel extends Panel {
   }
 
   show() {
-    if (typeof chrome !== "undefined" && chrome.runtime?.id) {
-      // Extension: open in new tab (cross-origin iframe restrictions prevent embedding)
-      if (this.guideWin && !this.guideWin.closed) this.guideWin.focus();
-      else  this.guideWin = window.open(GuidePanel.guidebookUrl, "podium-guidebook");
-      this.follow(true);
-      return this;
-    }
     super.show();
     this.follow(true);
     if (this.fetched) return this;
@@ -1582,6 +1575,9 @@ class GuidePanel extends Panel {
   // as the zoom target (as a tap on its header does), and a ctrl+wheel or pinch zooms it.
   // One-finger scrolling stays the Guidebook's own.
   hookFrame() {
+    // In the extension, the Guidebook is the published one, from another origin (see docUrl),
+    // whose window Podium can't listen to: there, a zoom over it zooms the browser page instead.
+    if (new URL(GuidePanel.guidebookUrl, location.href).origin != location.origin) return;
     let win = this.iframe.contentWindow;
     let select = () => {
       _pzTarget_ = this.elm;
@@ -1654,10 +1650,9 @@ class GuidePanel extends Panel {
   // Show the Guidebook's section with id @id
   goTo(id) {
     let url = `${GuidePanel.guidebookUrl}#${id}`;
-    if (this.guideWin) { // extension: re-target its tab, without bringing it to the front
-      if (this.guideWin.closed) this.follow(false);
-      else this.guideWin.location.replace(url);
-    } else this.iframe.contentWindow.location.replace(url); // Scrolls even if already at #id, with no history entry.
+    // Scrolls even if already at #id, with no history entry. (A frame from another origin, as in
+    // the extension, can still be navigated, just not read.)
+    this.iframe.contentWindow.location.replace(url);
   }
 }
 
