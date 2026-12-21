@@ -678,7 +678,11 @@ class Pg {
     theClone.box = this.box;
     theClone.turn = this.turn;
     theClone.legacyStamps = this.legacyStamps; // Its page is the same pdf page, with the same stamps.
-    if (this.thumbElm) { 
+    // A copy of the page's thumbnail, unless the thumbnail holds the page's live canvas: then it's
+    // the page itself on screen (the Table's active page, and while dragged, mid-drag), and its
+    // copy would be an active, maybe unpressable, thumbnail with no contents. Without one, the
+    // clone gets a thumbnail made fresh when it's shown.
+    if (this.thumbElm && !(this.elm && this.thumbElm.contains(this.elm))) {
       theClone.thumbElm = this.thumbElm.cloneNode();
     }
     if (inflate) await theClone.inflate(true, false);

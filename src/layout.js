@@ -649,6 +649,10 @@ class Layout {
 
         case "paste": {
           let pastePgs = pasteCell.pgs;
+          // For the Table, give each pasted page its thumbnail now, as Add does: a page copied from
+          // the Table's active page has none (see Pg.clone), and the rebuild would otherwise put up its
+          // "Build page:" dialog for just a moment
+          if (layoutKey == "table") for (let pg of pastePgs) if (!pg.thumbElm) await pg.getThumbElm();
           score.pgAdd(pastePgs, pn);
           this.markInserted(score, pn, pastePgs.length);
           // The elms, not the pgs: a book layout may deflate a pg during the clone.
