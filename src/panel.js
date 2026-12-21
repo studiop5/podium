@@ -34,6 +34,7 @@ import {
   dialog,
   docUrl,
   Drag,
+  ItemDrag,
   fontMap,
   fontUnmap,
   getBox,
@@ -1794,14 +1795,14 @@ class LayersPanel  -  the annotation ("ink") layers panel.
   ink lands on it; move a layer to the top to
   work on it) and is drawn as the raised sheet. layer.ink in [0,1] multiplies the
   transparency each mark already carries (0 == hidden). Each row has its own ink slider, with the
-  level beside it; the row's eye icon strikes out at zero, tapping it mutes, and a badge on it
-  counts the layer's annotations, so an empty layer shows at a glance. Top layer at zero disables
-  the ink ring.
-  Merge folds the selected layer into the one directly below it, baking that
-  layer's ink into its marks on the way down so nothing changes strength; with
-  reordering, that is enough to combine any set of layers. Merge and Delete walk
-  every page, so they run under the shade and can be stopped part way (see longOp
-  and Score.walkPages).
+  level beside it, and the layer's name fades with it (never below a quarter, so it can still be
+  read). A count on the row's Ink icon says how many annotations the layer has, so an empty layer
+  shows at a glance. Top layer at zero disables the ink ring.
+  A row is dragged (from anywhere but its slider's knob: see rowDown, RowDrag) to reorder the
+  layers; held for a moment over the middle of another row, it merges into that layer, which bakes
+  its ink into its marks so nothing changes strength; dropped off the panel, it's deleted. Both ask
+  first. Merging and deleting walk every page, so they run under the shade and can be stopped part
+  way (see longOp and Score.walkPages).
   The panel owns the layer TABLE; the marks themselves are the score's business,
   so every change here ends in _score_.applyLayers() (or delete/mergeLayer) to
   push the table onto the fabric objects. See Pg.applyLayers.
@@ -1812,7 +1813,7 @@ class LayersPanel extends Panel {
     `
     .LayersPanel__body {
       margin: var(--spacing-sm);
-      width: 18.6em; /* room for each row's own slider */
+      width: 18.7em; /* room for each row's own slider */
       color: var(--color-text);
     }
     .LayersPanel__list {
@@ -1822,13 +1823,13 @@ class LayersPanel extends Panel {
     }
     .LayersPanel__row {
       display: grid;
-      grid-template-columns: 2.6em 1fr 5.5em 2.8em; /* eye, name, slider, level */
+      grid-template-columns: 2.1em 1fr 5.5em 3.4em; /* Ink icon (with the count), name, slider, level */
       align-items: center;
       height: 2.8em; /* every row same height: drag-reorder divides list height by row count */
       background: var(--color-surface);
       /* Dark theme: --color-surface == --panel-bg, so rows need their own border. */
       border: 0.05em solid var(--color-border);
-      border-radius: var(--borderRadius);
+      border-radius: var(--border-radius);
     }
     .LayersPanel__row-top {
       /* The raised sheet: wider than the rest (overhangs 0.45em each side while
@@ -1842,48 +1843,68 @@ class LayersPanel extends Panel {
     .LayersPanel__row:last-child {
       border-bottom: none;
     }
-    .LayersPanel__row-selected {
-      background: var(--color-surface-selected);
+    /* While a row is dragged: the gap where it would land, among the other rows */
+    .LayersPanel__gap {
+      height: 2.8em;
     }
-    .LayersPanel__row-selected .LayersPanel__name {
-      font-weight: bold;
+    /* The row a dragged row would merge into, once it has been held over it for a moment */
+    .LayersPanel__row-merge {
+      /* Thick, and tinted inside: unmissable at a glance. In the theme's accent, the color that fills
+         its sliders (--color-accent is a plain grey in Light) */
+      outline: 0.3em solid var(--accent);
+      outline-offset: -0.3em;
+      background: color-mix(in srgb, var(--accent) 25%, var(--color-surface));
     }
-    .LayersPanel__row-mute .LayersPanel__name,
+    /* A dragged row off the panel: let go, and it's deleted (after asking). Shown by inverting the
+       row's colors, which doesn't depend on hue: clear to the colorblind, and on a grey-scale screen */
+    .LayersPanel__row-delete {
+      filter: invert(1);
+    }
+    /* The Merge dialog's field, for the merged layer's name */
+    .LayersPanel__mergeName {
+      font-size: inherit;
+      width: 12em;
+      margin: 0.6em 0;
+      padding: 0.2em 0.4em;
+    }
     .LayersPanel__row-mute .LayersPanel__level {
       color: var(--color-text-muted);
       font-style: italic;
     }
+    /* The row's Ink icon, which carries the layer's annotation count on its corner */
     .LayersPanel__inkBox {
-      position: relative; /* the badge sits on the icon's corner */
+      position: relative;
       width: 1.9em;
       height: 1.9em;
+      margin-left: 0.2em;
     }
     .LayersPanel__ink {
+      position: relative;
+      z-index: 1; /* drawn over the count, which sits behind it: the icon has no background, so the
+                     count shows through wherever the quill isn't */
       width: 1.9em;
       height: 1.9em;
     }
-    /* The layer's annotation count, as a badge on its eye icon. It takes the theme's text color as
-       its background, and the surface's as its text, so it reads in every theme. Taps pass through it
-       to the icon beneath, which mutes the layer. */
+    /* The count: just the number, in a small rounded box (square at one digit, wider with more), behind
+       the icon's upper right corner */
     .LayersPanel__count {
       position: absolute;
-      top: -0.35em;
-      right: -0.55em;
+      z-index: 0;
+      top: -0.3em;
+      left: 1.2em;
       font-size: 0.6em;
-      min-width: 1.6em;
-      height: 1.6em;
-      line-height: 1.6em;
+      min-width: 1.7em;
+      height: 1.7em;
+      line-height: 1.55em;
       padding: 0 0.3em;
       box-sizing: border-box;
-      border-radius: 0.8em;
-      background: var(--color-text);
-      color: var(--color-surface);
+      border: 0.08em solid var(--color-text-muted);
+      border-radius: 0.35em;
+      background: var(--color-surface);
+      color: var(--color-text);
       text-align: center;
       font-variant-numeric: tabular-nums;
       pointer-events: none;
-    }
-    .LayersPanel__count-zero {
-      opacity: 0.45;
     }
     /* Each row's slider: just the slider, no label (the level beside it, and the floating message
        while it's dragged, say what it's at), and no SliderGroup spacing. */
@@ -1908,8 +1929,12 @@ class LayersPanel extends Panel {
       background: white;
       border: none;
       outline: none;
-      border-radius: var(--borderRadius);
-      width: 7.25em;
+      border-radius: var(--border-radius);
+      /* The name fills its column, whatever is left of the row, rather than having a width of its own:
+         a fixed width pushed the level past the row's right end */
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       padding: 0.2em 0.4em;
       margin-right: 0.4em;
     }
@@ -1933,7 +1958,6 @@ class LayersPanel extends Panel {
       <div data-tag="list" class="LayersPanel__list"></div>
     </div>`);
 
-  selectedId = null;
   sliders = new Map(); // each row's ink SliderGroup, by layer id (see refresh)
 
   constructor(cell) {
@@ -1941,18 +1965,11 @@ class LayersPanel extends Panel {
     Object.assign(this, dataIndex("tag", this.content));
     this.body.replaceWith(this.content);
 
-    this.buttons = new ButtonGroup(
-      this.cell.stash,
-      {
-        New: { svg: "Layers" },
-        Merge: { svg: "Merge Layer" },
-        Delete: { svg: "Trash" },
-      },
-      (e, property, tag) => this.command(tag)
-    );
+    this.buttons = new ButtonGroup(this.cell.stash, { New: { svg: "Layers" } }, () => this.addLayer());
     this.content.append(this.buttons.elm);
 
-    this.listeners.push(listen(this.list, "pointerdown", (e) => this.rowDown(e)));
+    // Caught in the capture phase, before a row's slider sees it: see rowDown
+    this.listeners.push(listen(this.list, "pointerdown", (e) => this.rowDown(e), { capture: true }));
 
     // Keep the annotation counts live: ink drawn or erased while this panel is open
     // must show up in the rows' badges, or the figures quietly lie.
@@ -1961,12 +1978,7 @@ class LayersPanel extends Panel {
       else this.counts = null; // closed: drop it, recount when next shown
     }));
 
-    this.selectedId = this.layers.at(-1)?.id ?? null;
     this.refresh();
-  }
-
-  get selected() {
-    return this.layers.find((l) => l.id == this.selectedId) ?? null;
   }
 
   get layers() {
@@ -1989,17 +2001,16 @@ class LayersPanel extends Panel {
   }
 
   paintCount(layer) {
-    // Show the layer's annotation count on its row's badge: dimmed at 0, so empty layers stand out
+    // Show the layer's annotation count, on its row's Ink icon
     let badge = this.rowElm(layer.id)?.querySelector(".LayersPanel__count");
     if (!badge) return;
     let n = this.count(layer.id);
-    badge.textContent = n > 999 ? "999+" : n;
-    badge.classList.toggle("LayersPanel__count-zero", n == 0);
+    badge.textContent = n;
   }
 
   commit() {
     // Push the layer table onto the score's marks. Every edit here - ink level,
-    // mute, reorder, rename, new layer - ends in this: the table on its own is
+    // reorder, rename, new layer - ends in this: the table on its own is
     // just bookkeeping until the objects are re-dimmed and re-locked to match.
     if (!_score_) return;
     _score_.applyLayers();
@@ -2014,22 +2025,121 @@ class LayersPanel extends Panel {
   }
 
   rowDown(e) {
-    // A press selects the row (the layer Merge and Delete act on); on the eye icon it mutes. Never
-    // rebuilds rows - that would drop the caret out of a name field just tapped into.
+    // A press on a row, other than on its slider's knob (that's the slider's), is a tap or a drag, told
+    // apart by the app's rule (see Drag). A drag moves the row (see RowDrag). A tap on the name edits it;
+    // elsewhere, it brings the layer to the top, to draw in (see raise). This runs in the capture
+    // phase, so that a press on the slider's track (a near miss of the knob) never reaches the slider:
+    // a drag from there moves the row, and a tap does nothing, rather than jump the level.
     let id = this.rowOf(e);
-    if (!id) return;
+    if (!id || e.target.closest(".Slider__knob")) return;
     e.taken = true; // don't let the panel/pz machinery claim this gesture
-    this.selectedId = id;
-    this.markSelected();
-    let onInk = e.composedPath().some((elm) => elm.classList?.contains("LayersPanel__ink"));
-    if (onInk) {
-      // mute/unmute: to zero, or back to where the layer last was
-      let layer = this.layers.find((l) => l.id == id);
-      layer.ink = layer.ink > 0 ? 0 : layer.restore || 1;
-      this.paintRow(layer);
-      this.syncInkRing();
-      this.commit();
+    e.stopPropagation(); // nor the row's slider (see above)
+    e.preventDefault(); // nor the name field: it takes the focus on a tap, never on a drag
+    let row = this.rowElm(id), layer = this.layers.find((l) => l.id == id);
+    let drag = new Drag(e), rowDrag = null;
+    this.list.setPointerCapture(e.pointerId); // the list stays put while its row is lifted out
+    let mv = listen(this.list, "pointermove", (emv) => {
+      if (emv.pointerId != e.pointerId) return;
+      drag.mv(emv);
+      // A score's only layer doesn't drag: there's nothing to reorder it among or merge it into, and it
+      // can't be deleted (a score always has a layer)
+      if (!rowDrag && drag.moved && this.layers.length > 1) rowDrag = new LayersPanel.RowDrag(e, row, this);
+      rowDrag?.mv(emv);
+    });
+    let up = listen(this.list, ["pointerup", "pointercancel"], (eup) => {
+      if (eup.pointerId != e.pointerId) return;
+      unlisten(mv, up);
+      if (rowDrag) return rowDrag.up(eup.type == "pointercancel");
+      if (eup.type != "pointerup" || drag.moved) return; // a lone layer's drag (see above) isn't a tap either
+      let name = e.target.closest(".LayersPanel__name");
+      if (name) { name.focus(); name.select(); } // renaming: type over it
+      else this.raise(layer);
+    });
+  }
+
+  raise(layer) {
+    // Bring @layer to the top, where new ink goes (only the top layer takes ink): a shortcut for
+    // dragging its row there. The rows then slide from where they were to where they are now, over
+    // _gs_ msecs, so it's clear what moved. They're rebuilt by refresh, so they're matched by layer id,
+    // and only their transform animates, which is cheap.
+    if (layer == this.layers.at(-1)) return;
+    let before = new Map([...this.list.children].map((elm) => [elm.dataset.layerId, elm.getBoundingClientRect().top]));
+    this.layers.splice(this.layers.indexOf(layer), 1);
+    this.layers.push(layer);
+    this.refresh();
+    this.commit(); // the new top layer is now the one unlocked for ink
+    for (let elm of this.list.children) {
+      let dy = before.get(elm.dataset.layerId) - elm.getBoundingClientRect().top;
+      if (dy) elm.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }],
+        { duration: animMs(_gs_), easing: "ease-in-out" });
     }
+  }
+
+  // A layer's row, dragged (see ItemDrag, which lifts it, keeps it under the pointer and puts back
+  // its look on release). Among the rows, a gap opens where it would land: crossing the top or bottom
+  // quarter of another row moves the gap before or after it. Held for a moment over the middle of
+  // another row, it offers to merge into that layer (the row is outlined); off the panel, to delete
+  // (the dragged row turns red). Each asks first, on release (see LayersPanel.merge, delete).
+  static RowDrag = class extends ItemDrag {
+    constructor(e, row, panel) {
+      let box = getBox(row), next = row.nextSibling;
+      super(e, row, panel.elm); // a drop outside the panel deletes the layer
+      this.panel = panel;
+      this.id = row.dataset.layerId;
+      // A row's width comes from the list: kept as it was, now it's out of it (and put back with the
+      // rest of its look, on release)
+      this.saved.width = row.style.width;
+      row.style.width = box.width + "px";
+      this.gap = helm(`<div class="LayersPanel__gap"></div>`);
+      panel.list.insertBefore(this.gap, next);
+    }
+
+    mv(e) {
+      this.follow(e);
+      let { target, inside } = this.under(e);
+      this.item.classList.toggle("LayersPanel__row-delete", !inside);
+      let over = inside && target.closest(".LayersPanel__row");
+      if (!over) return this.aim(null);
+      let box = getBox(over), y = (e.clientY - box.y) / box.height;
+      if (y < .25) { this.aim(null); this.panel.list.insertBefore(this.gap, over); }
+      else if (y > .75) { this.aim(null); over.after(this.gap); }
+      else this.aim(over);
+    }
+
+    aim(over) {
+      // The row the drag is over the middle of: held there for half a second, it's outlined as the
+      // layer a drop would merge into. Moving off it, or onto another, starts again.
+      if (over == this.over) return;
+      clearTimeout(this.dwell);
+      this.target?.classList.remove("LayersPanel__row-merge");
+      this.target = null;
+      this.over = over;
+      if (over) this.dwell = setTimeout(() => (this.target = over).classList.add("LayersPanel__row-merge"), 500);
+    }
+
+    up(cancelled) {
+      clearTimeout(this.dwell);
+      this.lower();
+      let { panel, item: row, gap, target } = this, layers = panel.layers;
+      let layer = layers.find((l) => l.id == this.id);
+      if (cancelled) return panel.settle(row, gap);
+      if (target) return panel.merge(layer, layers.find((l) => l.id == target.dataset.layerId), row, gap);
+      if (row.classList.contains("LayersPanel__row-delete")) return panel.delete(layer, row, gap);
+      // Reordered: the rows, top layer first, with this one where the gap is; the table is bottom first
+      let ids = [...panel.list.children].map((elm) => elm == gap ? this.id : elm.dataset.layerId);
+      let moved = ids.reverse().map((id) => layers.find((l) => l.id == id));
+      let changed = moved.some((l, i) => l != layers[i]);
+      layers.splice(0, layers.length, ...moved);
+      panel.settle(row, gap);
+      if (changed) panel.commit(); // a reorder can change which layer is on top
+    }
+  };
+
+  settle(row, gap) {
+    // End a row's drag: take the dragged row and the gap away, and show the rows as the table now is
+    row.remove();
+    gap.remove();
+    this.refresh();
   }
 
   rowElm(id) {
@@ -2042,31 +2152,15 @@ class LayersPanel extends Panel {
     for (let [i, elm] of rows.entries()) elm.classList.toggle("LayersPanel__row-top", rows.length > 1 && i == 0);
   }
 
-  markSelected() {
-    for (let elm of this.list.children)
-      elm.classList.toggle("LayersPanel__row-selected", elm.dataset.layerId == this.selectedId);
-    // Merge folds the selected layer into the one below it, so it means nothing
-    // for the bottom layer - there is nothing under it.
-    this.buttons.defs.Merge.disabled = this.layers.findIndex((l) => l.id == this.selectedId) < 1;
-    // A score always keeps at least one layer. Say so by greying the button out,
-    // rather than by accepting the tap and then refusing it in words.
-    this.buttons.defs.Delete.disabled = this.layers.length < 2;
-    this.buttons.refresh();
-  }
-
   paintRow(layer) {
-    // Update one row's ink icon, level and slider without rebuilding it (would drop the caret).
+    // Update one row's level, slider and name's fading without rebuilding it (would drop the caret).
     let elm = this.rowElm(layer.id);
     if (!elm) return;
-    let inkElm = elm.querySelector(".LayersPanel__ink");
-    let want = layer.ink > 0 ? "Eye" : "Eye Hidden";
-    if (inkElm.dataset.ink != want) {
-      let fresh = helm(iconSvg(want, { class: "LayersPanel__ink" }));
-      fresh.dataset.ink = want;
-      inkElm.replaceWith(fresh);
-    }
-    dataIndex("tag", elm).level.innerText = Math.round(layer.ink * 100) + "%";
-    this.sliders.get(layer.id)?.refresh(); // e.g. after a mute, from the Ink icon
+    let tags = dataIndex("tag", elm);
+    tags.level.innerText = Math.round(layer.ink * 100) + "%";
+    // The name fades with the layer, but never below a quarter, so a hidden layer's can still be read
+    tags.name.style.opacity = Math.max(.25, layer.ink);
+    this.sliders.get(layer.id)?.refresh();
     elm.classList.toggle("LayersPanel__row-mute", layer.ink == 0);
   }
 
@@ -2077,56 +2171,64 @@ class LayersPanel extends Panel {
     _score_?.syncInkRing();
   }
 
-  command(tag) {
-    if (tag == "New") {
-      let n = this.layers.length + 1;
-      while (this.layers.some((l) => l.name == "Layer " + n)) n++;
-      let id = Score.newLayerId();
-      this.layers.push({ id, name: "Layer " + n, ink: 1, restore: 1 }); // new layer goes on top
-      this.selectedId = id;
-      this.refresh();
-      this.commit(); // the layer that was on top is no longer editable
-      return;
-    }
-    if (tag == "Merge") {
-      let layer = this.selected;
-      let i = layer ? this.layers.indexOf(layer) : -1;
-      if (i < 1) return; // bottom layer: nothing underneath to merge into
-      let below = this.layers[i - 1];
-      // Not undoable (as with flatten), so confirm. What is lost is not the
-      // marks but the line between the two sets of them, so say that.
-      dialog(
-        `Merge "${escapeHtml(layer.name)}" into "${escapeHtml(below.name)}"?<br>This cannot be undone.`,
-        { Cancel: { svg: "Cancel" }, Merge: { svg: "Merge Layer" } },
-        async (e, property, buttonTag, args) => {
-          args.close();
-          if (buttonTag != "Merge") return;
-          await this.longOp("Merging", (progress) => _score_.mergeLayer(layer.id, progress));
-          this.selectedId = below.id;
-          this.refresh();
-        }
-      );
-      return;
-    }
-    if (tag == "Delete") {
-      let layer = this.layers.find((l) => l.id == this.selectedId);
-      if (!layer) return;
-      if (this.layers.length < 2) return; // can't happen: the button is disabled
-      // Not undoable (as with flatten), so confirm. The layer's row, with its name and annotation
-      // count, is on screen beside the dialog, so the question needn't repeat them.
-      let dlg = dialog(
-        `Delete this layer?<br>This cannot be undone.`,
-        { Cancel: { svg: "Cancel" }, Delete: { svg: "Trash" } },
-        async (e, property, buttonTag, args) => {
-          args.close();
-          if (buttonTag != "Delete") return;
+  addLayer() {
+    // The New button: a layer on top, named "Layer <n>", n its place in the list (or the next free n)
+    let n = this.layers.length + 1;
+    while (this.layers.some((l) => l.name == "Layer " + n)) n++;
+    this.layers.push({ id: Score.newLayerId(), name: "Layer " + n, ink: 1 });
+    this.refresh();
+    this.commit(); // the layer that was on top is no longer editable
+  }
+
+  merge(layer, into, row, gap) {
+    // A row dropped on another, once outlined (see RowDrag): merge @layer into @into, after asking.
+    // Not undoable (as with flatten), so confirm. The dialog offers the merged layer's name: @into's,
+    // unless it has none (then the field shows the greyed "Unnamed"); Enter merges, as the button does.
+    let dlg = dialog(`Merge these layers?<br><input class="LayersPanel__mergeName" type="text" maxlength="40"
+        placeholder="Unnamed" value="${escapeHtml(into.name)}"><br>This cannot be undone.`,
+      { Cancel: { svg: "Cancel" }, Merge: { svg: "Merge Layer" } },
+      async (e, property, tag, args) => {
+        let name = field.value.trim().slice(0, 40);
+        args.close();
+        if (tag != "Merge") return this.settle(row, gap);
+        // Merging folds a layer into the one just below it (Score.mergeLayer), so first move it there:
+        // its annotations are then drawn on top of @into's, as they will be once merged
+        let layers = this.layers;
+        layers.splice(layers.indexOf(layer), 1);
+        layers.splice(layers.indexOf(into) + 1, 0, layer);
+        this.commit();
+        await this.longOp("Merging", (progress) => _score_.mergeLayer(layer.id, progress));
+        into.name = name;
+        this.settle(row, gap);
+      });
+    let field = dlg.querySelector(".LayersPanel__mergeName");
+    listen(field, "keydown", (e) => { if (e.key == "Enter") dlg.buttonsElm.self.fire("Merge", e); });
+    // With a keyboard, ready to type over; on a touch screen, not focused, so no keyboard pops up over
+    // the dialog unless the field is tapped
+    if (!_mobile_) { field.focus(); field.select(); }
+  }
+
+  delete(layer, row, gap) {
+    // A row dropped off the panel (see RowDrag): delete @layer, after asking. Not undoable (as with
+    // flatten), so confirm. The row stays where it was dropped while the dialog is up, so the
+    // question needn't name the layer or count its annotations. (A score's last layer can't get here:
+    // its row doesn't drag, see rowDown.)
+    dialog(`Delete this layer?<br>This cannot be undone.`,
+      { Cancel: { svg: "Cancel" }, Delete: { svg: "Trash" } },
+      async (e, property, tag, args) => {
+        args.close();
+        if (tag == "Delete") {
           await this.longOp("Deleting", (progress) => _score_.deleteLayer(layer.id, progress));
-          this.selectedId = this.layers.at(-1).id;
-          this.refresh();
+          // See the layer go: its row, still where it was dropped, collapses to a point while the gap it
+          // left closes up, over _gs_ msecs (as animMs adjusts it, like the app's other animations).
+          // Transform and opacity only, for the row, so it's cheap.
+          let duration = animMs(_gs_), easing = "ease-in";
+          gap.animate([{ height: getComputedStyle(gap).height }, { height: "0" }], { duration, easing, fill: "forwards" });
+          await row.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(0)", opacity: 0 }],
+            { duration, easing, fill: "forwards" }).finished;
         }
-      );
-      return;
-    }
+        this.settle(row, gap);
+      });
   }
 
   async longOp(label, run) {
@@ -2165,24 +2267,18 @@ class LayersPanel extends Panel {
       let row = helm(`
         <div class="LayersPanel__row" data-layer-id="${layer.id}">
           <div class="LayersPanel__inkBox">
-            ${iconSvg(layer.ink > 0 ? "Eye" : "Eye Hidden", { class: "LayersPanel__ink" })}
-            <span class="LayersPanel__count"></span>
+            ${iconSvg("Ink", { class: "LayersPanel__ink" })}<span class="LayersPanel__count"></span>
           </div>
-          <input data-tag="name" class="LayersPanel__name" type="text" placeholder="Unnamed" value="${escapeHtml(layer.name)}">
+          <input data-tag="name" class="LayersPanel__name" type="text" maxlength="40" placeholder="Unnamed" value="${escapeHtml(layer.name)}">
           <div data-tag="slider" class="LayersPanel__slider"></div>
           <div data-tag="level" class="LayersPanel__level"></div>
         </div>`);
-      row.querySelector(".LayersPanel__ink").dataset.ink = layer.ink > 0 ? "Eye" : "Eye Hidden";
-      if (layer.id == this.selectedId) row.classList.add("LayersPanel__row-selected");
       let tags = dataIndex("tag", row), nameElm = tags.name;
       // The row's opacity slider. It reads and writes the layer's level itself, in percent, so the
       // two can't disagree. Its message shows only while it's dragged (the row hides its label).
       let props = Object.defineProperty({}, "ink", {
         get: () => Math.round(layer.ink * 100),
-        set: (value) => {
-          layer.ink = clamp(Number(value) / 100, 0, 1);
-          if (layer.ink > 0) layer.restore = layer.ink; // what unmuting returns to
-        },
+        set: (value) => (layer.ink = clamp(Number(value) / 100, 0, 1)),
       });
       let slider = new SliderGroup(props, {
         ink: { min: 0, max: 100, step: 1, msg: () => `Opacity: ${props.ink}%` },
@@ -2193,12 +2289,19 @@ class LayersPanel extends Panel {
       });
       tags.slider.append(slider.elm);
       this.sliders.set(layer.id, slider);
+      // The name is kept as it's typed, not only when the field is done with (change). Podium's own
+      // Keyboard panel types by setting the field's value from code and dispatching input (see class
+      // Keyboard), and the browser never fires change for a value set from code: a name typed on it was
+      // shown but never kept, and the next refresh put the old one back.
+      listen(nameElm, "input", () => {
+        layer.name = nameElm.value.slice(0, 40);
+        _score_?.setDirty(true); // a name is table-only: no need to touch the marks
+      });
       listen(nameElm, "change", () => {
-        // A layer may have no name: layers are told apart by id, never by name (see Score.mergeLayers).
-        // An empty name shows the field's greyed placeholder, "Unnamed".
+        // Once done: tidied. A layer may have no name: layers are told apart by id, never by name (see
+        // Score.mergeLayers). An empty name shows the field's greyed placeholder, "Unnamed".
         layer.name = nameElm.value.trim().slice(0, 40);
         nameElm.value = layer.name;
-        _score_?.setDirty(true); // a name is table-only: no need to touch the marks
       });
       this.list.append(row);
       this.paintRow(layer);
@@ -2206,7 +2309,6 @@ class LayersPanel extends Panel {
     }
     this.markRows();
     this.syncInkRing();
-    this.markSelected(); // also syncs the slider and the Merge button's state
   }
 
   show() {

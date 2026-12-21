@@ -1213,8 +1213,8 @@ window._curtain_ = new Curtain() ; // create the singleton
 //   @list the element its fellow items are in (a drop outside it takes the item out).
 class ItemDrag {
   // The styles that lift an item: kept off the pointer's path, so elementFromPoint finds what's under
-  // it, and drawn see-through, above everything
-  static lift = { pointerEvents: "none", opacity: ".75", zIndex: 99 };
+  // it, and drawn see-through. (And on top of everything: see the constructor.)
+  static lift = { pointerEvents: "none", opacity: ".75", zIndex: "" };
 
   constructor(e, item, list) {
     this.item = item;
@@ -1224,7 +1224,8 @@ class ItemDrag {
     this.saved = Object.fromEntries([...Object.keys(ItemDrag.lift), "fontSize"].map((k) => [k, style[k]]));
     // Its size is set in em: fixed at its present font size, so it's the same size once in the body
     let fontSize = getComputedStyle(item).fontSize;
-    Object.assign(style, ItemDrag.lift, { position: "absolute", fontSize });
+    // On top of everything, panels included: they're stacked by the same counter (see _zTop_)
+    Object.assign(style, ItemDrag.lift, { position: "absolute", fontSize, zIndex: ++_zTop_ });
     // Held where the pointer grabbed it (a subclass may hold it otherwise: see TableLayout's Organizer)
     this.offset = { x: e.clientX - box.x, y: e.clientY - box.y };
     _body_.append(item);

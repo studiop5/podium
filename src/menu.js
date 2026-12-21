@@ -434,8 +434,7 @@ class Menu {
           stash: {
             // The layer table: array order == draw order, LAST entry is the top
             // (editable) layer. ink: [0,1], multiplies the transparency each mark
-            // already carries; 0 == invisible. restore: the level a muted layer
-            // returns to.
+            // already carries; 0 == invisible.
             // Empty by default ON PURPOSE: every score's first layer is minted by
             // Score.ensureLayers so that it gets an id of its own. A layer seeded
             // here would hand the same id to every score ever created, and equal

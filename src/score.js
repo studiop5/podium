@@ -2505,7 +2505,7 @@ class Score {
     let stash = _menu_.rings.score.cells.layers.stash;
     if (!Array.isArray(stash.layers)) stash.layers = [];
     if (stash.layers.length == 0)
-      stash.layers = [{ id: Score.newLayerId(), name: "Layer 1", ink: 1, restore: 1 }];
+      stash.layers = [{ id: Score.newLayerId(), name: "Layer 1", ink: 1 }];
     // An entry that lost its id would match nothing — and match everything else
     // that lost one, on the next import. Give it a fresh one.
     for (let layer of stash.layers) layer.id ??= Score.newLayerId();
@@ -2552,7 +2552,7 @@ class Score {
     if (untagged.length) {
       let id = Score.newLayerId();
       for (let obj of untagged) obj.layerId = id; // these are the pages' own json objects
-      srcLayers = [{ id, name: "Imported", ink: 1, restore: 1 }, ...(srcLayers ?? [])];
+      srcLayers = [{ id, name: "Imported", ink: 1 }, ...(srcLayers ?? [])];
     }
     let wanted = [...new Set(objs.map((obj) => obj.layerId))];
     // Take the incoming layers in their own bottom-to-top order, so a stack that
@@ -2573,7 +2573,6 @@ class Score {
         // them from; the marks are still kept, on a layer the user can rename.
         name: src?.name ?? "Imported",
         ink,
-        restore: clamp(src?.restore ?? src?.ink ?? 1, 0, 1) || 1,
       });
       known.add(id);
     }

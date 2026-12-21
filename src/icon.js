@@ -192,22 +192,6 @@ Expand:
   `<rect x="2" y="2" width="20" height="20" fill="#aaa" stroke="currentColor" stroke-width="0.6"/>
    <path fill="none" stroke="currentColor" stroke-width="1.2" d="M7,7L4,4M17,7L20,4M7,17L4,20M17,17L20,20"/>`,
 
-// A layer's visibility, in the Layers panel's rows: an eye, open while the layer shows (at any
-// opacity above 0), and faded and struck through while it's hidden. Drawn in currentColor
-// throughout, so it reads in every theme.
-Eye:
-  `<path fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" d="M1.5 12C5 6.2 19 6.2 22.5 12C19 17.8 5 17.8 1.5 12Z"/>
-   <circle cx="12" cy="12" r="3.7" fill="currentColor" fill-opacity=".4" stroke="currentColor" stroke-width=".8"/>
-   <circle cx="12" cy="12" r="1.5" fill="currentColor"/>`,
-
-"Eye Hidden":
-  `<g opacity=".5">
-     <path fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" d="M1.5 12C5 6.2 19 6.2 22.5 12C19 17.8 5 17.8 1.5 12Z"/>
-     <circle cx="12" cy="12" r="3.7" fill="currentColor" fill-opacity=".4" stroke="currentColor" stroke-width=".8"/>
-     <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
-   </g>
-   <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M4.5 19.5L19.5 4.5"/>`,
-
 File:
   `<path fill="currentColor" d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />`,
 
@@ -367,11 +351,12 @@ Merge:
   </g>`, 11.82, 14.15, .76),
 
 
+// Two layers, overlapping, filled only where they meet: what merging makes of them. Drawn in
+// currentColor throughout, the overlap half-transparent, so it reads in every theme.
 "Merge Layer":
-  `<rect x="8" y="8" width="12.5" height="12.5" fill="#bbb" stroke="currentColor" stroke-width="0.7"/>
-   <rect x="1" y="1" width="12.5" height="12.5" fill="#aaa" stroke="currentColor" stroke-width="0.7"/>
-   <text x="5.5" y="18" style="fill:currentColor;font-size:22px">\u2198</text>
-`,
+  `<rect x="9" y="9" width="6" height="6" fill="currentColor" fill-opacity=".5"/>
+   <rect x="2" y="2" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1"/>
+   <rect x="9" y="9" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1"/>`,
 
 
 Metric:
