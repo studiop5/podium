@@ -51,9 +51,7 @@ let circlePath = (r, cx, cy) =>
 
 let scissorsD = "M244 518Q244 499 236.5 479.5Q229 460 229 457Q229 439 267 439Q288 439 335.5 424.5Q383 410 421 393L733 511Q793 533 834 533Q861 533 880.0 524.5Q899 516 926 492L549 348L927 206Q888 166 832 166Q787 166 730 187L421 301Q321 262 251 251Q240 249 236.5 248.0Q233 247 231.5 244.5Q230 242 230.0 236.0Q230 230 238.0 212.5Q246 195 246 175Q246 135 216.0 108.0Q186 81 141.0 81.0Q96 81 67.0 107.5Q38 134 38 175Q38 222 73.5 251.5Q109 281 165 281L233 280Q277 280 310.0 298.5Q343 317 354 348Q325 413 230 413L160 411Q105 411 70.0 439.5Q35 468 35.0 512.0Q35 556 64.0 583.5Q93 611 139 611Q183 611 213.5 584.0Q244 557 244 518ZM146 443Q174 443 192.5 462.0Q211 481 211.0 510.0Q211 539 190.0 559.0Q169 579 138.0 579.0Q107 579 87.5 561.0Q68 543 68.0 514.0Q68 485 91.0 464.0Q114 443 146 443ZM148 249Q117 249 94.0 226.5Q71 204 71 175Q71 148 90.0 130.5Q109 113 138 113Q172 113 192.5 132.5Q213 152 213 185Q213 213 194.5 231.0Q176 249 148 249Z";
 
-// The quill and inkwell shared by the Ink, Ink Hidden and Ink Off icons, which
-// differ only in fill (plus, for Ink Hidden, an X struck over the top). A single
-// path draws quill and inkwell together, so a fill change hits both of them.
+// The Ink icon's quill and inkwell, drawn by a single path, filled with @fill.
 let inkPath = (fill) =>
   `<path style="fill:${fill};stroke:currentColor;stroke-width:0.6;stroke-linecap:butt;stroke-linejoin:miter;" d="m13.5,16.7c1.3,0.4 3.3,0.5 4.4,0m-6.3,1.6c2.1,0.9 6.3,0.9 8.1,0M16.8,17.9C14.8,13.9 14.2,10.2 4.5,2.98 8.43,6.49 12.7,11 16.8,17.9ZM14,13.6C11.8,13.2 10.4,12.2 9.55,11L9.87,10.3 8.48,10.1C5.05,7.72 4.04,3.78 3.08,1.77 5.26,2.68 7.43,3.63 9.43,4.9L9.57,5.78 10.1,5.41c1.7,1.12 3.5,2.34 4.2,4.12l0.1,1.77 0.5,-0.4c0.5,1.2 0.5,2.1-0.2,2.6m-2.3,8c-1.6,-0.2-1.1,-2.3-0.8,-3.2 0.3,-0.9 1.1,-1.5 1.9,-1.6 0,-1 0.2,-1.4 0.4,-1.6 1,-0.1 2.2,-0.2 3.5,0 0.5,0.5 0.4,1 0.5,1.6 0.9,0 1.5,0.7 1.8,1.6 0.3,0.9 0.6,3.1-0.8,3.2-1.4,0.1-4.9,0.2-6.5,0z"/>`;
 
@@ -78,16 +76,6 @@ Alpha:
 
 About:
   `<text font-size="24px" y="20" x="7" font-family="Brava" fill="currentColor">\ued19</text>`,
-
-"Arrow Down":
-  `<text font-size="24px" y="19" x="5" fill="currentColor">\u2193</text>`,
-
-"Arrow Up":
-  `<text font-size="24px" y="19" x="5" fill="currentColor">\u2191</text>`,
-
-"Arrow Up Down":
-  `<text font-size="24px" y="19" x="5" fill="currentColor">\u2195</text>`,
-
 
 "Blank Page":
   `<path style="fill:none;stroke:#000;stroke-width:.6" d="M3 3h17v20h-17Z"/>`,
@@ -204,6 +192,22 @@ Expand:
   `<rect x="2" y="2" width="20" height="20" fill="#aaa" stroke="currentColor" stroke-width="0.6"/>
    <path fill="none" stroke="currentColor" stroke-width="1.2" d="M7,7L4,4M17,7L20,4M7,17L4,20M17,17L20,20"/>`,
 
+// A layer's visibility, in the Layers panel's rows: an eye, open while the layer shows (at any
+// opacity above 0), and faded and struck through while it's hidden. Drawn in currentColor
+// throughout, so it reads in every theme.
+Eye:
+  `<path fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" d="M1.5 12C5 6.2 19 6.2 22.5 12C19 17.8 5 17.8 1.5 12Z"/>
+   <circle cx="12" cy="12" r="3.7" fill="currentColor" fill-opacity=".4" stroke="currentColor" stroke-width=".8"/>
+   <circle cx="12" cy="12" r="1.5" fill="currentColor"/>`,
+
+"Eye Hidden":
+  `<g opacity=".5">
+     <path fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" d="M1.5 12C5 6.2 19 6.2 22.5 12C19 17.8 5 17.8 1.5 12Z"/>
+     <circle cx="12" cy="12" r="3.7" fill="currentColor" fill-opacity=".4" stroke="currentColor" stroke-width=".8"/>
+     <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+   </g>
+   <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M4.5 19.5L19.5 4.5"/>`,
+
 File:
   `<path fill="currentColor" d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />`,
 
@@ -255,16 +259,6 @@ Inch:
 
 Ink:
   `${inkPath("#aaa")}`,
-
-// For a layer the Layers panel is showing no ink for. Ink Off (the unfilled
-// quill) is too weak a signal at cell size, so this one is struck out as well.
-"Ink Hidden":
-  `${inkPath("none")}
-   <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 6 18 18M18 6 6 18"/>`,
-
-// Formerly "No Ink", renamed so the three ink icons sort together.
-"Ink Off":
-  `${inkPath("none")}`,
 
 Jpg:
   `<rect width="24" height="24" rx="2" fill="#aaa" />

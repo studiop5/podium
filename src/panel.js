@@ -1791,10 +1791,12 @@ class ImportPanel extends Panel {
 class LayersPanel  -  the annotation ("ink") layers panel.
   Presents the score/layers stash: array order == draw order, LAST entry is the
   top layer, rows listed top-first. The top layer is the only editable one (new
-  ink lands on it; move a layer to the top - drag its arrow or tap to step - to
+  ink lands on it; move a layer to the top to
   work on it) and is drawn as the raised sheet. layer.ink in [0,1] multiplies the
-  transparency each mark already carries (0 == hidden); the row's Ink icon
-  strikes out at zero, tapping it mutes. Top layer at zero disables the ink ring.
+  transparency each mark already carries (0 == hidden). Each row has its own ink slider, with the
+  level beside it; the row's eye icon strikes out at zero, tapping it mutes, and a badge on it
+  counts the layer's annotations, so an empty layer shows at a glance. Top layer at zero disables
+  the ink ring.
   Merge folds the selected layer into the one directly below it, baking that
   layer's ink into its marks on the way down so nothing changes strength; with
   reordering, that is enough to combine any set of layers. Merge and Delete walk
@@ -1810,7 +1812,7 @@ class LayersPanel extends Panel {
     `
     .LayersPanel__body {
       margin: var(--spacing-sm);
-      width: 15em;
+      width: 18.6em; /* room for each row's own slider */
       color: var(--color-text);
     }
     .LayersPanel__list {
@@ -1820,7 +1822,7 @@ class LayersPanel extends Panel {
     }
     .LayersPanel__row {
       display: grid;
-      grid-template-columns: 1.9em 2.4em 1fr auto;
+      grid-template-columns: 2.6em 1fr 5.5em 2.8em; /* eye, name, slider, level */
       align-items: center;
       height: 2.8em; /* every row same height: drag-reorder divides list height by row count */
       background: var(--color-surface);
@@ -1851,19 +1853,54 @@ class LayersPanel extends Panel {
       color: var(--color-text-muted);
       font-style: italic;
     }
-    .LayersPanel__row-dragging {
-      opacity: 0.7;
-      box-shadow: 0 0.1em 0.4em var(--color-shadow-strong);
-    }
-    .LayersPanel__handle {
-      width: 1.5em;
-      height: 1.5em;
-      margin-left: var(--spacing-sm);
-      color: var(--color-text-muted);
+    .LayersPanel__inkBox {
+      position: relative; /* the badge sits on the icon's corner */
+      width: 1.9em;
+      height: 1.9em;
     }
     .LayersPanel__ink {
       width: 1.9em;
       height: 1.9em;
+    }
+    /* The layer's annotation count, as a badge on its eye icon. It takes the theme's text color as
+       its background, and the surface's as its text, so it reads in every theme. Taps pass through it
+       to the icon beneath, which mutes the layer. */
+    .LayersPanel__count {
+      position: absolute;
+      top: -0.35em;
+      right: -0.55em;
+      font-size: 0.6em;
+      min-width: 1.6em;
+      height: 1.6em;
+      line-height: 1.6em;
+      padding: 0 0.3em;
+      box-sizing: border-box;
+      border-radius: 0.8em;
+      background: var(--color-text);
+      color: var(--color-surface);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .LayersPanel__count-zero {
+      opacity: 0.45;
+    }
+    /* Each row's slider: just the slider, no label (the level beside it, and the floating message
+       while it's dragged, say what it's at), and no SliderGroup spacing. */
+    .LayersPanel__slider .SliderGroup,
+    .LayersPanel__slider .SliderGroup__SliderBlock {
+      margin: 0;
+      padding: 0;
+    }
+    .LayersPanel__slider .SliderGroup__msg {
+      display: none;
+    }
+    /* Smaller than other panels' sliders, to suit the narrow track: the slider is sized in em, so
+       a smaller font size scales its knob, track and margins together. */
+    .LayersPanel__slider .SliderGroup__SliderBlock__Slider {
+      margin-top: 0;
+      font-size: 0.65em;
+      height: 2.5em;
     }
     .LayersPanel__name {
       font-size: var(--font-size-sm);
@@ -1876,9 +1913,14 @@ class LayersPanel extends Panel {
       padding: 0.2em 0.4em;
       margin-right: 0.4em;
     }
+    .LayersPanel__name::placeholder {
+      color: #999; /* a layer with no name: muted, so "Unnamed" can't be mistaken for its name */
+      font-style: italic;
+    }
     .LayersPanel__level {
       font-size: var(--font-size-xs);
       color: var(--color-text-muted);
+      text-align: right;
       margin-right: var(--spacing-sm);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
@@ -1892,42 +1934,12 @@ class LayersPanel extends Panel {
     </div>`);
 
   selectedId = null;
-  drag = null; // { pointerId, id } while a row is being dragged
-  sliderProps = { ink: 100 }; // the selected layer's level, as the slider sees it
+  sliders = new Map(); // each row's ink SliderGroup, by layer id (see refresh)
 
   constructor(cell) {
     super(cell);
     Object.assign(this, dataIndex("tag", this.content));
     this.body.replaceWith(this.content);
-
-    this.inkGroup = new SliderGroup(
-      this.sliderProps,
-      {
-        ink: {
-          min: 0,
-          max: 100,
-          step: 1,
-          value: 100,
-          msg: () => {
-            let layer = this.selected;
-            if (!layer) return "";
-            // A slider message is markup (see SliderGroup), and a layer's name is the user's own text, which
-            // may come from someone else's score: escaped, and never translated
-            return `${noTranslate(escapeHtml(layer.name))}: ${Math.round(layer.ink * 100)}% ink (${this.count(layer.id)} marks)`;
-          },
-        },
-      },
-      (e, tag, value) => {
-        let layer = this.selected;
-        if (!layer) return;
-        layer.ink = clamp(Number(value) / 100, 0, 1);
-        if (layer.ink > 0) layer.restore = layer.ink;
-        this.paintRow(layer);
-        this.syncInkRing();
-        this.commit();
-      }
-    );
-    this.content.append(this.inkGroup.elm);
 
     this.buttons = new ButtonGroup(
       this.cell.stash,
@@ -1942,8 +1954,8 @@ class LayersPanel extends Panel {
 
     this.listeners.push(listen(this.list, "pointerdown", (e) => this.rowDown(e)));
 
-    // Keep the mark tally live: ink drawn or erased while this panel is open
-    // must show up in the slider's readout, or the figure quietly lies.
+    // Keep the annotation counts live: ink drawn or erased while this panel is open
+    // must show up in the rows' badges, or the figures quietly lie.
     this.listeners.push(listen(document, "inkChanged", () => {
       if (this.elm.style.visibility == "visible") this.recount();
       else this.counts = null; // closed: drop it, recount when next shown
@@ -1963,19 +1975,26 @@ class LayersPanel extends Panel {
   }
 
   count(id) {
-    // How many marks are on this layer, over the whole score - cached, because
-    // the slider rebuilds its label on every frame of a drag and counting walks
-    // every page. Dropped whenever the score's ink actually changes, so the
-    // figure is live without being recomputed speculatively.
-    this.counts ??= new Map();
-    if (!this.counts.has(id)) this.counts.set(id, _score_?.layerCount(id) ?? 0);
-    return this.counts.get(id);
+    // How many annotations are on this layer, over the whole score. Every row's badge shows one, so
+    // all the layers are counted in one walk of the score's pages (see Score.layerCounts), and kept
+    // until the score's ink actually changes (see recount).
+    this.counts ??= _score_?.layerCounts() ?? new Map();
+    return this.counts.get(id) ?? 0;
   }
 
   recount() {
-    // The tally is stale: drop it and let the slider's label pick up a fresh one.
+    // The counts are stale: count again, and show the new figures on the badges.
     this.counts = null;
-    this.inkGroup.refresh();
+    for (let layer of this.layers) this.paintCount(layer);
+  }
+
+  paintCount(layer) {
+    // Show the layer's annotation count on its row's badge: dimmed at 0, so empty layers stand out
+    let badge = this.rowElm(layer.id)?.querySelector(".LayersPanel__count");
+    if (!badge) return;
+    let n = this.count(layer.id);
+    badge.textContent = n > 999 ? "999+" : n;
+    badge.classList.toggle("LayersPanel__count-zero", n == 0);
   }
 
   commit() {
@@ -1995,15 +2014,13 @@ class LayersPanel extends Panel {
   }
 
   rowDown(e) {
-    // A press selects the row (aims the slider); on the ink icon it mutes, on
-    // the handle it starts a drag-reorder. Never rebuilds rows - that would drop
-    // the caret out of a name field just tapped into.
+    // A press selects the row (the layer Merge and Delete act on); on the eye icon it mutes. Never
+    // rebuilds rows - that would drop the caret out of a name field just tapped into.
     let id = this.rowOf(e);
     if (!id) return;
     e.taken = true; // don't let the panel/pz machinery claim this gesture
     this.selectedId = id;
     this.markSelected();
-    let handleElm = e.composedPath().find((elm) => elm.classList?.contains("LayersPanel__handle"));
     let onInk = e.composedPath().some((elm) => elm.classList?.contains("LayersPanel__ink"));
     if (onInk) {
       // mute/unmute: to zero, or back to where the layer last was
@@ -2011,98 +2028,23 @@ class LayersPanel extends Panel {
       layer.ink = layer.ink > 0 ? 0 : layer.restore || 1;
       this.paintRow(layer);
       this.syncInkRing();
-      this.syncSlider();
       this.commit();
     }
-    if (!handleElm) return;
-
-    // Drag-reorder. Capture on the list (never moved), so re-ordering its
-    // children can't drop the capture out from under us.
-    this.drag = {
-      pointerId: e.pointerId,
-      id,
-      moved: false,
-      downY: e.clientY,
-      handleBox: handleElm.getBoundingClientRect(),
-    };
-    this.list.setPointerCapture(e.pointerId);
-    this.rowElm(id)?.classList.add("LayersPanel__row-dragging");
-
-    let mv = listen(this.list, "pointermove", (emv) => {
-      if (emv.pointerId != this.drag?.pointerId) return;
-      let rows = [...this.list.children];
-      if (rows.length < 2) return;
-      let box = this.list.getBoundingClientRect();
-      let rowH = box.height / rows.length;
-      let to = clamp(Math.floor((emv.clientY - box.top) / rowH), 0, rows.length - 1);
-      // rows are displayed top layer first: display index N == layers index (len-1-N)
-      let from = this.layers.length - 1 - this.layers.findIndex((l) => l.id == this.drag.id);
-      if (to == from) return;
-      let [layer] = this.layers.splice(this.layers.length - 1 - from, 1);
-      this.layers.splice(this.layers.length - to, 0, layer);
-      this.drag.moved = true;
-      this.reorder();
-    });
-
-    let up = listen(this.list, ["pointerup", "pointercancel"], (eup) => {
-      if (eup.pointerId != this.drag?.pointerId) return;
-      this.rowElm(this.drag.id)?.classList.remove("LayersPanel__row-dragging");
-      // No drag == a tap on the arrow: step the row one place (step() reads which
-      // half of a two-headed arrow was pressed for direction).
-      if (!this.drag.moved && eup.type == "pointerup") this.step(this.drag);
-      let reordered = this.drag.moved || eup.type == "pointerup";
-      this.drag = null;
-      unlisten(mv, up);
-      this.refresh(); // repaint arrows: the row's position may have changed
-      // Commit once, here rather than per pointermove: a reorder can change which
-      // layer is on top, and re-locking every mark on every page mid-drag would
-      // be far too much work to do per frame.
-      if (reordered) this.commit();
-    });
   }
 
   rowElm(id) {
     return [...this.list.children].find((elm) => elm.dataset.layerId == id);
   }
 
-  step(drag) {
-    // Move a layer one row. "up" the displayed list == later in the array (drawn
-    // bottom-first).
-    let i = this.layers.findIndex((l) => l.id == drag.id);
-    if (i < 0 || this.layers.length < 2) return;
-    let up;
-    if (i == this.layers.length - 1) up = false; // top row: only down
-    else if (i == 0) up = true; // bottom row: only up
-    else {
-      let box = drag.handleBox; // two-headed arrow: pressed half picks direction
-      up = drag.downY < box.top + box.height / 2;
-    }
-    let [layer] = this.layers.splice(i, 1);
-    this.layers.splice(i + (up ? 1 : -1), 0, layer);
-  }
-
   markRows() {
-    // Per-position state: top row is the raised sheet; the arrow shows the moves
-    // still open (ends get one head, middle gets both, a lone row gets none).
+    // The top row is the raised sheet: the layer new ink lands on
     let rows = [...this.list.children];
-    for (let [i, elm] of rows.entries()) {
-      elm.classList.toggle("LayersPanel__row-top", rows.length > 1 && i == 0);
-      let want =
-        rows.length < 2 ? "" : i == 0 ? "Arrow Down" : i == rows.length - 1 ? "Arrow Up" : "Arrow Up Down";
-      let handle = elm.querySelector(".LayersPanel__handle");
-      if (handle.dataset.arrow == want) continue;
-      let fresh = helm(
-        want ? iconSvg(want, { class: "LayersPanel__handle" }) : `<div class="LayersPanel__handle"></div>`
-      );
-      fresh.dataset.arrow = want;
-      handle.replaceWith(fresh);
-    }
+    for (let [i, elm] of rows.entries()) elm.classList.toggle("LayersPanel__row-top", rows.length > 1 && i == 0);
   }
 
   markSelected() {
     for (let elm of this.list.children)
       elm.classList.toggle("LayersPanel__row-selected", elm.dataset.layerId == this.selectedId);
-    this.syncSlider();
     // Merge folds the selected layer into the one below it, so it means nothing
     // for the bottom layer - there is nothing under it.
     this.buttons.defs.Merge.disabled = this.layers.findIndex((l) => l.id == this.selectedId) < 1;
@@ -2112,34 +2054,19 @@ class LayersPanel extends Panel {
     this.buttons.refresh();
   }
 
-  syncSlider() {
-    // Point the one slider at the selected layer.
-    this.sliderProps.ink = Math.round((this.selected?.ink ?? 1) * 100);
-    this.inkGroup.refresh();
-  }
-
-  reorder() {
-    // Reposition existing row elements (not a rebuild - the in-flight drag needs
-    // the pressed row to survive) to match the layer table.
-    for (let layer of this.layers) {
-      let elm = this.rowElm(layer.id);
-      if (elm) this.list.prepend(elm); // layers is bottom-first, rows are top-first
-    }
-    this.markRows();
-  }
-
   paintRow(layer) {
-    // Update one row's ink readout without rebuilding it (would drop the caret).
+    // Update one row's ink icon, level and slider without rebuilding it (would drop the caret).
     let elm = this.rowElm(layer.id);
     if (!elm) return;
     let inkElm = elm.querySelector(".LayersPanel__ink");
-    let want = layer.ink > 0 ? "Ink" : "Ink Hidden";
+    let want = layer.ink > 0 ? "Eye" : "Eye Hidden";
     if (inkElm.dataset.ink != want) {
       let fresh = helm(iconSvg(want, { class: "LayersPanel__ink" }));
       fresh.dataset.ink = want;
       inkElm.replaceWith(fresh);
     }
     dataIndex("tag", elm).level.innerText = Math.round(layer.ink * 100) + "%";
+    this.sliders.get(layer.id)?.refresh(); // e.g. after a mute, from the Ink icon
     elm.classList.toggle("LayersPanel__row-mute", layer.ink == 0);
   }
 
@@ -2185,10 +2112,10 @@ class LayersPanel extends Panel {
       let layer = this.layers.find((l) => l.id == this.selectedId);
       if (!layer) return;
       if (this.layers.length < 2) return; // can't happen: the button is disabled
-      let marks = this.count(layer.id);
-      // Not undoable (as with flatten), so confirm.
+      // Not undoable (as with flatten), so confirm. The layer's row, with its name and annotation
+      // count, is on screen beside the dialog, so the question needn't repeat them.
       let dlg = dialog(
-        `Delete layer "${escapeHtml(layer.name)}"${marks ? ` and all ${marks} of its marks` : ""}?<br>This cannot be undone.`,
+        `Delete this layer?<br>This cannot be undone.`,
         { Cancel: { svg: "Cancel" }, Delete: { svg: "Trash" } },
         async (e, property, buttonTag, args) => {
           args.close();
@@ -2230,28 +2157,52 @@ class LayersPanel extends Panel {
 
   refresh() {
     this.counts = null; // layers may have come or gone: recount on demand
+    this.sliders.clear();
     clearChildren(this.list);
     // Rows are listed top layer first, so walk the table backwards.
     for (let layer of [...this.layers].reverse()) {
       layer.ink ??= 1;
       let row = helm(`
         <div class="LayersPanel__row" data-layer-id="${layer.id}">
-          <div class="LayersPanel__handle"></div>
-          ${iconSvg(layer.ink > 0 ? "Ink" : "Ink Hidden", { class: "LayersPanel__ink" })}
-          <input data-tag="name" class="LayersPanel__name" type="text" value="${escapeHtml(layer.name)}">
+          <div class="LayersPanel__inkBox">
+            ${iconSvg(layer.ink > 0 ? "Eye" : "Eye Hidden", { class: "LayersPanel__ink" })}
+            <span class="LayersPanel__count"></span>
+          </div>
+          <input data-tag="name" class="LayersPanel__name" type="text" placeholder="Unnamed" value="${escapeHtml(layer.name)}">
+          <div data-tag="slider" class="LayersPanel__slider"></div>
           <div data-tag="level" class="LayersPanel__level"></div>
         </div>`);
-      row.querySelector(".LayersPanel__ink").dataset.ink = layer.ink > 0 ? "Ink" : "Ink Hidden";
+      row.querySelector(".LayersPanel__ink").dataset.ink = layer.ink > 0 ? "Eye" : "Eye Hidden";
       if (layer.id == this.selectedId) row.classList.add("LayersPanel__row-selected");
-      let nameElm = dataIndex("tag", row).name;
+      let tags = dataIndex("tag", row), nameElm = tags.name;
+      // The row's opacity slider. It reads and writes the layer's level itself, in percent, so the
+      // two can't disagree. Its message shows only while it's dragged (the row hides its label).
+      let props = Object.defineProperty({}, "ink", {
+        get: () => Math.round(layer.ink * 100),
+        set: (value) => {
+          layer.ink = clamp(Number(value) / 100, 0, 1);
+          if (layer.ink > 0) layer.restore = layer.ink; // what unmuting returns to
+        },
+      });
+      let slider = new SliderGroup(props, {
+        ink: { min: 0, max: 100, step: 1, msg: () => `Opacity: ${props.ink}%` },
+      }, () => {
+        this.paintRow(layer);
+        this.syncInkRing();
+        this.commit();
+      });
+      tags.slider.append(slider.elm);
+      this.sliders.set(layer.id, slider);
       listen(nameElm, "change", () => {
-        layer.name = nameElm.value.trim().slice(0, 40) || layer.name;
+        // A layer may have no name: layers are told apart by id, never by name (see Score.mergeLayers).
+        // An empty name shows the field's greyed placeholder, "Unnamed".
+        layer.name = nameElm.value.trim().slice(0, 40);
         nameElm.value = layer.name;
-        this.inkGroup.refresh();
         _score_?.setDirty(true); // a name is table-only: no need to touch the marks
       });
       this.list.append(row);
       this.paintRow(layer);
+      this.paintCount(layer);
     }
     this.markRows();
     this.syncInkRing();

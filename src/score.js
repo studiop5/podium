@@ -2588,6 +2588,20 @@ class Score {
     });
   }
 
+  layerCounts() {
+    // How many annotations sit on each layer, over the whole score, in one walk of its pages: a Map
+    // of layer id to count. Counted as layerCount counts them.
+    let counts = new Map(), bottomId = this.layers[0]?.id; // untagged ink counts as the bottom layer's
+    for (let pg of this.pgs) {
+      let objs = pg.inflated ? pg.canvas.getObjects() : pg.json?.objects;
+      for (let obj of objs ?? []) {
+        let id = obj.layerId ?? bottomId;
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }
+
   layerCount(layerId) {
     // How many marks sit on a layer, over the whole score. Deflated pages are
     // counted from their stored json rather than inflated: inflating a big score
