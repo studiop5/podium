@@ -20,7 +20,7 @@
   <https://www.gnu.org/licenses/>.
 **/
 
-import { animate, animMs, ButtonGroup, clamp, clearChildren, css, cssIndex, dataIndex, delay, delayMs, dialog, Drag, getBox, helm, iconSvg, listen, numb, pnToDiv, pnToHtml, ptrMsg, reflow, rotatePoint, Schedule, SliderGroup, toast, unlisten,} from "./common.js";
+import { animate, animMs, ButtonGroup, clamp, clearChildren, css, cssIndex, dataIndex, delay, delayMs, dialog, Drag, getBox, helm, ItemDrag, iconSvg, listen, numb, pnToDiv, pnToHtml, ptrMsg, reflow, rotatePoint, Schedule, SliderGroup, toast, unlisten,} from "./common.js";
 import { escapeHtml } from "./file.js";
 import {ScreenPanel } from "./panel.js";
 import { Pg } from "./score.js";
@@ -2649,8 +2649,10 @@ class TableLayout extends Layout {
   }
 
 
-  Organizer = class {
-    // This embedded class manages dragging to reorder pgs
+  Organizer = class extends ItemDrag {
+    // This embedded class manages dragging to reorder pgs. ItemDrag (in common.js) lifts the dragged
+    // thumbnail, keeps it under the pointer, and puts back its look on release; this class works out
+    // where it would land, opens the gap there, and moves, cuts or (Marked) moves a section on release.
 
     // Here, we slide the active thumbnail elm. As we do, up to
     // 2 thumbnails to the left of it move slightly left, and
@@ -2668,20 +2670,15 @@ class TableLayout extends Layout {
     splitsStyle = ['', '', '', ''];
 
     constructor(e, layout) {
+      super(e, layout.active, layout.layout); // the active thumbnail, lifted out of the table
       this.e = e;
       this.layout = layout;
       this.gridMargin = parseInt(this.layout.gridMargin);
-      this.active = this.layout.active;
+      this.active = this.item;
+      // Held by its centre, rather than where it was grabbed
       let actBox = getBox(this.active);
-      Object.assign(this.active.style, { 
-        pointerEvents: "none", 
-        position: "absolute", 
-        opacity: ".75", 
-        zIndex: 99,
-        fontSize: this.layout.elm.style.fontSize
-      });
       this.offset = { x: actBox.width / 2, y:actBox.height / 2};
-      _body_.append(this.active);
+      this.follow(e);
       // create list of transitions for our "splits"
       let box = getBox(e.target);
       this.splitsTransform = [-4, -2, 2, 4].map(d => `translateX(${box.width/d}px)`);
@@ -2689,9 +2686,8 @@ class TableLayout extends Layout {
 
     mv(emv) {
       let {splits, splitsStyle} = this;
-      this.active.style.left = emv.clientX - this.offset.x + "px";
-      this.active.style.top = emv.clientY - this.offset.y + "px";
-      let target = document.elementFromPoint(emv.clientX, emv.clientY);
+      this.follow(emv);
+      let { target, inside } = this.under(emv);
       if(target?.classList.contains("TableLayout__pg")) {
         let box = getBox(target);
         let newSplits = emv.clientX < box.x + box.width / 2
@@ -2712,7 +2708,7 @@ class TableLayout extends Layout {
         }
         this.toPn = this.splits[1]?.pn || 0;
       }
-      else if(!target?.closest(".TableLayout__table")) {
+      else if(!inside) {
         // move outside table: reset split
         this.splits.forEach((elm, i) => elm && (elm.style.cssText = this.splitsStyle[i]));
         this.toPn = null;  
@@ -2722,6 +2718,9 @@ class TableLayout extends Layout {
     }
 
     async up() {
+      // First put back the thumbnail's look (see ItemDrag.lower): before it's moved, cut, or copied for
+      // the Paste cell, which must never see it lifted
+      this.lower();
       this.splits.forEach((elm, i) => elm && (elm.style.cssText = this.splitsStyle[i]));
       let score = this.layout.score;
       if (this.layout.marked) return this.upMarked();
@@ -2731,8 +2730,6 @@ class TableLayout extends Layout {
         let active = this.active;
         score.pgCut(active.pn);
         setPaste([await active.pg.clone(true)]);
-        // Restore styles before animating so they are captured cleanly for undo
-        Object.assign(active.style, { pointerEvents: "auto", opacity: "1", zIndex: 2, fontSize: ""});
         this.layout.animateToCell(active.pg, getBox(active.pg.elm), false, _menu_.rings.page.cells.paste, "table",
           () => this.layout.build(false));  // build() wrapper clears layout.pasting
         return;
@@ -2748,7 +2745,6 @@ class TableLayout extends Layout {
          if (sibling) sibling.after(this.active);
          else this.layout.grid.append(this.active);
       }
-      Object.assign(this.active.style, { pointerEvents: "auto", opacity: "1", zIndex: 2, fontSize: ""});
       // put each thumbElm into its correct grid location
       for(let {left, pn, top} of this.layout.gridCoords) {
         let elm = score.pgs[pn-1]?.thumbElm;
@@ -2766,7 +2762,6 @@ class TableLayout extends Layout {
       // Marked: the dragged thumbnail's whole section is cut (dropped off the table) or moved (to
       // the gap between two others), then the layout is rebuilt
       let { layout, active } = this, score = layout.score, from = active.pn, count = layout.sectionCount(from);
-      Object.assign(active.style, { pointerEvents: "auto", opacity: "1", zIndex: 2, fontSize: ""});
       if (this.toPn == null) {
         if (count == score.pgs.length) {
           toast("Can't cut last section.");

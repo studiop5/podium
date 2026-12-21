@@ -30,6 +30,7 @@ export {
   cssIndex,
   dialog,
   Drag,
+  ItemDrag,
   Schedule,
   schedule,
   clamp,
@@ -1197,6 +1198,59 @@ class Curtain {
 } 
 
 window._curtain_ = new Curtain() ; // create the singleton
+
+/**
+  class ItemDrag
+**/
+
+// Drags one item of a list or grid by the pointer, to move it elsewhere in the list or take it out
+// of it: the Table layout's pages (TableLayout's Organizer), the Layers panel's rows. This class does
+// what every such drag shares: it lifts the item out of its list (on top, see-through, and moved to
+// the body so nothing clips it, keeping its size), keeps it under the pointer, says what's under the
+// pointer, and on release puts back the item's look. A subclass decides the rest: where the item
+// would land, how its list shows that, and what letting go does.
+//   new ItemDrag(@e, @item, @list): @e the event that started the drag, @item the element dragged,
+//   @list the element its fellow items are in (a drop outside it takes the item out).
+class ItemDrag {
+  // The styles that lift an item: kept off the pointer's path, so elementFromPoint finds what's under
+  // it, and drawn see-through, above everything
+  static lift = { pointerEvents: "none", opacity: ".75", zIndex: 99 };
+
+  constructor(e, item, list) {
+    this.item = item;
+    this.list = list;
+    let box = getBox(item), style = item.style;
+    // The item's own inline values of every style the lift changes, to put back on release (see lower)
+    this.saved = Object.fromEntries([...Object.keys(ItemDrag.lift), "fontSize"].map((k) => [k, style[k]]));
+    // Its size is set in em: fixed at its present font size, so it's the same size once in the body
+    let fontSize = getComputedStyle(item).fontSize;
+    Object.assign(style, ItemDrag.lift, { position: "absolute", fontSize });
+    // Held where the pointer grabbed it (a subclass may hold it otherwise: see TableLayout's Organizer)
+    this.offset = { x: e.clientX - box.x, y: e.clientY - box.y };
+    _body_.append(item);
+    this.follow(e);
+  }
+
+  follow(e) {
+    // Keep the item under the pointer of pointer event @e
+    this.item.style.left = e.clientX - this.offset.x + "px";
+    this.item.style.top = e.clientY - this.offset.y + "px";
+  }
+
+  under(e) {
+    // What's under the pointer of event @e: { target, inside }, the topmost element there (the lifted
+    // item isn't one: see lift), and whether it's in the list. Over nothing, target is null.
+    let target = document.elementFromPoint(e.clientX, e.clientY);
+    return { target, inside: !!target && this.list.contains(target) };
+  }
+
+  lower() {
+    // Put back the item's look, as it was before the drag: called first on release, before the item is
+    // moved, copied or removed, so none of those ever sees it lifted. Its position is left as the drag
+    // left it, for the subclass to settle (the item may fly away from where it was dropped).
+    Object.assign(this.item.style, this.saved);
+  }
+}
 
 /**
   class Drag
