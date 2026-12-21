@@ -1,4 +1,4 @@
-import argparse, http.server, os, ssl, socketserver, sys, logging
+import argparse, http.server, mimetypes, os, ssl, socketserver, sys, logging
 from urllib.parse import urlparse
 
 crossOrigin = False
@@ -11,6 +11,11 @@ def inRoot(root, path):
     rootPath, fullPath = os.path.abspath(root), os.path.abspath(os.path.join(root, path))
     return fullPath if fullPath.startswith(rootPath + os.sep) else None
 
+def mimeType(extension):
+    # The content type for a file with @extension: the table below's, or else Python's own guess.
+    # Browsers won't draw an image sent as application/octet-stream, so that's only the last resort.
+    return MIME_MAP.get(extension) or mimetypes.types_map.get(extension.lower(), "application/octet-stream")
+
 MIME_MAP = {
    "": "text/html",
    ".html": "text/html",
@@ -20,6 +25,7 @@ MIME_MAP = {
    ".pdf": "application/pdf",
    ".txt": "text/plain",
    ".png": "image/png",
+   ".svg": "image/svg+xml",  # without it, an <img> of an SVG (the Guidebook's Podium icon) won't draw
    ".jpg": "image/jpeg",
    ".webm": "video/webm",
    ".webmanifest": "application/manifest+json",
@@ -77,7 +83,7 @@ class PodiumHandler(http.server.SimpleHTTPRequestHandler):
             if fullPath and os.path.exists(fullPath):
                 self.send_response(200)
                 filename, extension = os.path.splitext(path)
-                mime_type = MIME_MAP.get(extension, "application/octet-stream")
+                mime_type = mimeType(extension)
                 self.send_header("content-type", mime_type + "; charset=utf-8")
                 self.send_header("Accept-Ranges", "bytes")
                 self.send_header("Content-Length", os.path.getsize(fullPath))
@@ -103,7 +109,7 @@ class PodiumHandler(http.server.SimpleHTTPRequestHandler):
               logger.debug(f"GET: {fullPath}")
               self.send_response(200)
               filename, extension = os.path.splitext(path)
-              mime_type = MIME_MAP.get(extension, "application/octet-stream")
+              mime_type = mimeType(extension)
               self.send_header("content-type", mime_type + "; charset=utf-8")
               self.send_header("connection", "close")
               self.send_header("content-length", os.path.getsize(fullPath))
