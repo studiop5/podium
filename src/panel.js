@@ -3944,6 +3944,7 @@ class Keyboard extends Surface {
     let elm = this.target || document.activeElement;
     if (!elm) return;
     let isText = elm.tagName == 'INPUT' || elm.tagName == 'TEXTAREA';
+    if (isText) this.watchForChange(elm);
     let dispatch = (event,key) => elm.dispatchEvent(new KeyboardEvent(event,{key:key,code:key,bubbles:true})) ;
     switch (ch) {
       case '↑': case '↓': case '←': case '→': {
@@ -3983,6 +3984,7 @@ class Keyboard extends Surface {
           elm.selectionStart = elm.selectionEnd = s + 1;
           elm.dispatchEvent(new InputEvent('input', {inputType:'insertLineBreak', bubbles:true}));
         }
+        else if (isText) this.fireChange(elm); // Enter ends a one-line field's edit, as a real keyboard's does
         dispatch('keyup','Enter');
         break;
       default:
@@ -3995,6 +3997,30 @@ class Keyboard extends Surface {
         }
         dispatch('keyup', ch) ;
     }
+  }
+
+  // The browser fires change on a text field only for edits made in the field itself, never for a value
+  // set from code, and the Keyboard types by setting the value from code (see emitKey). So the Keyboard
+  // fires change itself, when the browser would have: on Enter in a one-line field, or when the field
+  // loses the focus, in either case only if the value differs from when it was last committed. Without
+  // this, a field that acts on change (Details's score name, for one) ignored what was typed on it.
+
+  watchForChange(elm) {
+    // Note @elm's committed value the first time the Keyboard types into it, and commit on its blur
+    if (this.watched == elm) return;
+    this.watched = elm;
+    this.committed = elm.value;
+    elm.addEventListener("blur", () => {
+      this.fireChange(elm);
+      if (this.watched == elm) this.watched = null;
+    }, { once: true });
+  }
+
+  fireChange(elm) {
+    // Fire change on @elm if its value has changed since last committed, and commit it
+    if (this.watched != elm || elm.value == this.committed) return;
+    this.committed = elm.value;
+    elm.dispatchEvent(new Event("change", { bubbles: true }));
   }
 }
 
