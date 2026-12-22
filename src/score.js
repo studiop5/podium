@@ -482,8 +482,9 @@ class Pg {
         if(this.suppressStateChange) return; // a reload (undo), not a new mark
         // New ink always lands on the top layer - it is the only editable one, so
         // this one hook covers every brush, symbol, text and paste in canvas.js.
-        // Objects restored by loadFromJSON arrive already tagged.
-        if (opts.target && opts.target.layerId == null)
+        // Objects restored by loadFromJSON arrive already tagged. A flattened mark
+        // (pasted with its page, say) belongs to no layer, so it's left untagged.
+        if (opts.target && opts.target.layerId == null && !opts.target.flatten)
           opts.target.layerId = this.score.activeLayerId;
         stateChanged = true;
         this.score.inkChanged();
@@ -1116,9 +1117,11 @@ class Pg {
     // double-apply it on the next load, and would strand every mark dimmed if the
     // table were ever lost, with no way back. So the stored form is always the
     // mark's own intrinsic ink.
+    // A flattened mark's opacity is the exception: it's its own, fixed when it was
+    // flattened (see flattenObjects), so it's kept.
     let objs = this.canvas.getObjects();
     let saved = objs.map((obj) => obj.opacity);
-    for (let obj of objs) obj.opacity = 1;
+    for (let obj of objs) if (!obj.flatten) obj.opacity = 1;
     try {
       return toObject();
     } finally {
@@ -1176,8 +1179,17 @@ class Pg {
     // and — at save time — baked into the page as ordinary PDF content rather
     // than an editable stamp annotation (see toPdf / objToPdf). The objects stay
     // on the canvas, visually unchanged; they're just frozen. Cannot be undone.
+    // Flattened marks are page content, so they leave the layers (see freeze). Each
+    // one keeps its layer's ink as its own opacity, from here on fixed: the save
+    // multiplies it into the mark's own alpha, as it does a layer's ink for any other
+    // mark (see toPdf), so the page looks the same just after flattening as just before.
     if (!this.canvas) return; // page not inflated (e.g. flatten fired during a layout transition)
-    for (let obj of this.canvas.getObjects()) Pg.freeze(obj);
+    for (let obj of this.canvas.getObjects()) {
+      if (obj.flatten) continue; // flattened before: already out of the layers
+      obj.opacity = this.score.layerInk(obj.layerId);
+      Pg.freeze(obj);
+    }
+    this.applyLayers(); // a flattened mark goes to the bottom of the page, at full ink
     this.canvas.discardActiveObject();
     this.canvas.requestRenderAll();
     this.score.setDirty(true);
@@ -1193,7 +1205,12 @@ class Pg {
   static freeze(obj) {
     // Make a fabric object genuinely non-interactive, permanently: "flatten" is
     // never taken back off (unlike a layer lock, see setLocked).
+    // A flattened mark is page content that the next save writes into the pdf page
+    // (see toPdf), not an annotation, so it belongs to no layer: its tag is dropped,
+    // and applyLayers, sortLayers and the layer edits all pass it by. Its opacity is
+    // its own from then on, not derived from a layer (see flattenObjects, serialize).
     obj.flatten = true;
+    delete obj.layerId;
     Pg.setLocked(obj, true);
   }
 
@@ -1247,6 +1264,9 @@ class Pg {
     // untagged, and layerInk/sortLayers treat it as full ink on top.)
     let bottomId = this.score.layers[0]?.id;
     for (let obj of canvas.getObjects()) {
+      // A flattened mark belongs to no layer (see freeze): its opacity is its own,
+      // fixed when it was flattened, and no layer's ink changes it.
+      if (obj.flatten) continue;
       obj.layerId ??= bottomId;
       obj.opacity = this.score.layerInk(obj.layerId);
       // "flatten" wins: a flattened mark stays frozen whatever layer it sits on.
@@ -1264,9 +1284,11 @@ class Pg {
     // marks within one layer in the order they were drawn. Objects on a layer the
     // table doesn't know about sort to the top, matching layerInk's treatment of
     // them as fully visible - better a stranger on top than silently buried.
+    // Flattened marks (see freeze) sort below every layer: they're the page's own
+    // content, under all its annotations, just as they will be once saved.
     if (!canvas?.getObjects) return;
     let order = new Map(this.score.layers.map((l, i) => [l.id, i]));
-    let rank = (obj) => order.get(obj.layerId) ?? order.size;
+    let rank = (obj) => obj.flatten ? -1 : order.get(obj.layerId) ?? order.size;
     let objs = canvas._objects;
     let sorted = objs
       .map((obj, i) => ({ obj, i }))
@@ -1603,13 +1625,14 @@ class Pg {
 
     // WYSIWYG: a mark on a layer showing no ink is not written to the pdf at all.
     // Flattened marks are the exception - they are page content rather than
-    // annotations, so hidden+flattened is still flattened and still bakes.
+    // annotations, and belong to no layer (see Pg.freeze), so they always bake, at
+    // the opacity they kept when they were flattened (see flattenObjects).
     let skipped = (obj) => this.score.layerInk(obj.layerId) == 0 && !obj.flatten;
 
      // Process all top-level objects
     for (let obj of this.canvas.getObjects()) {
       if (skipped(obj)) continue;
-      layerAlpha = this.score.layerInk(obj.layerId);
+      layerAlpha = obj.flatten ? obj.opacity : this.score.layerInk(obj.layerId);
       await processObj(obj);
     }
 
@@ -2545,6 +2568,8 @@ class Score {
     // is untidy but harmless; only ids mean anything.
     let layers = this.layers;
     if (!layers.length) return; // no table: not the active score (e.g. the paste buffer)
+    // Flattened marks belong to no layer (see Pg.freeze), and bring none with them.
+    objs = objs.filter((obj) => !obj.flatten);
     let known = new Set(layers.map((l) => l.id));
     // Marks from a score that predates layers carry no tag at all. They are not
     // this score's ink either, so they get a layer of their own.
@@ -2598,6 +2623,7 @@ class Score {
     for (let pg of this.pgs) {
       let objs = pg.inflated ? pg.canvas.getObjects() : pg.json?.objects;
       for (let obj of objs ?? []) {
+        if (obj.flatten) continue; // page content, on no layer (see Pg.freeze)
         let id = obj.layerId ?? bottomId;
         counts.set(id, (counts.get(id) ?? 0) + 1);
       }
@@ -2614,7 +2640,8 @@ class Score {
     for (let pg of this.pgs) {
       let objs = pg.inflated ? pg.canvas.getObjects() : pg.json?.objects;
       if (!objs) continue;
-      for (let obj of objs) if ((obj.layerId ?? bottomId) == layerId) n++;
+      // Flattened marks are page content, on no layer (see Pg.freeze).
+      for (let obj of objs) if (!obj.flatten && (obj.layerId ?? bottomId) == layerId) n++;
     }
     return n;
   }
@@ -2665,7 +2692,8 @@ class Score {
     // since layerInk reads an unknown layer as full ink and sortLayers puts it on
     // top, they would reappear at full strength above everything.)
     let done = await this.walkPages((canvas) => {
-      let doomed = canvas.getObjects().filter((obj) => obj.layerId == layerId);
+      // A flattened mark has no layer (see Pg.freeze), so it's never among them.
+      let doomed = canvas.getObjects().filter((obj) => !obj.flatten && obj.layerId == layerId);
       if (!doomed.length) return false;
       canvas.remove(...doomed);
       return true;
@@ -2697,7 +2725,7 @@ class Score {
     let done = await this.walkPages((canvas) => {
       let hit = false;
       for (let obj of canvas.getObjects()) {
-        if (obj.layerId != layerId) continue;
+        if (obj.flatten || obj.layerId != layerId) continue; // flattened: on no layer (see Pg.freeze)
         if (bake != 1) Pg.bakeInk(obj, bake);
         obj.layerId = below.id;
         hit = true;
