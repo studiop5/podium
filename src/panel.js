@@ -1849,11 +1849,11 @@ class LayersPanel extends Panel {
     }
     /* The row a dragged row would merge into, once it has been held over it for a moment */
     .LayersPanel__row-merge {
-      /* Thick, and tinted inside: unmissable at a glance. In the theme's accent, the color that fills
-         its sliders (--color-accent is a plain grey in Light) */
-      outline: 0.3em solid var(--accent);
-      outline-offset: -0.3em;
-      background: color-mix(in srgb, var(--accent) 25%, var(--color-surface));
+      /* Quiet, and in the theme's greys: the dragged row turning see-through is what says "merge" (see
+         RowDrag.aim); this only says which row it would merge into */
+      outline: 0.15em solid var(--color-text-muted);
+      outline-offset: -0.15em;
+      background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface));
     }
     /* A dragged row off the panel: let go, and it's deleted (after asking). Shown by inverting the
        row's colors, which doesn't depend on hue: clear to the colorblind, and on a grey-scale screen */
@@ -2075,21 +2075,23 @@ class LayersPanel extends Panel {
     }
   }
 
-  // A layer's row, dragged (see ItemDrag, which lifts it, keeps it under the pointer and puts back
-  // its look on release). Among the rows, a gap opens where it would land: crossing the top or bottom
-  // quarter of another row moves the gap before or after it. Held for a moment over the middle of
-  // another row, it offers to merge into that layer (the row is outlined); off the panel, to delete
-  // (the dragged row turns red). Each asks first, on release (see LayersPanel.merge, delete).
+  // A layer's row, dragged (see ItemDrag, which lifts it out of the list and keeps it under the
+  // pointer). Among the rows, a gap opens where it would land: crossing the top or bottom quarter of
+  // another row moves the gap before or after it. Held for a moment over the middle of another row, it
+  // offers to merge into that layer (the dragged row turns see-through, and that row is outlined); off
+  // the panel, to delete (the dragged row is inverted). Each asks first, on release (see
+  // LayersPanel.merge, delete).
   static RowDrag = class extends ItemDrag {
     constructor(e, row, panel) {
       let box = getBox(row), next = row.nextSibling;
       super(e, row, panel.elm); // a drop outside the panel deletes the layer
       this.panel = panel;
       this.id = row.dataset.layerId;
-      // A row's width comes from the list: kept as it was, now it's out of it (and put back with the
-      // rest of its look, on release)
-      this.saved.width = row.style.width;
+      // A row's width comes from the list: kept as it was, now it's out of it
       row.style.width = box.width + "px";
+      // Opaque while it's moved, unlike ItemDrag's usual lifted look: it turns see-through only when a
+      // drop would merge it (see aim)
+      row.style.opacity = "1";
       this.gap = helm(`<div class="LayersPanel__gap"></div>`);
       panel.list.insertBefore(this.gap, next);
     }
@@ -2107,19 +2109,28 @@ class LayersPanel extends Panel {
     }
 
     aim(over) {
-      // The row the drag is over the middle of: held there for half a second, it's outlined as the
-      // layer a drop would merge into. Moving off it, or onto another, starts again.
+      // The row the drag is over the middle of: held there for half a second, a drop would merge into
+      // it. Then the dragged row turns see-through, showing the row beneath it, as the two layers would
+      // be seen as one; and that row is outlined. Moving off it, or onto another, starts again.
       if (over == this.over) return;
       clearTimeout(this.dwell);
       this.target?.classList.remove("LayersPanel__row-merge");
       this.target = null;
+      this.item.style.opacity = "1";
       this.over = over;
-      if (over) this.dwell = setTimeout(() => (this.target = over).classList.add("LayersPanel__row-merge"), 500);
+      if (over) this.dwell = setTimeout(() => {
+        (this.target = over).classList.add("LayersPanel__row-merge");
+        this.item.style.opacity = ".5";
+      }, 500);
     }
 
     up(cancelled) {
+      // The row stays lifted, as it was at the drop: see-through over the row it would merge into, or
+      // inverted off the panel, while a dialog asks. It isn't lowered (see ItemDrag.lower), as a Table
+      // page is, since it never goes back into the list: every ending below removes it (see settle), and
+      // the rows are rebuilt. Lowered, it fell behind the panel, where the dialog's question about it
+      // could be asked out of sight.
       clearTimeout(this.dwell);
-      this.lower();
       let { panel, item: row, gap, target } = this, layers = panel.layers;
       let layer = layers.find((l) => l.id == this.id);
       if (cancelled) return panel.settle(row, gap);

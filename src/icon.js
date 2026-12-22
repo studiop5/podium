@@ -587,9 +587,12 @@ Table:
 Text:
   `<text x="0" y="16" font-size="12px" fill="currentColor">Abc</text>` ,
 
+// A trash can with an X on it. The X is drawn, centred on the can's body at (10.8, 13.2): a ×
+// character was placed by the font's metrics, which differ from platform to platform, and sat off
+// centre on iOS.
 Trash:
   `<path fill-rule="evenodd" style="pointer-events:none;" transform="scale(.6) translate(6,8)" fill="#aaa" stroke-linecap="round" stroke="currentColor" stroke-width="0.8" d="M-4-2h32l-4 32h-24l-4-32l1-2h30l1 2M8-4v-3h8v3"/>
-  <text fill="currentColor" y="18" x="6" font-size="20px">\u00d7</text>
+  <path style="pointer-events:none;" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M8.2 10.6l5.2 5.2M13.4 10.6l-5.2 5.2"/>
   `,
 
 TuningFork:
