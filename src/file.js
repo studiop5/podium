@@ -1936,10 +1936,21 @@ class LocalFileView {
 
 /**
 class CameraView
-  The Copy panel's Camera tab: the camera's live picture, with a shutter button over
-  it. A tap on the shutter puts a still of the picture in the paste buffer, just as
-  opening an image file in the Local tab does, and closes the panel. The Copy panel
-  offers the tab only if the device has a camera (see CameraView.present).
+  The Camera tab of the Copy and Merge panels: the camera's live picture, with a
+  shutter button over it. The panels offer the tab only if the device has a camera
+  (see CameraView.present and OpenPanel.offerCamera in panel.js).
+
+  In Copy, a tap on the shutter puts a still of the picture in the paste buffer,
+  just as opening an image file in the Local tab does, and closes the panel.
+
+  In Merge, each tap adds a still, a "shot", to a strip below the picture, so a
+  run of pages can be photographed one after another. A tap on a shot in the strip
+  removes it. The strip's Merge button makes the shots into a pdf of one page per
+  shot, each page the shot's own shape, and hands that to the Merge cell as if it
+  were a pdf file that had been opened (see toPdf). From there, merging is as for
+  any pdf: the user taps the page to merge at, and the Merge dialog asks which pages.
+  The shots are kept on the Merge cell (cell.shots) until they're merged, so closing
+  the panel by mistake doesn't lose them: the next Merge panel shows them again.
 
   The camera runs only while the tab is showing. select() turns it on and deselect()
   turns it off; the panel calls deselect() when it's hidden, so the camera's light
@@ -1962,10 +1973,68 @@ class CameraView {
        amount (see .Flv-list__frame). */
     .Camera {
       position: relative;
+      display: flex;
+      flex-direction: column;
       width: 100%;
       height: calc(100% - 6.5em);
       background: #000;
       overflow: hidden;
+    }
+    /* The picture, with what's laid over it, takes what room the strip leaves. */
+    .Camera__view {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+    /* Merge's strip of shots, with the Merge button at its right end. The shots
+       scroll sideways when there are more than fit. */
+    .Camera__strip {
+      display: flex;
+      align-items: center;
+      height: 5em;
+      padding: 0 .4em;
+      gap: .4em;
+      background: var(--panel-bg);
+    }
+    .Camera__shots {
+      display: flex;
+      flex: 1;
+      gap: .4em;
+      height: 4.2em;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .Camera__shots::-webkit-scrollbar {
+      display: none;
+    }
+    .Camera__shots-empty {
+      align-items: center;
+      color: var(--label-color);
+      font-size: var(--font-size-sm);
+    }
+    .Camera__shot {
+      position: relative;
+      flex: none;
+      height: 100%;
+    }
+    .Camera__shot img {
+      height: 100%;
+      border-radius: .2em;
+      pointer-events: none;
+    }
+    /* The x on each shot says that a tap removes it. */
+    .Camera__shot::after {
+      content: "\\00d7";
+      position: absolute;
+      top: .1em;
+      right: .1em;
+      width: 1.1em;
+      height: 1.1em;
+      line-height: 1em;
+      text-align: center;
+      border-radius: 50%;
+      background: #0008;
+      color: #fff;
     }
     .Camera__video {
       display: block;
@@ -2049,13 +2118,32 @@ class CameraView {
     this.panel = panel;
     this.elm = helm(`
       <div class="Camera">
-        <video data-tag="video" class="Camera__video" playsinline autoplay></video>
-        <div data-tag="flash" class="Camera__flash"></div>
-        <div data-tag="message" class="Camera__message void"></div>
-        <div data-tag="picker" class="Camera__picker void"></div>
-        <div data-tag="shutter" class="Camera__shutter Camera__shutter-off" title="Take a photo"></div>
+        <div class="Camera__view">
+          <video data-tag="video" class="Camera__video" playsinline autoplay></video>
+          <div data-tag="flash" class="Camera__flash"></div>
+          <div data-tag="message" class="Camera__message void"></div>
+          <div data-tag="picker" class="Camera__picker void"></div>
+          <div data-tag="shutter" class="Camera__shutter Camera__shutter-off" title="Take a photo"></div>
+        </div>
+        <div data-tag="strip" class="Camera__strip void">
+          <div data-tag="shots" class="Camera__shots"></div>
+          <div data-tag="mergeButton"></div>
+        </div>
       </div>`);
     Object.assign(this, dataIndex("tag", this.elm));
+    // In the Merge panel, shots collect in the strip (see the class comment).
+    this.multi = panel.mode == "merge";
+    if (this.multi) {
+      this.strip.classList.remove("void");
+      let button = new ButtonGroup({}, { Merge: { svg: "Merge" } }, () => this.toPdf());
+      this.mergeButton.replaceWith(button.elm);
+      this.mergeButton = button.elm;
+      this.paintShots();
+      panel.listeners.push(listen(this.shots, "pointerup", (e) => {
+        let elm = e.target.closest(".Camera__shot");
+        if (elm) this.removeShot([...this.shots.children].indexOf(elm));
+      }));
+    }
     // iOS plays a video inline, without being asked by a tap, only if it's muted.
     // The camera's stream has no sound anyway (see start).
     this.video.muted = true;
@@ -2179,10 +2267,11 @@ class CameraView {
   }
 
   snap() {
-    // Put a still of the camera's picture in the paste buffer, scaled down to
-    // CameraView.maxSide, then flash the picture white and close the panel. The
-    // still is taken from the video, the same picture the user sees, so it isn't
-    // mirrored even if the camera faces the user.
+    // Take a still of the camera's picture, scaled down to CameraView.maxSide, and
+    // flash the picture white to say it was taken. In Copy, the still goes to the
+    // paste buffer and the panel closes when the flash has faded; in Merge, it's
+    // added to the strip. The still is taken from the video, the same picture the
+    // user sees, so it isn't mirrored even if the camera faces the user.
     let { videoWidth: width, videoHeight: height } = this.video;
     if (!this.stream || !width) return;
     let scale = Math.min(1, CameraView.maxSide / Math.max(width, height));
@@ -2190,17 +2279,91 @@ class CameraView {
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     canvas.getContext("2d").drawImage(this.video, 0, 0, canvas.width, canvas.height);
-    _menu_.setPasteObj(canvas.toDataURL("image/jpeg", 0.85), "image/jpeg");
-    toast("Photo copied");
-    // The flash says the photo was taken; the panel closes when the flash has faded.
-    // Without animation, animMs gives 0 and the panel closes at once.
+    // Without animation, animMs gives 0: there's no flash, and Copy's panel closes at once.
     let ms = animMs(300);
     this.flash.style.transition = "none";
     this.flash.style.opacity = "1";
     this.flash.offsetWidth; // Make the browser apply the opacity before the transition starts.
     this.flash.style.transition = `opacity ${ms}ms ease-out`;
     this.flash.style.opacity = "0";
+    if (this.multi) {
+      canvas.toBlob((blob) => {
+        if (blob) this.addShot({ blob, url: URL.createObjectURL(blob), width: canvas.width, height: canvas.height });
+      }, "image/jpeg", 0.85);
+      return;
+    }
+    _menu_.setPasteObj(canvas.toDataURL("image/jpeg", 0.85), "image/jpeg");
+    toast("Photo copied");
     delayMs(ms, () => this.panel.hide());
+  }
+
+  get shotList() {
+    // The Merge cell's shots, in page order, each {blob, url, width, height}: the
+    // still as a JPEG blob, an object url of it that the strip's thumbnail shows, and
+    // its size in pixels. Kept on the cell, not here, so they outlive this panel.
+    let cell = _menu_.rings.page.cells.merge;
+    return (cell.shots ??= []);
+  }
+
+  addShot(shot) {
+    // Add @shot to the end of the strip, and scroll the strip to show it.
+    this.shotList.push(shot);
+    this.paintShots();
+    this.shots.scrollLeft = this.shots.scrollWidth;
+  }
+
+  removeShot(index) {
+    // Remove the shot at @index in the strip, and free its object url.
+    let [shot] = this.shotList.splice(index, 1);
+    if (shot) URL.revokeObjectURL(shot.url);
+    this.paintShots();
+  }
+
+  paintShots() {
+    // Show the shots in the strip. With none, the strip says how to take one, and
+    // the Merge button is hidden, as there's nothing to merge.
+    let shots = this.shotList;
+    this.shots.replaceChildren(...shots.map((shot) => helm(`<div class="Camera__shot"><img src="${shot.url}"></div>`)));
+    this.shots.classList.toggle("Camera__shots-empty", !shots.length);
+    if (!shots.length) this.shots.textContent = "Tap the shutter for each page";
+    this.mergeButton.style.visibility = shots.length ? "visible" : "hidden";
+  }
+
+  async toPdf() {
+    // Make the shots into a pdf of one page per shot, in the strip's order, and hand
+    // it to the Merge cell, as opening a pdf file does (see activateMerge). Each page
+    // has its shot's shape, as large as fits in the score's frame (see class Pg in
+    // score.js), so a photo page never makes the frame bigger. The shots are then
+    // done with, and the panel closes so the user can tap the page to merge at.
+    let shots = this.shotList;
+    // A second tap on Merge while the pdf is being made would make it twice.
+    if (!shots.length || this.merging) return;
+    this.merging = true;
+    try { await this.mergeShots(shots); }
+    finally { this.merging = false; }
+  }
+
+  async mergeShots(shots) {
+    // The work of toPdf, for @shots (see there).
+    let { PDFDocument } = PDFLib;
+    let doc = await PDFDocument.create();
+    // Letter size, if there's no score to fit to.
+    let frameWidth = _score_?.maxWidth || 612, frameHeight = _score_?.maxHeight || 792;
+    for (let shot of shots) {
+      let image = await doc.embedJpg(await shot.blob.arrayBuffer());
+      let scale = Math.min(frameWidth / shot.width, frameHeight / shot.height);
+      let width = shot.width * scale, height = shot.height * scale;
+      doc.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
+    }
+    let pdfData = await doc.save();
+    let pdf = await checkMergePdf(pdfData);
+    if (!pdf) return;
+    let name = shots.length == 1 ? "1 photo" : `${shots.length} photos`;
+    shots.forEach((shot) => URL.revokeObjectURL(shot.url));
+    shots.length = 0;
+    this.paintShots();
+    activateMerge(pdf, name);
+    this.panel.hide();
   }
 
   fail(error) {

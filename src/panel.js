@@ -1345,6 +1345,17 @@ class OpenPanel extends FilePanel {
     this.tabView = new TabView(this, "Recent", ...fileSources);
     this.body.append(this.tabView.elm);
     for (let title in this.tabView.tabs) this.wireTab(title);
+    // A camera plugged in while the panel is open gets its tab at once. The browser
+    // fires devicechange when a camera (or any other media device) comes or goes.
+    if (navigator.mediaDevices)
+      this.listeners.push(listen(navigator.mediaDevices, "devicechange", () => this.offerCamera()));
+  }
+
+  get camera() {
+    // Whether this panel offers a Camera tab: Copy (a photo to paste) and Merge
+    // (photos as pages) do; Open doesn't. It's a getter because the subclasses set
+    // mode only after this class's constructor has run.
+    return this.mode == "copy" || this.mode == "merge";
   }
 
   wireTab(title) {
@@ -1374,17 +1385,6 @@ class OpenPanel extends FilePanel {
     };
     tab.onDeselect = (tab) => tab.view?.deselect?.();
   }
-}
-
-class CopyPanel extends OpenPanel {
-  constructor(cell) {
-    super(cell);
-    this.mode = "copy";
-    // A camera plugged in while the panel is open gets its tab at once. The browser
-    // fires devicechange when a camera (or any other media device) comes or goes.
-    if (navigator.mediaDevices)
-      this.listeners.push(listen(navigator.mediaDevices, "devicechange", () => this.offerCamera()));
-  }
 
   show() {
     // Look for a camera each time the panel is shown, not only when it's built: a
@@ -1395,10 +1395,11 @@ class CopyPanel extends OpenPanel {
   }
 
   offerCamera() {
-    // Add a Camera tab, right after Local, if the device has a camera and the panel
-    // has no Camera tab yet. Finding out is asynchronous, so the tab may join a moment
-    // after the panel shows. A camera unplugged later keeps its tab, which then says
-    // there's no camera (see CameraView.fail).
+    // Add a Camera tab, right after Local, if this panel offers one (see camera), the
+    // device has a camera, and the panel has no Camera tab yet. Finding out is
+    // asynchronous, so the tab may join a moment after the panel shows. A camera
+    // unplugged later keeps its tab, which then says there's no camera (see CameraView.fail).
+    if (!this.camera) return;
     CameraView.present().then((present) => {
       if (!present || this.tabView.tabs.Camera) return;
       this.tabView.addTab("Camera", "Local");
@@ -1415,12 +1416,21 @@ class CopyPanel extends OpenPanel {
   }
 }
 
+class CopyPanel extends OpenPanel {
+  constructor(cell) {
+    super(cell);
+    this.mode = "copy";
+  }
+}
+
 
 class MergePanel extends OpenPanel {
   mode = "merge";
 
   hidden() {
-    // If the panel closes without a file being selected, deactivate (and unlock) the cell
+    super.hidden();
+    // If the panel closes without a file being chosen (or photos merged), deactivate
+    // (and unlock) the cell
     if (!this.cell.pdfData) _menu_.activateCell(null, _menu_.rings.page);
   }
 }
