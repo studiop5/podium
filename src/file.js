@@ -1952,6 +1952,19 @@ class CameraView
   The shots are kept on the Merge cell (cell.shots) until they're merged, so closing
   the panel by mistake doesn't lose them: the next Merge panel shows them again.
 
+  Two buttons sit over the top of the picture, in both panels. At the left, the
+  mode cycles Color, Grey and Scan (see develop): Scan makes a photo of a page look
+  like a photocopy, the paper white and the ink black. At the right, the guide
+  cycles None, Grid and Page (see paintGuide). Grid lays thin lines over the whole
+  picture, two across and two down at its thirds, to help hold the page square-on
+  with its staves level; it's only on the screen, never in the still. Page shows a
+  frame in the shape of the score's pages, with the same lines inside it, and a
+  still keeps only what's inside the frame: a page photographed to fit the frame
+  becomes a page the shape of the score's own, so merging it doesn't change the
+  score's frame (see class Pg in score.js). The live picture shows the mode
+  roughly, by a CSS filter; the still is worked on pixel by pixel. Both settings are
+  remembered in localStorage ("podium-camera-mode" and "podium-camera-guide").
+
   The camera runs only while the tab is showing. select() turns it on and deselect()
   turns it off; the panel calls deselect() when it's hidden, so the camera's light
   never stays on behind a closed panel.
@@ -1980,11 +1993,13 @@ class CameraView {
       background: #000;
       overflow: hidden;
     }
-    /* The picture, with what's laid over it, takes what room the strip leaves. */
+    /* The picture, with what's laid over it, takes what room the strip leaves. It
+       clips, so the dimming around the Page guide (.Camera__guide-page) stays on it. */
     .Camera__view {
       position: relative;
       flex: 1;
       min-height: 0;
+      overflow: hidden;
     }
     /* Merge's strip of shots, with the Merge button at its right end. The shots
        scroll sideways when there are more than fit. */
@@ -2093,6 +2108,56 @@ class CameraView {
     .Camera__message a {
       color: #fff;
     }
+    /* The live picture's rough likeness of the mode (see develop for the real thing). */
+    .Camera__video-grey {
+      filter: grayscale(1);
+    }
+    .Camera__video-scan {
+      filter: grayscale(1) contrast(1.7) brightness(1.15);
+    }
+    /* The mode and Guide buttons, at the picture's top corners, either side of the
+       camera drop-down. The row itself lets taps through to the picture. */
+    .Camera__controls {
+      position: absolute;
+      top: .6em;
+      left: .6em;
+      right: .6em;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .Camera__controls > * {
+      pointer-events: auto;
+    }
+    /* The grid lies over the picture itself, not the black bars beside it. Its
+       lines are white, edged with a dark shadow, so they show against white paper
+       as well as a dark room. */
+    .Camera__guide {
+      position: absolute;
+      pointer-events: none;
+    }
+    .Camera__guide > div {
+      position: absolute;
+      background: #fffc;
+      box-shadow: 0 0 1px 1px #0005;
+    }
+    .Camera__guide-across {
+      left: 0;
+      right: 0;
+      height: 1px;
+    }
+    .Camera__guide-down {
+      top: 0;
+      bottom: 0;
+      width: 1px;
+    }
+    /* The Page guide's frame: a white outline, with the picture outside it dimmed,
+       as that part isn't kept. */
+    .Camera__guide-page {
+      box-sizing: border-box;
+      border: .15em solid #fff;
+      box-shadow: 0 0 0 100vmax #0005;
+    }
   `
   );
 
@@ -2100,6 +2165,12 @@ class CameraView {
   // 4000px or more, which would add megabytes to the score for each still, and is
   // far more than a page needs to look sharp.
   static maxSide = 2000;
+
+  // The modes, in the order the mode button cycles through them (see develop).
+  static modes = ["Color", "Grey", "Scan"];
+
+  // The guides, in the order the guide button cycles through them (see paintGuide).
+  static guides = ["None", "Grid", "Page"];
 
   static async present() {
     // Resolve to whether the device has a camera, as far as the browser will say
@@ -2120,8 +2191,18 @@ class CameraView {
       <div class="Camera">
         <div class="Camera__view">
           <video data-tag="video" class="Camera__video" playsinline autoplay></video>
+          <div data-tag="guide" class="Camera__guide void">
+            <div class="Camera__guide-across" style="top:33.33%"></div>
+            <div class="Camera__guide-across" style="top:66.67%"></div>
+            <div class="Camera__guide-down" style="left:33.33%"></div>
+            <div class="Camera__guide-down" style="left:66.67%"></div>
+          </div>
           <div data-tag="flash" class="Camera__flash"></div>
           <div data-tag="message" class="Camera__message void"></div>
+          <div data-tag="controls" class="Camera__controls">
+            <div data-tag="modeButton"></div>
+            <div data-tag="guideButton"></div>
+          </div>
           <div data-tag="picker" class="Camera__picker void"></div>
           <div data-tag="shutter" class="Camera__shutter Camera__shutter-off" title="Take a photo"></div>
         </div>
@@ -2155,9 +2236,39 @@ class CameraView {
     panel.listeners.push(
       listen(this.video, "playing", () => {
         if (this.stream) this.shutter.classList.remove("Camera__shutter-off");
+        this.paintGuide(); // Only now is the picture's size known.
       }),
-      listen(this.shutter, "pointerup", () => this.snap())
+      listen(this.shutter, "pointerup", () => this.snap()),
+      listen(window, "resize", () => this.paintGuide())
     );
+
+    // The mode button shows the current mode; a tap moves it on to the next.
+    this.settings = {
+      mode: localStorage.getItem("podium-camera-mode") || "Color",
+      guide: localStorage.getItem("podium-camera-guide") || "None",
+    };
+    if (!CameraView.modes.includes(this.settings.mode)) this.settings.mode = "Color";
+    if (!CameraView.guides.includes(this.settings.guide)) this.settings.guide = "None";
+    let modes = new ButtonGroup(this.settings, Object.fromEntries(CameraView.modes.map((mode) =>
+      [mode, { svg: mode + " Mode", toggle: "mode" }])), (_e, _prop, tag) => {
+      let modeList = CameraView.modes;
+      this.settings.mode = modeList[(modeList.indexOf(tag) + 1) % modeList.length];
+      localStorage.setItem("podium-camera-mode", this.settings.mode);
+      modes.refresh();
+      this.paintMode();
+    });
+    this.modeButton.replaceWith(modes.elm);
+    // The guide button likewise shows the current guide, and a tap moves it on.
+    let guides = new ButtonGroup(this.settings, Object.fromEntries(CameraView.guides.map((guide) =>
+      [guide, { svg: "Camera " + guide, toggle: "guide" }])), (_e, _prop, tag) => {
+      let guideList = CameraView.guides;
+      this.settings.guide = guideList[(guideList.indexOf(tag) + 1) % guideList.length];
+      localStorage.setItem("podium-camera-guide", this.settings.guide);
+      guides.refresh();
+      this.paintGuide();
+    });
+    this.guideButton.replaceWith(guides.elm);
+    this.paintMode();
   }
 
   select() {
@@ -2173,6 +2284,125 @@ class CameraView {
     this.stream = null;
     this.video.srcObject = null;
     this.shutter.classList.add("Camera__shutter-off");
+  }
+
+  paintMode() {
+    // Show the mode on the live picture, roughly (see the CSS above).
+    let mode = this.settings.mode;
+    this.video.classList.toggle("Camera__video-grey", mode == "Grey");
+    this.video.classList.toggle("Camera__video-scan", mode == "Scan");
+  }
+
+  pageRect() {
+    // The Page guide's frame, in the video's own pixels: the largest rectangle in the
+    // shape of the score's pages (its frame: see class Pg in score.js) that fits in
+    // the picture with a margin of 3% all round, centered. The margin leaves room to
+    // see the page's edges inside the frame.
+    let { videoWidth: vw, videoHeight: vh } = this.video;
+    let shape = (_score_?.maxWidth || 612) / (_score_?.maxHeight || 792); // width / height; Letter without a score
+    let width = Math.min(vw * 0.94, vh * 0.94 * shape), height = width / shape;
+    return { x: (vw - width) / 2, y: (vh - height) / 2, width, height };
+  }
+
+  keptRect() {
+    // The part of the picture a still keeps, in the video's own pixels (see snap):
+    // what's inside the frame with the Page guide, else all of it.
+    let { videoWidth: width, videoHeight: height } = this.video;
+    return this.settings.guide == "Page" ? this.pageRect() : { x: 0, y: 0, width, height };
+  }
+
+  paintGuide() {
+    // Show the guide over the picture, or hide it. The guide's lines are at the
+    // thirds of its box, which is the kept part of the picture (see keptRect): all
+    // of it for Grid, the frame for Page. The picture is scaled to fit the video
+    // element and centered in it (object-fit: contain), with black bars at its sides
+    // or above and below, so the box is placed by the same scale and offset.
+    let { videoWidth: vw, videoHeight: vh, clientWidth: ew, clientHeight: eh } = this.video;
+    let guide = this.settings.guide;
+    let show = guide != "None" && vw > 0 && ew > 0;
+    this.guide.classList.toggle("void", !show);
+    if (!show) return;
+    this.guide.classList.toggle("Camera__guide-page", guide == "Page");
+    let scale = Math.min(ew / vw, eh / vh);
+    let left = (ew - vw * scale) / 2, top = (eh - vh * scale) / 2;
+    let { x, y, width, height } = this.keptRect();
+    Object.assign(this.guide.style, {
+      left: left + x * scale + "px",
+      top: top + y * scale + "px",
+      width: width * scale + "px",
+      height: height * scale + "px",
+    });
+  }
+
+  static develop(canvas, mode) {
+    // Work @canvas's picture over for @mode, in place. Color leaves it as it is.
+    // Grey keeps only each pixel's brightness (its luminance, as the eye weighs red,
+    // green and blue). Scan makes a photo of a page look like a photocopy:
+    //   1. The paper's brightness is found region by region: the picture is cut into
+    //      a grid of cells, and a cell's paper is its 90th-percentile brightness,
+    //      since most of any part of a page is paper, even among the notes. A cell's
+    //      paper is then raised to the brightest of its neighbors', so a cell crowded
+    //      with ink still finds the paper around it.
+    //   2. Each pixel's brightness is divided by its paper's, which is smoothly
+    //      interpolated between the cells' centers. That evens out a shadow across
+    //      the page, or a lamp's yellow: paper comes out near 1, ink well below.
+    //   3. That's mapped to black and white with a ramp: below 0.45 of the paper's
+    //      brightness is black, above 0.78 white, and between is grey, which keeps
+    //      the ink's edges smooth. A white point well below 1 also clears the
+    //      speckle that a camera's noise makes in a shadow, where the paper is dim.
+    if (mode != "Grey" && mode != "Scan") return;
+    let { width, height } = canvas;
+    let context = canvas.getContext("2d");
+    let image = context.getImageData(0, 0, width, height), data = image.data;
+    let lum = new Uint8ClampedArray(width * height);
+    for (let i = 0, j = 0; j < lum.length; i += 4, j++)
+      lum[j] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    let out = lum;
+    if (mode == "Scan") {
+      // 1. The grid of the paper's brightness, about 40 cells across the longer side.
+      let cell = Math.max(8, Math.round(Math.max(width, height) / 40));
+      let cols = Math.ceil(width / cell), rows = Math.ceil(height / cell);
+      let paper = new Float32Array(cols * rows);
+      let histogram = new Uint32Array(256);
+      for (let row = 0; row < rows; row++)
+        for (let col = 0; col < cols; col++) {
+          histogram.fill(0);
+          let x1 = Math.min(width, (col + 1) * cell), y1 = Math.min(height, (row + 1) * cell), count = 0;
+          for (let y = row * cell; y < y1; y++)
+            for (let x = col * cell; x < x1; x++, count++) histogram[lum[y * width + x]]++;
+          let rank = count * 0.9, level = 0;
+          for (let sum = 0; level < 255 && (sum += histogram[level]) < rank; level++);
+          paper[row * cols + col] = level;
+        }
+      let raised = new Float32Array(paper.length);
+      for (let row = 0; row < rows; row++)
+        for (let col = 0; col < cols; col++) {
+          let most = 0;
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) {
+              let r = row + dy, c = col + dx;
+              if (r >= 0 && r < rows && c >= 0 && c < cols) most = Math.max(most, paper[r * cols + c]);
+            }
+          raised[row * cols + col] = Math.max(most, 1); // Never 0: it's divided by.
+        }
+      // 2 and 3. Each pixel against its paper, interpolated between cell centers.
+      out = new Uint8ClampedArray(lum.length);
+      let black = 0.45, white = 0.78;
+      for (let y = 0; y < height; y++) {
+        let fy = Math.min(Math.max((y + 0.5) / cell - 0.5, 0), rows - 1);
+        let r0 = Math.floor(fy), r1 = Math.min(r0 + 1, rows - 1), ty = fy - r0;
+        for (let x = 0; x < width; x++) {
+          let fx = Math.min(Math.max((x + 0.5) / cell - 0.5, 0), cols - 1);
+          let c0 = Math.floor(fx), c1 = Math.min(c0 + 1, cols - 1), tx = fx - c0;
+          let top = raised[r0 * cols + c0] * (1 - tx) + raised[r0 * cols + c1] * tx;
+          let bottom = raised[r1 * cols + c0] * (1 - tx) + raised[r1 * cols + c1] * tx;
+          let ratio = lum[y * width + x] / (top * (1 - ty) + bottom * ty);
+          out[y * width + x] = 255 * (ratio - black) / (white - black); // Uint8ClampedArray clamps to 0..255.
+        }
+      }
+    }
+    for (let i = 0, j = 0; j < out.length; i += 4, j++) data[i] = data[i + 1] = data[i + 2] = out[j];
+    context.putImageData(image, 0, 0);
   }
 
   remembered() {
@@ -2272,13 +2502,15 @@ class CameraView {
     // paste buffer and the panel closes when the flash has faded; in Merge, it's
     // added to the strip. The still is taken from the video, the same picture the
     // user sees, so it isn't mirrored even if the camera faces the user.
-    let { videoWidth: width, videoHeight: height } = this.video;
-    if (!this.stream || !width) return;
+    if (!this.stream || !this.video.videoWidth) return;
+    // The part of the picture to keep, in the video's own pixels (see keptRect).
+    let { x, y, width, height } = this.keptRect();
     let scale = Math.min(1, CameraView.maxSide / Math.max(width, height));
     let canvas = document.createElement("canvas");
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
-    canvas.getContext("2d").drawImage(this.video, 0, 0, canvas.width, canvas.height);
+    canvas.getContext("2d").drawImage(this.video, x, y, width, height, 0, 0, canvas.width, canvas.height);
+    CameraView.develop(canvas, this.settings.mode);
     // Without animation, animMs gives 0: there's no flash, and Copy's panel closes at once.
     let ms = animMs(300);
     this.flash.style.transition = "none";
