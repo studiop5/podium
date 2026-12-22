@@ -58,7 +58,7 @@ import {
   unlisten,
 } from "./common.js";
 import { iconPaths } from "./icon.js";
-import { escapeHtml, FileSrc, FileListView, FileSystemView, LocalFileView } from "./file.js";
+import { CameraView, escapeHtml, FileSrc, FileListView, FileSystemView, LocalFileView } from "./file.js";
 import { Layout } from "./layout.js";
 import { Score } from "./score.js";
 import { smuflTable } from "./smufl.js";
@@ -1344,28 +1344,35 @@ class OpenPanel extends FilePanel {
     let fileSources = Object.entries(Score.sources).filter(([key]) => key !== "url").map(([, value]) => value);
     this.tabView = new TabView(this, "Recent", ...fileSources);
     this.body.append(this.tabView.elm);
-    for (let title in this.tabView.tabs) {
-      let tab = this.tabView.tabs[title];
-      tab.onSelect = async (tab) => {
-        if (!tab.view) {
-          try {
-            if (title == "Recent") tab.view = new FileListView(this);
-            else if (title == "Local") tab.view = new LocalFileView(this);
-            else
-              tab.view = new FileSystemView(
-                title,
-                await FileSrc.get(title),
-                this
-              );
-            tab.face.append(tab.view.elm);
-          } catch (err) {
-            tab.view = null;
-            return;
-          }
+    for (let title in this.tabView.tabs) this.wireTab(title);
+  }
+
+  wireTab(title) {
+    // Give the tab named @title its view, built the first time the tab is chosen, and
+    // tell the view when the tab is chosen or left. Only the Camera's view acts on
+    // being left: it turns the camera off.
+    let tab = this.tabView.tabs[title];
+    tab.onSelect = async (tab) => {
+      if (!tab.view) {
+        try {
+          if (title == "Recent") tab.view = new FileListView(this);
+          else if (title == "Local") tab.view = new LocalFileView(this);
+          else if (title == "Camera") tab.view = new CameraView(this);
+          else
+            tab.view = new FileSystemView(
+              title,
+              await FileSrc.get(title),
+              this
+            );
+          tab.face.append(tab.view.elm);
+        } catch (err) {
+          tab.view = null;
+          return;
         }
-        tab.view.select(this.tabView, tab);
-      };
-    }
+      }
+      tab.view.select(this.tabView, tab);
+    };
+    tab.onDeselect = (tab) => tab.view?.deselect?.();
   }
 }
 
@@ -1373,6 +1380,38 @@ class CopyPanel extends OpenPanel {
   constructor(cell) {
     super(cell);
     this.mode = "copy";
+    // A camera plugged in while the panel is open gets its tab at once. The browser
+    // fires devicechange when a camera (or any other media device) comes or goes.
+    if (navigator.mediaDevices)
+      this.listeners.push(listen(navigator.mediaDevices, "devicechange", () => this.offerCamera()));
+  }
+
+  show() {
+    // Look for a camera each time the panel is shown, not only when it's built: a
+    // hidden panel is kept, and a camera may have been plugged in since.
+    super.show();
+    this.offerCamera();
+    return this;
+  }
+
+  offerCamera() {
+    // Add a Camera tab, right after Local, if the device has a camera and the panel
+    // has no Camera tab yet. Finding out is asynchronous, so the tab may join a moment
+    // after the panel shows. A camera unplugged later keeps its tab, which then says
+    // there's no camera (see CameraView.fail).
+    CameraView.present().then((present) => {
+      if (!present || this.tabView.tabs.Camera) return;
+      this.tabView.addTab("Camera", "Local");
+      this.wireTab("Camera");
+    });
+  }
+
+  hidden() {
+    // Turn the camera off while the panel is hidden or closed, so its light doesn't
+    // stay on behind a panel nobody can see. If the Camera tab is still the chosen
+    // one when the panel is shown again, FilePanel.show re-chooses it, which turns
+    // the camera back on.
+    this.tabView.tabs.Camera?.view?.deselect();
   }
 }
 

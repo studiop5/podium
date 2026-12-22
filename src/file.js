@@ -20,10 +20,10 @@
   <https://www.gnu.org/licenses/>.
 **/
 
-export { checkUnsaved, escapeHtml, FileSrc, FileListView, FileSystemView, LocalFileView };
-import { animMs, css, ButtonGroup, clamp, clearChildren, dataIndex, delay, Drag, getBox, helm, iconSvg, listen, dialog, noTranslate, Schedule, strToHash, toast, unlisten } from "./common.js";
+export { CameraView, checkUnsaved, escapeHtml, FileSrc, FileListView, FileSystemView, LocalFileView };
+import { animMs, css, ButtonGroup, clamp, clearChildren, dataIndex, delay, delayMs, Drag, getBox, helm, iconSvg, listen, dialog, noTranslate, Schedule, strToHash, toast, unlisten } from "./common.js";
 import { Score } from "./score.js";
-import { panels } from "./panel.js";
+import { panels, Select } from "./panel.js";
 // -skip
 
 let bytesToBase64DataUrl = async (bytes, type = "application/octet-stream") => {
@@ -1931,6 +1931,289 @@ class LocalFileView {
       this.panel.hide();
       _shade_.onCancel = null;
     }
+  }
+}
+
+/**
+class CameraView
+  The Copy panel's Camera tab: the camera's live picture, with a shutter button over
+  it. A tap on the shutter puts a still of the picture in the paste buffer, just as
+  opening an image file in the Local tab does, and closes the panel. The Copy panel
+  offers the tab only if the device has a camera (see CameraView.present).
+
+  The camera runs only while the tab is showing. select() turns it on and deselect()
+  turns it off; the panel calls deselect() when it's hidden, so the camera's light
+  never stays on behind a closed panel.
+
+  The camera chosen is remembered in localStorage ("podium-camera") by its deviceId
+  and its name (label). The id is what the browser asks for, but some browsers
+  (Safari) give a camera a new id each session, so the name is the fallback. On a
+  first visit, the back camera ("environment") is asked for, as the one a tablet
+  would point at a page. This choice is kept apart from the Review tool's, which
+  wants the camera facing the player.
+**/
+class CameraView {
+  static css = css(
+    "CameraView",
+    `
+    /* A tab's face is as tall as the whole panel, header included, so the picture
+       is made shorter by the room the panel's header and its row of tabs take, to
+       end at the panel's bottom. The Recent tab's list does the same, by the same
+       amount (see .Flv-list__frame). */
+    .Camera {
+      position: relative;
+      width: 100%;
+      height: calc(100% - 6.5em);
+      background: #000;
+      overflow: hidden;
+    }
+    .Camera__video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    /* A white ring around a see-through disc, as on a phone's camera, which shows
+       against any picture behind it. */
+    .Camera__shutter {
+      position: absolute;
+      left: 50%;
+      bottom: 1em;
+      width: 4em;
+      height: 4em;
+      margin-left: -2em;
+      box-sizing: border-box;
+      border-radius: 50%;
+      border: .3em solid #fff;
+      background: #fff6;
+      box-shadow: 0 0 .4em #0008;
+    }
+    .Camera__shutter:active {
+      background: #fff;
+    }
+    /* Until the camera's picture is showing, there's nothing to take. */
+    .Camera__shutter-off {
+      opacity: .3;
+      pointer-events: none;
+    }
+    .Camera__flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .Camera__picker {
+      position: absolute;
+      top: .6em;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14em;
+    }
+    .Camera__message {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2em;
+      text-align: center;
+      color: #fff;
+    }
+    .Camera__message a {
+      color: #fff;
+    }
+  `
+  );
+
+  // A still's longer side, in pixels, at most. A camera's full picture can be
+  // 4000px or more, which would add megabytes to the score for each still, and is
+  // far more than a page needs to look sharp.
+  static maxSide = 2000;
+
+  static async present() {
+    // Resolve to whether the device has a camera, as far as the browser will say
+    // without asking permission: enumerateDevices() lists a camera before
+    // permission is given, only without its name. There's no mediaDevices at all
+    // on a page that isn't secure (https), and then there's no camera to offer.
+    try {
+      let devices = (await navigator.mediaDevices?.enumerateDevices?.()) ?? [];
+      return devices.some((device) => device.kind == "videoinput");
+    } catch (err) {
+      return false;
+    }
+  }
+
+  constructor(panel) {
+    this.panel = panel;
+    this.elm = helm(`
+      <div class="Camera">
+        <video data-tag="video" class="Camera__video" playsinline autoplay></video>
+        <div data-tag="flash" class="Camera__flash"></div>
+        <div data-tag="message" class="Camera__message void"></div>
+        <div data-tag="picker" class="Camera__picker void"></div>
+        <div data-tag="shutter" class="Camera__shutter Camera__shutter-off" title="Take a photo"></div>
+      </div>`);
+    Object.assign(this, dataIndex("tag", this.elm));
+    // iOS plays a video inline, without being asked by a tap, only if it's muted.
+    // The camera's stream has no sound anyway (see start).
+    this.video.muted = true;
+    this.stream = null;
+    // Counts the starts and stops of the camera. A start that's still waiting for
+    // the camera when the tab is left (or chosen again) finds the count changed,
+    // and turns off the camera it gets instead of showing it.
+    this.turn = 0;
+    panel.listeners.push(
+      listen(this.video, "playing", () => {
+        if (this.stream) this.shutter.classList.remove("Camera__shutter-off");
+      }),
+      listen(this.shutter, "pointerup", () => this.snap())
+    );
+  }
+
+  select() {
+    // The tab was chosen, or the panel was shown again with this tab chosen.
+    if (!this.stream) this.start();
+    return false;
+  }
+
+  deselect() {
+    // The tab was left, or the panel hidden: turn the camera off.
+    this.turn++;
+    this.stream?.getTracks().forEach((track) => track.stop());
+    this.stream = null;
+    this.video.srcObject = null;
+    this.shutter.classList.add("Camera__shutter-off");
+  }
+
+  remembered() {
+    // The camera chosen last time, as {id, label}, or null.
+    try { return JSON.parse(localStorage.getItem("podium-camera")); }
+    catch (err) { return null; }
+  }
+
+  async cameras() {
+    // The device's cameras. Their names (labels) are blank until the user has
+    // allowed this site to use the camera.
+    let devices = await navigator.mediaDevices.enumerateDevices();
+    return devices.filter((device) => device.kind == "videoinput");
+  }
+
+  async start(deviceId = null) {
+    // Turn the camera on and show its picture. @deviceId names the camera to use;
+    // without it, the camera chosen last time is found among the device's cameras
+    // (see the class comment), or else the back camera is asked for.
+    let turn = ++this.turn;
+    let saved = this.remembered();
+    if (!deviceId && saved) {
+      let cameras = await this.cameras();
+      let camera = cameras.find((camera) => camera.deviceId && camera.deviceId == saved.id) ??
+                   cameras.find((camera) => camera.label && camera.label == saved.label);
+      deviceId = camera?.deviceId;
+    }
+    // Ask for a big picture: a still is only as sharp as the camera's video, and
+    // snap() scales it down afterwards. Everything is "ideal" rather than "exact",
+    // so a camera that can't do it gives what it can, rather than failing.
+    let video = { width: { ideal: 4096 }, height: { ideal: 3072 } };
+    if (deviceId) video.deviceId = { ideal: deviceId };
+    else video.facingMode = { ideal: "environment" };
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+    } catch (error) {
+      if (turn == this.turn) this.fail(error);
+      return;
+    }
+    if (turn != this.turn) { // The tab was left while the camera was coming on.
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    this.stream = stream;
+    this.message.classList.add("void");
+    this.video.srcObject = stream;
+    this.video.play().catch(() => {}); // autoplay starts it too; this is for browsers that wait to be asked.
+
+    // Now that the user has allowed the camera, the cameras' names are known.
+    let cameras = await this.cameras();
+    if (turn != this.turn) return;
+    let current = stream.getVideoTracks()[0]?.getSettings().deviceId;
+    // A browser that gave no ids before permission (Safari) can't have been asked for
+    // the camera remembered by name. If that camera is here, but isn't the one that
+    // came on, switch to it. This happens at most once a session: its id is saved below.
+    if (!deviceId && saved?.label) {
+      let camera = cameras.find((camera) => camera.label == saved.label);
+      if (camera && camera.deviceId != current) {
+        this.deselect();
+        return this.start(camera.deviceId);
+      }
+    }
+    let camera = cameras.find((camera) => camera.deviceId == current);
+    if (camera) localStorage.setItem("podium-camera", JSON.stringify({ id: camera.deviceId, label: camera.label }));
+    this.buildPicker(cameras, current);
+  }
+
+  buildPicker(cameras, current) {
+    // When the device has more than one camera, show a drop-down of their names over
+    // the top of the picture. As in the Review tool's settings, two cameras of the
+    // same model are told apart by a number after the name.
+    this.picker.classList.add("void");
+    if (cameras.length < 2) return;
+    let names = {}; // a camera's name in the drop-down -> its device
+    cameras.forEach((camera, i) => {
+      let label = camera.label || `Camera ${i + 1}`, name = label, n = 1;
+      while (names[name]) name = `${label} (${++n})`;
+      names[name] = camera;
+    });
+    let currentName = Object.keys(names).find((name) => names[name].deviceId == current);
+    let select = new Select(Object.keys(names), currentName, this.panel, () => false); // The names come from the hardware.
+    select.focusOnBuild = false; // Focused, the drop-down would sit in front of the picture, looking pressed.
+    this.picker.replaceChildren(select.elm);
+    this.picker.classList.remove("void");
+    listen(select.toggle, "SELECTED", (e) => {
+      let camera = names[e.detail];
+      if (!camera || camera.deviceId == current) return; // Also fired for the initial choice.
+      this.deselect();
+      this.start(camera.deviceId);
+    });
+  }
+
+  snap() {
+    // Put a still of the camera's picture in the paste buffer, scaled down to
+    // CameraView.maxSide, then flash the picture white and close the panel. The
+    // still is taken from the video, the same picture the user sees, so it isn't
+    // mirrored even if the camera faces the user.
+    let { videoWidth: width, videoHeight: height } = this.video;
+    if (!this.stream || !width) return;
+    let scale = Math.min(1, CameraView.maxSide / Math.max(width, height));
+    let canvas = document.createElement("canvas");
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    canvas.getContext("2d").drawImage(this.video, 0, 0, canvas.width, canvas.height);
+    _menu_.setPasteObj(canvas.toDataURL("image/jpeg", 0.85), "image/jpeg");
+    toast("Photo copied");
+    // The flash says the photo was taken; the panel closes when the flash has faded.
+    // Without animation, animMs gives 0 and the panel closes at once.
+    let ms = animMs(300);
+    this.flash.style.transition = "none";
+    this.flash.style.opacity = "1";
+    this.flash.offsetWidth; // Make the browser apply the opacity before the transition starts.
+    this.flash.style.transition = `opacity ${ms}ms ease-out`;
+    this.flash.style.opacity = "0";
+    delayMs(ms, () => this.panel.hide());
+  }
+
+  fail(error) {
+    // Say in the tab why the camera couldn't be used. The causes are those the
+    // Review tool reports (see Review.buildOptions in tool.js), for the camera alone.
+    let detail =
+      error.name == "NotAllowedError" ? "Permission to use the camera was denied or dismissed." :
+      error.name == "NotReadableError" ? "The camera is in use by another app, or the system's video stack was reset. Reloading Podium usually fixes this." :
+      error.name == "NotFoundError" ? "No camera was found on this device." :
+      `${escapeHtml(error.name)}: ${escapeHtml(error.message)}`;
+    this.message.innerHTML = `<p><b>Can't use the camera.</b></p><p>${detail}</p>
+      <p><a href="http://www.google.com/search?q=How+to+set+browser+permissions" target="_blank">How to set browser permissions</a></p>`;
+    this.message.classList.remove("void");
   }
 }
 

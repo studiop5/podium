@@ -2228,12 +2228,7 @@ class TabView {
   constructor(panel, ...tabNames) {
     this.panel = panel;
     Object.assign(this, dataIndex("tag", this.elm));
-    for (let name of tabNames) {
-      let tab = new TabView.Tab(name);
-      this.sash.append(tab.tag);
-      this.faces.append(tab.face);
-      this.tabs[name] = tab;
-    }
+    for (let name of tabNames) this.addTab(name);
 
     // justDragged flags a pointerup that ends a real drag, so the tap-select listener
     // below can ignore it. downTarget remembers which element pointerdown actually hit,
@@ -2283,6 +2278,24 @@ class TabView {
           })
         )
       );
+  }
+
+  addTab(name, after = null) {
+    // Add a tab named @name, placed right after the tab named @after, or last if
+    // @after is null or names no tab. The constructor adds its tabs this way; a panel
+    // can also add one later, as the Copy panel adds its Camera tab once it knows the
+    // device has a camera. Returns the new tab.
+    let tab = new TabView.Tab(name);
+    let prev = this.tabs[after];
+    if (prev) {
+      prev.tag.after(tab.tag);
+      prev.face.after(tab.face);
+    } else {
+      this.sash.append(tab.tag);
+      this.faces.append(tab.face);
+    }
+    this.tabs[name] = tab;
+    return tab;
   }
 
   selectTab(tagOrName) {

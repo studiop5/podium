@@ -88,6 +88,12 @@ Book:
 Brush:
   `<path fill="#aaa" stroke="currentColor" stroke-width="0.5" d="m9.16,13.9 1.64,1.4M8.57,14.4 10.3,16M8.6,14.3c-1.18,0.3-2.27,0.7-3.33,1.4-1.39,0.9-1.6,1.1-1.41,2.7-0.1,0.9-1.05,1.2-1.77,1.6 2.93,1.4 4.99,1 6.84,0.1 1.17,-0.6 0.91,-2.8 1.27,-4 4.1,-5 10.3,-9.92 12.2,-14-5.8,2.87-9.2,8.2-13.8,12.2z"/>`,
 
+// A still camera: the body with its top bump, and the lens. The lens is tinted with
+// currentColor at part opacity, rather than a fixed grey, so it shows on any theme.
+Camera:
+  `<path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M2.5 7.5h4.6l1.7-2.5h6.4l1.7 2.5h4.6v12h-19Z"/>
+   <circle cx="12" cy="13.2" r="3.9" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.2"/>`,
+
 Cancel:
   `<path fill="#aaa" stroke="currentColor" stroke-width="1.8" d="${circlePath(10,12, 12)} M6 12.5h12"/>`,
 
