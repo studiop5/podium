@@ -21,9 +21,9 @@
 **/
 
 export { CameraView, checkUnsaved, escapeHtml, FileSrc, FileListView, FileSystemView, LocalFileView };
-import { animMs, css, ButtonGroup, clamp, clearChildren, dataIndex, delay, delayMs, Drag, getBox, helm, iconSvg, listen, dialog, noTranslate, Schedule, strToHash, toast, unlisten } from "./common.js";
-import { Score } from "./score.js";
-import { panels, Select } from "./panel.js";
+import { animMs, css, ButtonGroup, SliderGroup, clamp, clearChildren, dataIndex, delay, delayMs, Drag, dragScroll, getBox, helm, iconSvg, listen, dialog, noTranslate, Schedule, strToHash, toast, unlisten } from "./common.js";
+import { Pg, Score } from "./score.js";
+import { PageSize, panels, Select } from "./panel.js";
 // -skip
 
 let bytesToBase64DataUrl = async (bytes, type = "application/octet-stream") => {
@@ -80,7 +80,7 @@ let checkMergePdf = async (data) => {
     if (!(err.message?.includes('encrypted') || err.message?.includes('Encrypt'))) throw err;
     // A copy protected pdf can't be merged: that cancels the merge (and releases any pdf already loaded for it)
     let mergeCell = _menu_.rings.page.cells.merge;
-    mergeCell.pdfData = null;
+    mergeCell.pdfData = mergeCell.photos = null;
     if (_menu_.rings.page.activeCell === mergeCell) _menu_.activateCell(null);
     dialog("This PDF is copy protected, so it can't be merged.", { OK: { svg: "OK" } });
     return null;
@@ -88,8 +88,12 @@ let checkMergePdf = async (data) => {
 };
 
 let activateMerge = (pdfData, name) => {
+  // Arm the Merge cell to merge @pdfData, named @name, at the page the user taps next.
+  // With no @pdfData, it's photos from the Camera tab that are merged (see
+  // CameraView.merge, which has put them on the cell as cell.photos).
   let mergeCell = _menu_.rings.page.cells.merge;
   mergeCell.pdfData = pdfData;
+  if (pdfData) mergeCell.photos = null;
   mergeCell.range.name = name; // Shown while merging: see layout.js.
   if (_menu_.rings.page.activeCell !== mergeCell) _menu_.activateCell(mergeCell);
   _menu_.autoOff.run(4000 + _gs_ * 3.5);
@@ -1940,30 +1944,70 @@ class CameraView
   shutter button over it. The panels offer the tab only if the device has a camera
   (see CameraView.present and OpenPanel.offerCamera in panel.js).
 
-  In Copy, a tap on the shutter puts a still of the picture in the paste buffer,
-  just as opening an image file in the Local tab does, and closes the panel.
+  A tap on the shutter shows the still in the corner editor (see below), with three
+  buttons: Retake throws the still away and goes back to the camera, Review shows
+  the still as Use would make it, in place of the editor, until it's tapped again,
+  so the corners can be adjusted further without retaking it, and Use accepts it. Using a still is final: it can't be opened in the editor again, and
+  its original is let go (see "Each shot" below). In Copy, Use puts the still in
+  the paste buffer, just as opening an image file in the Local tab does, and
+  closes the panel.
 
-  In Merge, each tap adds a still, a "shot", to a strip below the picture, so a
-  run of pages can be photographed one after another. A tap on a shot in the strip
-  removes it. The strip's Merge button makes the shots into a pdf of one page per
-  shot, each page the shot's own shape, and hands that to the Merge cell as if it
-  were a pdf file that had been opened (see toPdf). From there, merging is as for
-  any pdf: the user taps the page to merge at, and the Merge dialog asks which pages.
-  The shots are kept on the Merge cell (cell.shots) until they're merged, so closing
-  the panel by mistake doesn't lose them: the next Merge panel shows them again.
+  In Merge, Use adds the still, a "shot", to a strip below the picture, and goes
+  back to the camera for the next, so a run of pages can be photographed one after
+  another. A tap on a shot's x removes it; to have it back, it's photographed
+  again. The strip's Merge button hands the shots to the Merge cell, as opening a
+  pdf file hands it the pdf (see merge), and closes the panel. The user taps the page
+  to merge at, and the Merge dialog (see layout.js) asks which photos, and whether to
+  bookmark the first (Mark; there's no Ink, as photos have no annotations). Each
+  photo becomes a page with no pdf page behind it, as Page > Add makes, holding the
+  photo as a flattened image that fills it (see photoPgs); the score's first save
+  writes it into a pdf page. The pages are added as Paste adds pages, so page Undo
+  takes them back. Until the Merge button is tapped, the shots are kept on the Merge
+  cell (cell.shots), so closing the panel by mistake doesn't lose them: the next
+  Merge panel shows them again.
 
-  Two buttons sit over the top of the picture, in both panels. At the left, the
-  mode cycles Color, Grey and Scan (see develop): Scan makes a photo of a page look
-  like a photocopy, the paper white and the ink black. At the right, the guide
-  cycles None, Grid and Page (see paintGuide). Grid lays thin lines over the whole
-  picture, two across and two down at its thirds, to help hold the page square-on
-  with its staves level; it's only on the screen, never in the still. Page shows a
-  frame in the shape of the score's pages, with the same lines inside it, and a
-  still keeps only what's inside the frame: a page photographed to fit the frame
-  becomes a page the shape of the score's own, so merging it doesn't change the
-  score's frame (see class Pg in score.js). The live picture shows the mode
-  roughly, by a CSS filter; the still is worked on pixel by pixel. Both settings are
-  remembered in localStorage ("podium-camera-mode" and "podium-camera-guide").
+  Below the picture is a bar: a Settings button at its left, the shutter in its
+  middle, and in Merge the Merge button at its right. Nothing lies over the picture
+  but the guide (see below). The Settings button swaps the picture for the settings
+  face, as the Review tool's Options button does, and back again; the camera keeps
+  running meanwhile. The settings are shared by both panels and remembered in
+  localStorage (see CameraView.settings):
+  - Mode: Scan, Grey or Color, Color at first (see develop). Scan makes a photo of a page look like a
+    photocopy, the paper white and the ink black. The live picture shows the mode
+    roughly, by a CSS filter; the still is worked on pixel by pixel.
+  - Guide: Page, Grid or None, Page at first (see paintGuide). Grid lays thin lines over the whole
+    picture, two across and two down at its thirds, to help hold the page square-on
+    with its staves level; it's only on the screen, never in the still. Page shows a
+    frame in the shape of the page size (below), with the same lines inside it, and a
+    still keeps only what's inside the frame.
+  - Page Size: as Page > Add offers (see PageSize in panel.js), "Match Score" at first:
+    the score's frame (see class Pg in score.js). It's the shape of the Page guide's
+    frame, and in Merge, each photo's page is as large as fits in it (see photoPgs),
+    so with "Match Score" merging a photo doesn't change the score's frame.
+  - Resolution: 150 to 300 dots per inch, 200 at first, of the page size: how many
+    pixels a still may keep (see maxSide). More is sharper, especially printed, but
+    each photo page adds more to the score's file.
+  - Camera: which camera, when there's more than one (see buildPicker).
+
+  Straightening. A page photographed at a slant comes out as a four-sided shape
+  that isn't a rectangle, with its staves running downhill. The corner editor shows
+  the still, frozen, with four corners joined by an outline, which the user drags
+  onto the page's corners. It's a Fabric canvas, the still a fabric.Image whose
+  only controls are its corners (see edit). While a corner is dragged, a large
+  magnifier in the middle of the picture shows the picture around it (see
+  paintLoupe). A page framed as the guide suggests has its corners out toward the
+  edges, so the middle is where there's most room, and furthest from the finger.
+  The page within the corners is then mapped onto a rectangle
+  (see unwarp): the score's page shape with the Page guide, else the shape the
+  corners' sides suggest. The corners start at the Page guide's frame, where the
+  user lined the page up, or else at the picture's own corners.
+
+  Each shot starts as its original: the camera's whole picture, in color, at full
+  size ("raw"), with its corners and its mode (see capture). The editor shows the
+  original, and Use makes the still from it (see render): straightened first, then
+  worked over for the mode, as Scan finds the paper better on a straightened page
+  with nothing around it. Once the still is made, the original is let go, so the
+  strip holds only the finished stills.
 
   The camera runs only while the tab is showing. select() turns it on and deselect()
   turns it off; the panel calls deselect() when it's hidden, so the camera's light
@@ -1992,6 +2036,10 @@ class CameraView {
       height: calc(100% - 6.5em);
       background: #000;
       overflow: hidden;
+      /* The background of the bars and the settings face: the panel's color, in some
+         themes slightly see-through, laid over white, so it's opaque. Nothing behind
+         them, neither the picture nor the score, shows through. */
+      --camera-bar-bg: linear-gradient(var(--panel-bg), var(--panel-bg)), #fff;
     }
     /* The picture, with what's laid over it, takes what room the strip leaves. It
        clips, so the dimming around the Page guide (.Camera__guide-page) stays on it. */
@@ -2001,15 +2049,15 @@ class CameraView {
       min-height: 0;
       overflow: hidden;
     }
-    /* Merge's strip of shots, with the Merge button at its right end. The shots
-       scroll sideways when there are more than fit. */
+    /* In Merge, the strip of shots, between the picture and the bar below it. The
+       shots scroll sideways when there are more than fit. */
     .Camera__strip {
       display: flex;
       align-items: center;
       height: 5em;
       padding: 0 .4em;
-      gap: .4em;
-      background: var(--panel-bg);
+      background: var(--camera-bar-bg);
+      border-bottom: 1px solid #0002;
     }
     .Camera__shots {
       display: flex;
@@ -2022,11 +2070,6 @@ class CameraView {
     .Camera__shots::-webkit-scrollbar {
       display: none;
     }
-    .Camera__shots-empty {
-      align-items: center;
-      color: var(--label-color);
-      font-size: var(--font-size-sm);
-    }
     .Camera__shot {
       position: relative;
       flex: none;
@@ -2037,9 +2080,8 @@ class CameraView {
       border-radius: .2em;
       pointer-events: none;
     }
-    /* The x on each shot says that a tap removes it. */
-    .Camera__shot::after {
-      content: "\\00d7";
+    /* The x on each shot: a tap on it removes the shot. */
+    .Camera__remove {
       position: absolute;
       top: .1em;
       right: .1em;
@@ -2052,28 +2094,47 @@ class CameraView {
       color: #fff;
     }
     .Camera__video {
+      position: absolute;
+      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
       object-fit: contain;
     }
-    /* A white ring around a see-through disc, as on a phone's camera, which shows
-       against any picture behind it. */
+    /* The bar below the picture, in both panels: the Settings button at its left,
+       the shutter in its middle, and in Merge the Merge button at its right. While the
+       corner editor shows, it holds the editor's bar instead (see .Camera__editBar). */
+    .Camera__bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 5.4em;
+      padding: 0 .4em;
+      background: var(--camera-bar-bg);
+    }
+    /* A white ring around a pale disc, as on a phone's camera, centered in the bar
+       whatever is either side of it. */
     .Camera__shutter {
       position: absolute;
       left: 50%;
-      bottom: 1em;
-      width: 4em;
-      height: 4em;
-      margin-left: -2em;
+      top: 50%;
+      width: 4.4em;
+      height: 4.4em;
+      transform: translate(-50%, -50%);
       box-sizing: border-box;
       border-radius: 50%;
       border: .3em solid #fff;
-      background: #fff6;
-      box-shadow: 0 0 .4em #0008;
+      background: #fff8;
+      box-shadow: 0 0 .3em #0006, inset 0 0 .3em #0004;
     }
     .Camera__shutter:active {
       background: #fff;
+    }
+    /* While the settings face hides the picture, there's nothing to take, and the
+       shutter is hidden: faded, it would look like something showing through. */
+    .Camera-settings .Camera__shutter {
+      visibility: hidden;
     }
     /* Until the camera's picture is showing, there's nothing to take. */
     .Camera__shutter-off {
@@ -2087,12 +2148,40 @@ class CameraView {
       opacity: 0;
       pointer-events: none;
     }
-    .Camera__picker {
+    /* The settings face (see showSettings), laid over the picture while it's open, as
+       the Review tool's options face is: the picture stays underneath, so the camera
+       keeps playing. Merge's strip and the guide are hidden meanwhile, to give the
+       face more room. It scrolls if the panel is too short for it, and an open
+       drop-down's list reaches down only to its bottom (see Select's listBottom in
+       panel.js).
+       As the panels' other lists are, it's scrolled by a drag between its controls
+       (see the constructor, and dragScroll in common.js), and the browser never pans
+       it. Were the browser to pan it, a finger moved off a slider, up or down, to
+       adjust it finely (see PodiumSlider in common.js) would pan the face, and the
+       browser would cancel the slider's touch, losing the adjustment. */
+    .Camera__settings {
       position: absolute;
-      top: .6em;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 14em;
+      inset: 0;
+      display: none;
+      padding: .4em 1em 1em;
+      overflow-y: auto;
+      background: var(--camera-bar-bg); /* Opaque: the picture behind would confuse the settings. */
+    }
+    .Camera-settings .Camera__settings {
+      display: block;
+    }
+    .Camera-settings .Camera__strip,
+    .Camera-settings .Camera__guide {
+      display: none;
+    }
+    /* A long camera name is cut short, on one line, rather than wrapped. */
+    .Camera__picker .Select__toggle {
+      display: block;
+      line-height: 2.6em;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .Camera__message {
       position: absolute;
@@ -2114,20 +2203,6 @@ class CameraView {
     }
     .Camera__video-scan {
       filter: grayscale(1) contrast(1.7) brightness(1.15);
-    }
-    /* The mode and Guide buttons, at the picture's top corners, either side of the
-       camera drop-down. The row itself lets taps through to the picture. */
-    .Camera__controls {
-      position: absolute;
-      top: .6em;
-      left: .6em;
-      right: .6em;
-      display: flex;
-      justify-content: space-between;
-      pointer-events: none;
-    }
-    .Camera__controls > * {
-      pointer-events: auto;
     }
     /* The grid lies over the picture itself, not the black bars beside it. Its
        lines are white, edged with a dark shadow, so they show against white paper
@@ -2151,6 +2226,40 @@ class CameraView {
       bottom: 0;
       width: 1px;
     }
+    /* The corner editor (see edit). While it shows, the camera's picture and its
+       guide are hidden, and so is Merge's strip, to give the editor room. The bar's
+       own buttons give way to the editor's. */
+    .Camera-editing .Camera__video,
+    .Camera-editing .Camera__guide,
+    .Camera-editing .Camera__strip,
+    .Camera-editing .Camera__shutter,
+    .Camera-editing .Camera__bar-start,
+    .Camera-editing .Camera__bar-end {
+      display: none;
+    }
+    /* The corner editor's Fabric canvas (see edit) fills the view. Fabric wraps it in
+       a div of its own (.canvas-container), sized to match. */
+    .Camera__editor {
+      position: absolute;
+      inset: 0;
+      touch-action: none;
+    }
+    /* Review's view of the still (see edit), over the corner editor, fitted to the
+       view and centered, as the picture is. */
+    .Camera__preview {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+    /* The editor's bar: Retake, Review and Use, in the middle of the bar. */
+    .Camera__editBar {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+    }
     /* The Page guide's frame: a white outline, with the picture outside it dimmed,
        as that part isn't kept. */
     .Camera__guide-page {
@@ -2158,19 +2267,84 @@ class CameraView {
       border: .15em solid #fff;
       box-shadow: 0 0 0 100vmax #0005;
     }
+    /* Inside the Page guide's frame, the thirds lines are fainter than the frame, so
+       the frame, which is what the page is lined up with, stands out. */
+    .Camera__guide-page > div {
+      background: #fff6;
+      box-shadow: 0 0 1px #0003;
+    }
   `
   );
 
-  // A still's longer side, in pixels, at most. A camera's full picture can be
-  // 4000px or more, which would add megabytes to the score for each still, and is
-  // far more than a page needs to look sharp.
-  static maxSide = 2000;
+  static maxSide() {
+    // A still's longer side, in pixels, at most: the Resolution setting, in dots per
+    // inch, over the page size's longer side (see pageSize), in inches. A camera's
+    // full picture can be 4000px or more, which would add megabytes to the score for
+    // each still; the user chooses how much sharpness is worth (see the class
+    // comment). A still is never made larger than its corners enclose, though (see
+    // render), so a higher resolution can't sharpen a camera's picture beyond what it
+    // is, only keep more of it.
+    return Math.round((CameraView.settings.Resolution * Math.max(...CameraView.pageSize())) / 72);
+  }
 
-  // The modes, in the order the mode button cycles through them (see develop).
-  static modes = ["Color", "Grey", "Scan"];
+  // A shot's original ("raw": see the class comment), longer side at most, in
+  // pixels: as much of the camera's picture as is worth keeping to straighten from.
+  static rawMax = 4096;
 
-  // The guides, in the order the guide button cycles through them (see paintGuide).
-  static guides = ["None", "Grid", "Page"];
+  static get settings() {
+    // The settings (see the class comment), shared by the Copy and Merge panels'
+    // Camera tabs: { mode, guide, size, Width, Height, Resolution }. size, Width and
+    // Height are the page size, as PageSize (panel.js) keeps it; Resolution is in
+    // dots per inch (see maxSide). Read from localStorage the
+    // first time they're asked for; saved by saveSettings.
+    if (CameraView.settingsKept) return CameraView.settingsKept;
+    let size = null;
+    try { size = JSON.parse(localStorage.getItem("podium-camera-size")); } catch (err) {}
+    let settings = {
+      mode: localStorage.getItem("podium-camera-mode") || "Color",
+      guide: localStorage.getItem("podium-camera-guide") || "Page",
+      size: PageSize.options[size?.size] ? size.size : "Match Score",
+      Width: size?.Width > 0 ? size.Width : 612,
+      Height: size?.Height > 0 ? size.Height : 792,
+      Resolution: clamp(Number(localStorage.getItem("podium-camera-dpi")) || 200, 150, 300),
+    };
+    if (!CameraView.modes.includes(settings.mode)) settings.mode = "Color";
+    if (!CameraView.guides.includes(settings.guide)) settings.guide = "Page";
+    return (CameraView.settingsKept = settings);
+  }
+
+  // Counts the changes to the page size setting, so a Camera tab can tell whether
+  // the other panel's has changed it since it last showed it (see showSettings).
+  static sizeChanges = 0;
+
+  static saveSettings() {
+    let { mode, guide, size, Width, Height } = CameraView.settings;
+    localStorage.setItem("podium-camera-mode", mode);
+    localStorage.setItem("podium-camera-guide", guide);
+    localStorage.setItem("podium-camera-size", JSON.stringify({ size, Width, Height }));
+    localStorage.setItem("podium-camera-dpi", CameraView.settings.Resolution);
+  }
+
+  static pageSize() {
+    // The page size setting, as [width, height] in page points: the score's frame
+    // (see class Pg in score.js) for "Match Score", or Letter's without a score.
+    let { size, Width, Height } = CameraView.settings;
+    if (size == "Match Score") return [_score_?.maxWidth || 612, _score_?.maxHeight || 792];
+    return [Width, Height];
+  }
+
+  static pageShape() {
+    // The shape (width / height) of the page size setting (see pageSize).
+    let [width, height] = CameraView.pageSize();
+    return width / height;
+  }
+
+  // The modes (see develop), and the guides (see paintGuide), in the order the
+  // settings face offers them: the one most useful for photographing a page first.
+  // The mode is Color until another is chosen, but the guide is Page, which keeps
+  // just the page and starts the corner editor's corners at its frame.
+  static modes = ["Scan", "Grey", "Color"];
+  static guides = ["Page", "Grid", "None"];
 
   static async present() {
     // Resolve to whether the device has a camera, as far as the browser will say
@@ -2191,6 +2365,8 @@ class CameraView {
       <div class="Camera">
         <div class="Camera__view">
           <video data-tag="video" class="Camera__video" playsinline autoplay></video>
+          <div data-tag="editor" class="Camera__editor void"><canvas data-tag="editorElm"></canvas></div>
+          <canvas data-tag="preview" class="Camera__preview void"></canvas>
           <div data-tag="guide" class="Camera__guide void">
             <div class="Camera__guide-across" style="top:33.33%"></div>
             <div class="Camera__guide-across" style="top:66.67%"></div>
@@ -2199,16 +2375,34 @@ class CameraView {
           </div>
           <div data-tag="flash" class="Camera__flash"></div>
           <div data-tag="message" class="Camera__message void"></div>
-          <div data-tag="controls" class="Camera__controls">
-            <div data-tag="modeButton"></div>
-            <div data-tag="guideButton"></div>
+          <div data-tag="settingsFace" class="Camera__settings DragScroll">
+            <!-- The drop-downs come first: an open drop-down's list reaches down only
+                 to the face's bottom (see the CSS), so it has the most room there. -->
+            <div data-tag="pickerRow" class="void">
+              <div class="Panel__heading Panel__heading-first">Camera</div>
+              <div data-tag="picker" class="Camera__picker"></div>
+            </div>
+            <div data-tag="sizeHeading" class="Panel__heading Panel__heading-first">Page Size</div>
+            <div data-tag="sizeSelect"></div>
+            <div data-tag="sizeSliders"></div>
+            <div class="Panel__heading">Resolution</div>
+            <div data-tag="resolutionSlider"></div>
+            <div class="Panel__heading">Mode</div>
+            <div data-tag="modeButtons"></div>
+            <div class="Panel__heading">Guide</div>
+            <div data-tag="guideButtons"></div>
           </div>
-          <div data-tag="picker" class="Camera__picker void"></div>
-          <div data-tag="shutter" class="Camera__shutter Camera__shutter-off" title="Take a photo"></div>
         </div>
         <div data-tag="strip" class="Camera__strip void">
           <div data-tag="shots" class="Camera__shots"></div>
-          <div data-tag="mergeButton"></div>
+        </div>
+        <div class="Camera__bar">
+          <div data-tag="settingsButton"></div>
+          <div data-tag="shutter" class="Camera__shutter Camera__shutter-off" title="Take a photo"></div>
+          <div data-tag="mergeButton" class="Camera__bar-end"></div>
+          <div data-tag="editBar" class="Camera__editBar void">
+            <div data-tag="editButtons" class="Camera__editButtons"></div>
+          </div>
         </div>
       </div>`);
     Object.assign(this, dataIndex("tag", this.elm));
@@ -2216,12 +2410,14 @@ class CameraView {
     this.multi = panel.mode == "merge";
     if (this.multi) {
       this.strip.classList.remove("void");
-      let button = new ButtonGroup({}, { Merge: { svg: "Merge" } }, () => this.toPdf());
+      let button = new ButtonGroup({}, { Merge: { svg: "Merge" } }, () => this.merge());
+      button.elm.classList.add("Camera__bar-end");
       this.mergeButton.replaceWith(button.elm);
       this.mergeButton = button.elm;
       this.paintShots();
+      // Only a shot's x does anything: a used shot is final (see the class comment).
       panel.listeners.push(listen(this.shots, "pointerup", (e) => {
-        let elm = e.target.closest(".Camera__shot");
+        let elm = e.target.closest(".Camera__remove")?.closest(".Camera__shot");
         if (elm) this.removeShot([...this.shots.children].indexOf(elm));
       }));
     }
@@ -2239,36 +2435,100 @@ class CameraView {
         this.paintGuide(); // Only now is the picture's size known.
       }),
       listen(this.shutter, "pointerup", () => this.snap()),
-      listen(window, "resize", () => this.paintGuide())
+      // A press anywhere on the corner editor is the editor's, on a corner or not: a
+      // corner is placed with small, slow moves, which the long-press timer
+      // (Gestures.watch, main.js) would otherwise take for a press-and-hold, and
+      // summon the menu. A near miss of a corner shouldn't summon it either.
+      // The pointer is captured, too, so its release goes to the editor wherever it
+      // happens: Fabric doesn't capture it, and a corner let go over the Retake or Use
+      // button would otherwise tap the button.
+      listen(this.editor, "pointerdown", (e) => {
+        if (!this.editing) return;
+        e.taken = true;
+        e.target.setPointerCapture?.(e.pointerId);
+      })
     );
+    this.editing = null; // the shot in the corner editor, while it shows (see edit)
+    // The settings face scrolls when the panel is too short for it, by a drag that
+    // starts anywhere but on a control (see dragScroll in common.js). A press on a
+    // button, a slider's track or knob, or a drop-down is left to it; a drag on a
+    // slider's label line scrolls. (A drop-down's own element has no class: its
+    // toggle and list are matched.)
+    panel.listeners.push(dragScroll(this.settingsFace, {
+      skip: (e) => !!e.target.closest("[data-button], .Slider, .Select__toggle, .Select__frame"),
+    }));
+    // The guide and the corner editor are laid out to the view's size, which changes
+    // with the panel's, and when Merge's strip is hidden or shown again (see the CSS).
+    // The observer watches the view while the camera is on (see start and deselect).
+    this.resizeObserver = new ResizeObserver(() => { this.paintGuide(); this.fitEditor(); });
 
-    // The mode button shows the current mode; a tap moves it on to the next.
-    this.settings = {
-      mode: localStorage.getItem("podium-camera-mode") || "Color",
-      guide: localStorage.getItem("podium-camera-guide") || "None",
-    };
-    if (!CameraView.modes.includes(this.settings.mode)) this.settings.mode = "Color";
-    if (!CameraView.guides.includes(this.settings.guide)) this.settings.guide = "None";
-    let modes = new ButtonGroup(this.settings, Object.fromEntries(CameraView.modes.map((mode) =>
-      [mode, { svg: mode + " Mode", toggle: "mode" }])), (_e, _prop, tag) => {
-      let modeList = CameraView.modes;
-      this.settings.mode = modeList[(modeList.indexOf(tag) + 1) % modeList.length];
-      localStorage.setItem("podium-camera-mode", this.settings.mode);
-      modes.refresh();
+    // The Settings button, at the left of the bar, opens and closes the settings face.
+    let settingsButton = new ButtonGroup({ Settings: false }, { Settings: { svg: "Options", onOff: true } },
+      (_e, _prop, _tag, props) => this.showSettings(props.Settings));
+    settingsButton.elm.classList.add("Camera__bar-start");
+    this.settingsButton.replaceWith(settingsButton.elm);
+    this.settingsButton = settingsButton;
+    // The settings face's Mode and Guide: one button for each, the current one active.
+    let settings = CameraView.settings;
+    this.modes = new ButtonGroup(settings, Object.fromEntries(CameraView.modes.map((mode) =>
+      [mode, { svg: mode + " Mode", radio: "mode" }])), () => {
+      CameraView.saveSettings();
       this.paintMode();
     });
-    this.modeButton.replaceWith(modes.elm);
-    // The guide button likewise shows the current guide, and a tap moves it on.
-    let guides = new ButtonGroup(this.settings, Object.fromEntries(CameraView.guides.map((guide) =>
-      [guide, { svg: "Camera " + guide, toggle: "guide" }])), (_e, _prop, tag) => {
-      let guideList = CameraView.guides;
-      this.settings.guide = guideList[(guideList.indexOf(tag) + 1) % guideList.length];
-      localStorage.setItem("podium-camera-guide", this.settings.guide);
-      guides.refresh();
+    this.modeButtons.replaceWith(this.modes.elm);
+    this.guides = new ButtonGroup(settings, Object.fromEntries(CameraView.guides.map((guide) =>
+      [guide, { svg: "Camera " + guide, radio: "guide" }])), () => {
+      CameraView.saveSettings();
       this.paintGuide();
     });
-    this.guideButton.replaceWith(guides.elm);
+    this.guideButtons.replaceWith(this.guides.elm);
+    this.sizeShown = null; // the sizeChanges the size controls show (see showSettings)
+    // The Resolution slider. Its label says what the resolution means for the page
+    // size: the most pixels a still may have on its longer side (see maxSide).
+    this.resolution = new SliderGroup(settings, {
+      Resolution: { min: 150, max: 300, step: 50,
+        msg: (_tag, val) => `${noTranslate(`${val} dpi`)}, at most ${noTranslate(`${CameraView.maxSide()}px`)}` },
+    }, () => CameraView.saveSettings());
+    this.resolutionSlider.replaceWith(this.resolution.elm);
     this.paintMode();
+  }
+
+  get settings() {
+    // The shared settings (see CameraView.settings).
+    return CameraView.settings;
+  }
+
+  buildSize() {
+    // Put the page size's drop-down and sliders (see PageSize in panel.js) in the
+    // settings face. The drop-down measures its own width when it's made, so it must
+    // be made while the face shows (see showSettings).
+    this.sizeShown = CameraView.sizeChanges;
+    let size = new PageSize(CameraView.settings, this.panel, () => {
+      CameraView.saveSettings();
+      this.sizeShown = ++CameraView.sizeChanges; // This tab shows its own change already.
+      this.resolution.refresh(); // Its label's pixels depend on the page size.
+      this.paintGuide();
+    });
+    size.select.focusOnBuild = false; // Focusing it would scroll the panel to it.
+    size.select.listBottom = this.settingsFace;
+    this.sizeSelect.replaceWith(size.select.elm);
+    this.sizeSelect = size.select.elm;
+    this.sizeSliders.replaceWith(size.customGroup.elm);
+    this.sizeSliders = size.customGroup.elm;
+  }
+
+  showSettings(on) {
+    // Show the settings face in place of the picture, or the picture again. The
+    // camera keeps running, but the shutter can't be used while the picture's hidden.
+    this.elm.classList.toggle("Camera-settings", on);
+    if (on) {
+      this.modes.refresh();
+      this.guides.refresh();
+      this.resolution.refresh();
+      // The size controls are made the first time the face opens, and again if the
+      // page size has changed since, in the other panel's Camera tab.
+      if (this.sizeShown != CameraView.sizeChanges) this.buildSize();
+    } else this.paintGuide(); // The guide can only be placed while the picture shows.
   }
 
   select() {
@@ -2279,6 +2539,7 @@ class CameraView {
 
   deselect() {
     // The tab was left, or the panel hidden: turn the camera off.
+    this.resizeObserver.disconnect();
     this.turn++;
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
@@ -2295,11 +2556,11 @@ class CameraView {
 
   pageRect() {
     // The Page guide's frame, in the video's own pixels: the largest rectangle in the
-    // shape of the score's pages (its frame: see class Pg in score.js) that fits in
-    // the picture with a margin of 3% all round, centered. The margin leaves room to
+    // shape of the page size setting (see pageShape) that fits in the picture with a
+    // margin of 3% all round, centered. The margin leaves room to
     // see the page's edges inside the frame.
     let { videoWidth: vw, videoHeight: vh } = this.video;
-    let shape = (_score_?.maxWidth || 612) / (_score_?.maxHeight || 792); // width / height; Letter without a score
+    let shape = CameraView.pageShape();
     let width = Math.min(vw * 0.94, vh * 0.94 * shape), height = width / shape;
     return { x: (vw - width) / 2, y: (vh - height) / 2, width, height };
   }
@@ -2317,7 +2578,10 @@ class CameraView {
     // of it for Grid, the frame for Page. The picture is scaled to fit the video
     // element and centered in it (object-fit: contain), with black bars at its sides
     // or above and below, so the box is placed by the same scale and offset.
-    let { videoWidth: vw, videoHeight: vh, clientWidth: ew, clientHeight: eh } = this.video;
+    // The video element's size is measured to the fraction of a pixel, as the guide is
+    // placed: clientWidth and clientHeight are rounded to whole pixels.
+    let { videoWidth: vw, videoHeight: vh } = this.video;
+    let { width: ew, height: eh } = this.video.getBoundingClientRect();
     let guide = this.settings.guide;
     let show = guide != "None" && vw > 0 && ew > 0;
     this.guide.classList.toggle("void", !show);
@@ -2422,6 +2686,7 @@ class CameraView {
     // Turn the camera on and show its picture. @deviceId names the camera to use;
     // without it, the camera chosen last time is found among the device's cameras
     // (see the class comment), or else the back camera is asked for.
+    this.resizeObserver.observe(this.video); // A second observe is ignored.
     let turn = ++this.turn;
     let saved = this.remembered();
     if (!deviceId && saved) {
@@ -2472,10 +2737,11 @@ class CameraView {
   }
 
   buildPicker(cameras, current) {
-    // When the device has more than one camera, show a drop-down of their names over
-    // the top of the picture. As in the Review tool's settings, two cameras of the
-    // same model are told apart by a number after the name.
-    this.picker.classList.add("void");
+    // When the device has more than one camera, show a drop-down of their names in the
+    // settings face. As in the Review tool's settings, two cameras of the same model
+    // are told apart by a number after the name.
+    this.pickerRow.classList.add("void");
+    this.sizeHeading.classList.add("Panel__heading-first");
     if (cameras.length < 2) return;
     let names = {}; // a camera's name in the drop-down -> its device
     cameras.forEach((camera, i) => {
@@ -2485,9 +2751,11 @@ class CameraView {
     });
     let currentName = Object.keys(names).find((name) => names[name].deviceId == current);
     let select = new Select(Object.keys(names), currentName, this.panel, () => false); // The names come from the hardware.
-    select.focusOnBuild = false; // Focused, the drop-down would sit in front of the picture, looking pressed.
+    select.focusOnBuild = false; // Focusing it would scroll the settings face to it.
+    select.listBottom = this.settingsFace; // The face scrolls: see the CSS.
     this.picker.replaceChildren(select.elm);
-    this.picker.classList.remove("void");
+    this.pickerRow.classList.remove("void");
+    this.sizeHeading.classList.remove("Panel__heading-first"); // The Camera heading tops the face now.
     listen(select.toggle, "SELECTED", (e) => {
       let camera = names[e.detail];
       if (!camera || camera.deviceId == current) return; // Also fired for the initial choice.
@@ -2496,43 +2764,449 @@ class CameraView {
     });
   }
 
-  snap() {
-    // Take a still of the camera's picture, scaled down to CameraView.maxSide, and
-    // flash the picture white to say it was taken. In Copy, the still goes to the
-    // paste buffer and the panel closes when the flash has faded; in Merge, it's
-    // added to the strip. The still is taken from the video, the same picture the
-    // user sees, so it isn't mirrored even if the camera faces the user.
+  async snap() {
+    // Take a shot of the camera's picture (see capture), flash the picture white to
+    // say it was taken, and show the shot in the corner editor. Its Use button makes
+    // the still (see render): in Merge, the still goes to the strip, and the camera
+    // shows again for the next; in Copy, it goes to the paste buffer.
     if (!this.stream || !this.video.videoWidth) return;
-    // The part of the picture to keep, in the video's own pixels (see keptRect).
-    let { x, y, width, height } = this.keptRect();
-    let scale = Math.min(1, CameraView.maxSide / Math.max(width, height));
-    let canvas = document.createElement("canvas");
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    canvas.getContext("2d").drawImage(this.video, x, y, width, height, 0, 0, canvas.width, canvas.height);
-    CameraView.develop(canvas, this.settings.mode);
-    // Without animation, animMs gives 0: there's no flash, and Copy's panel closes at once.
+    // Without animation, animMs gives 0, and there's no flash.
     let ms = animMs(300);
     this.flash.style.transition = "none";
     this.flash.style.opacity = "1";
     this.flash.offsetWidth; // Make the browser apply the opacity before the transition starts.
     this.flash.style.transition = `opacity ${ms}ms ease-out`;
     this.flash.style.opacity = "0";
-    if (this.multi) {
-      canvas.toBlob((blob) => {
-        if (blob) this.addShot({ blob, url: URL.createObjectURL(blob), width: canvas.width, height: canvas.height });
-      }, "image/jpeg", 0.85);
-      return;
+    let shot = await this.capture();
+    this.edit(shot, async (canvas) => {
+      if (this.multi) {
+        // The strip and merging need only the still: a JPEG blob, its object url,
+        // and its size in pixels. The shot, with its original, is let go.
+        let blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+        this.endEdit();
+        this.addShot({ blob, url: URL.createObjectURL(blob), width: canvas.width, height: canvas.height });
+        return;
+      }
+      _menu_.setPasteObj(canvas.toDataURL("image/jpeg", 0.85), "image/jpeg");
+      toast("Photo copied");
+      this.endEdit();
+      this.panel.hide();
+    });
+  }
+
+  async capture() {
+    // Make a shot of the camera's picture: {raw, rawWidth, rawHeight, corners, page,
+    // mode}. raw is the whole picture, in a canvas, at most CameraView.rawMax on its
+    // longer side. It's kept as pixels, not encoded, as it's only needed until the
+    // shot is used or retaken (see edit). corners are where the page is in raw, in its pixels, from the top
+    // left clockwise, or null for the whole picture: with the Page guide, they're its
+    // frame's corners. page says whether the Page guide was on, which makes the shot
+    // the score's page shape (see render). The mode is the mode button's. The still is
+    // taken from the video, the same picture the user sees, so it isn't mirrored even
+    // if the camera faces the user.
+    let { videoWidth: vw, videoHeight: vh } = this.video;
+    let scale = Math.min(1, CameraView.rawMax / Math.max(vw, vh));
+    let canvas = document.createElement("canvas");
+    canvas.width = Math.round(vw * scale);
+    canvas.height = Math.round(vh * scale);
+    canvas.getContext("2d").drawImage(this.video, 0, 0, canvas.width, canvas.height);
+    let page = this.settings.guide == "Page", corners = null;
+    if (page) {
+      let { x, y, width, height } = this.pageRect();
+      let [left, top, right, bottom] = [x * scale, y * scale, (x + width) * scale, (y + height) * scale];
+      corners = [[left, top], [right, top], [right, bottom], [left, bottom]];
     }
-    _menu_.setPasteObj(canvas.toDataURL("image/jpeg", 0.85), "image/jpeg");
-    toast("Photo copied");
-    delayMs(ms, () => this.panel.hide());
+    return { raw: canvas, rawWidth: canvas.width, rawHeight: canvas.height, corners, page, mode: this.settings.mode };
+  }
+
+  static async render(shot) {
+    // Make @shot's still, in a new canvas, from its original: the part within its
+    // corners, mapped onto a rectangle (see unwarp), then worked over for its mode
+    // (see develop). The rectangle is the score's page shape if the shot was taken
+    // with the Page guide, else the shape the corners' sides suggest (the average
+    // lengths of the top and bottom, and of the sides). It has about as many pixels
+    // as the corners enclose, with its longer side at most CameraView.maxSide().
+    let { rawWidth: rw, rawHeight: rh } = shot;
+    let quad = shot.corners ?? [[0, 0], [rw, 0], [rw, rh], [0, rh]];
+    let length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    let across = (length(quad[0], quad[1]) + length(quad[3], quad[2])) / 2;
+    let down = (length(quad[0], quad[3]) + length(quad[1], quad[2])) / 2;
+    let shape = shot.page ? CameraView.pageShape() : across / down;
+    let longer = Math.min(CameraView.maxSide(), Math.max(across, down));
+    let canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(shape >= 1 ? longer : longer * shape));
+    canvas.height = Math.max(1, Math.round(shape >= 1 ? longer / shape : longer));
+    let source = shot.raw;
+    // A rectangle that's square to the picture needs no mapping, only cutting out and
+    // scaling, which the browser does faster and more smoothly.
+    let square = quad[0][1] == quad[1][1] && quad[3][1] == quad[2][1] && quad[0][0] == quad[3][0] && quad[1][0] == quad[2][0];
+    if (square) {
+      let [[left, top], , [right, bottom]] = quad;
+      canvas.getContext("2d").drawImage(source, left, top, right - left, bottom - top, 0, 0, canvas.width, canvas.height);
+    } else CameraView.unwarp(source, quad, canvas);
+    CameraView.develop(canvas, shot.mode);
+    return canvas;
+  }
+
+  static unwarp(source, quad, canvas) {
+    // Fill @canvas with the part of @source (an image) within the four corners @quad,
+    // ([x, y] in @source's pixels, from its top left clockwise), straightened: each
+    // corner goes to the canvas's corner, and the lines between go straight. The
+    // mapping is the projective one, which is how a camera sees a flat page at a
+    // slant, so the page's own straight lines (its staves, its barlines) come out
+    // straight and evenly spaced too.
+    //
+    // For each pixel of the canvas, at (u, v) as fractions of its width and height,
+    // the point of @source it shows is
+    //   x = (a u + b v + c) / (g u + h v + 1),  y = (d u + e v + f) / (g u + h v + 1)
+    // with a..h worked out from the corners as in Heckbert, "Fundamentals of Texture
+    // Mapping and Image Warping" (1989), section 2.2.3, "square to quadrilateral".
+    // The color there is blended from the four pixels around it (bilinear), so the
+    // result doesn't look jagged.
+    let [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = quad;
+    let dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+    let dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    let g = 0, h = 0;
+    if (dx3 || dy3) { // Not a parallelogram: the mapping has perspective.
+      let det = dx1 * dy2 - dx2 * dy1;
+      g = (dx3 * dy2 - dx2 * dy3) / det;
+      h = (dx1 * dy3 - dx3 * dy1) / det;
+    }
+    let a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, c = x0;
+    let d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, f = y0;
+
+    let sw = source.width, sh = source.height;
+    let reader = document.createElement("canvas");
+    reader.width = sw;
+    reader.height = sh;
+    let readerContext = reader.getContext("2d");
+    readerContext.drawImage(source, 0, 0);
+    let src = readerContext.getImageData(0, 0, sw, sh).data;
+    let { width, height } = canvas;
+    let context = canvas.getContext("2d");
+    let image = context.createImageData(width, height), out = image.data;
+    for (let row = 0, o = 0; row < height; row++) {
+      let v = (row + 0.5) / height;
+      for (let col = 0; col < width; col++, o += 4) {
+        let u = (col + 0.5) / width;
+        let w = g * u + h * v + 1;
+        // The point's position among the source's pixels, whose centers are at +0.5.
+        let x = (a * u + b * v + c) / w - 0.5, y = (d * u + e * v + f) / w - 0.5;
+        let ix = Math.min(Math.max(Math.floor(x), 0), sw - 2), iy = Math.min(Math.max(Math.floor(y), 0), sh - 2);
+        let fx = Math.min(Math.max(x - ix, 0), 1), fy = Math.min(Math.max(y - iy, 0), 1);
+        let i00 = (iy * sw + ix) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4;
+        for (let k = 0; k < 3; k++) {
+          let top = src[i00 + k] + (src[i10 + k] - src[i00 + k]) * fx;
+          let bottom = src[i01 + k] + (src[i11 + k] - src[i01 + k]) * fx;
+          out[o + k] = top + (bottom - top) * fy;
+        }
+        out[o + 3] = 255;
+      }
+    }
+    context.putImageData(image, 0, 0);
+  }
+
+  async edit(shot, onUse) {
+    // Show @shot's original in the corner editor, with its corners to drag, and three
+    // buttons below: Retake, which throws the shot away and goes back to the camera;
+    // Review, which shows the still the corners make (see review); and Use, which
+    // keeps the corners as they are and calls @onUse with the still, a canvas.
+    //
+    // The editor is a Fabric canvas (see editorCanvas) holding the original as a
+    // fabric.Image, fitted to the view. The image can't be moved, scaled or turned:
+    // its only controls are its four corners (see cornerControls), which it keeps,
+    // in its own pixels, as image.quad, and joins with an outline drawn over it.
+    this.endEdit();
+    this.editing = shot;
+    let { rawWidth: rw, rawHeight: rh } = shot;
+    let canvas = this.editorCanvas();
+    let image = new fabric.Image(shot.raw, {
+      originX: "center", originY: "center",
+      lockMovementX: true, lockMovementY: true, lockScalingX: true, lockScalingY: true, lockRotation: true,
+      hasBorders: false, hoverCursor: "default",
+      // A corner's hit area: its ring (see cornerControls) and a margin round it, the
+      // larger for a finger.
+      cornerSize: 40, touchCornerSize: 56,
+    });
+    image.quad = (shot.corners ?? [[0, 0], [rw, 0], [rw, rh], [0, rh]]).map(([x, y]) => [x, y]);
+    image.controls = CameraView.cornerControls();
+    image._render = function (ctx) {
+      // Draw the image, dim the part of it outside the corners, which won't be kept,
+      // then draw the outline joining the corners: white, with a dark shadow to show
+      // on any picture. The context is in the image's own pixels, centered, so the
+      // line's width is divided by the image's scale to come out the same on screen
+      // whatever the scale.
+      fabric.Image.prototype._render.call(this, ctx);
+      let [w, h] = [this.width / 2, this.height / 2];
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-w, -h, this.width, this.height);
+      this.quad.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"](x - w, y - h));
+      ctx.closePath();
+      ctx.fillStyle = "#0008";
+      ctx.fill("evenodd"); // The image's rectangle, less the four-sided shape within it.
+      ctx.restore();
+      ctx.save();
+      ctx.lineWidth = 1.5 / this.scaleX;
+      ctx.strokeStyle = "#fff";
+      ctx.shadowColor = "#000";
+      ctx.shadowBlur = 2;
+      ctx.beginPath();
+      this.quad.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"](x - this.width / 2, y - this.height / 2));
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    };
+    this.image = image;
+    this.elm.classList.add("Camera-editing");
+    // The bar below the picture holds the editor's buttons instead of its own (see
+    // the CSS).
+    for (let elm of [this.editor, this.editBar]) elm.classList.remove("void");
+    canvas.add(image);
+    this.fitEditor();
+    canvas.setActiveObject(image);
+    let props = { Review: false };
+    let buttons = new ButtonGroup(props, {
+      Retake: { svg: "Cancel" },
+      Review: { svg: "Review", onOff: true },
+      Use: { svg: "OK" },
+    }, async (_e, _prop, tag) => {
+      if (tag == "Retake") return this.endEdit();
+      if (tag == "Review" && !props.Review) return this.review(null); // Back to the corners.
+      if (this.using) { // A tap while Review or Use is still at work is ignored.
+        if (tag == "Review") { props.Review = false; buttons.refresh(); }
+        return;
+      }
+      this.using = true;
+      try {
+        let still = await this.still(shot);
+        if (this.editing != shot) return; // Retaken meanwhile.
+        if (tag == "Review") this.review(props.Review ? still : null); // Unless turned off meanwhile.
+        else await onUse(still);
+      } finally {
+        this.using = false;
+      }
+    });
+    this.editButtons.replaceChildren(buttons.elm);
+  }
+
+  async still(shot) {
+    // Make the still from @shot with the corners as they are in the editor (see
+    // render), and resolve to it, a canvas. Corners left at the picture's own
+    // corners, without the Page guide, are no corners at all: the whole picture, as
+    // it was. The last still made is kept with the corners it was made from, so Use
+    // after Review, with the corners unmoved, doesn't make it again.
+    let { rawWidth: rw, rawHeight: rh } = shot;
+    let quad = this.image.quad;
+    let whole = !shot.page && quad.every(([x, y], i) => x == [0, rw, rw, 0][i] && y == [0, 0, rh, rh][i]);
+    shot.corners = whole ? null : quad.map(([x, y]) => [x, y]);
+    let key = JSON.stringify(shot.corners);
+    if (shot.still?.key != key) shot.still = { key, canvas: await CameraView.render(shot) };
+    return shot.still.canvas;
+  }
+
+  review(still) {
+    // Show @still, a canvas, in place of the corner editor, as Use would keep it; or,
+    // with @still null, hide it and show the editor again, its corners where they
+    // were. The still is copied onto the view's own canvas, which is fitted to the
+    // view by the CSS.
+    let preview = this.preview;
+    preview.classList.toggle("void", !still);
+    if (!still) return;
+    preview.width = still.width;
+    preview.height = still.height;
+    preview.getContext("2d").drawImage(still, 0, 0);
+  }
+
+  editorCanvas() {
+    // The corner editor's Fabric canvas, made the first time it's needed, then kept.
+    // Its one object, the shot's image, is always the selected one, so its corners
+    // always show: a tap beside the image, which would otherwise deselect it, selects
+    // it again.
+    if (this.fabricCanvas) return this.fabricCanvas;
+    let canvas = new fabric.Canvas(this.editorElm, {
+      enablePointerEvents: true,
+      allowTouchScrolling: false, // As for a page's canvas (see Pg.inflate in score.js).
+      selection: false, // No rubber-band selection: there's nothing else to select.
+    });
+    canvas.on("selection:cleared", () => {
+      if (this.image?.canvas) canvas.setActiveObject(this.image).requestRenderAll();
+    });
+    // While a corner is dragged (see cornerControls), the magnifier is drawn over
+    // everything else, after each render, so it follows the drag (see paintLoupe).
+    canvas.on("after:render", ({ ctx }) => {
+      let image = this.image;
+      if (image?.canvas && image.dragging != null) this.paintLoupe(ctx, image, image.dragging);
+    });
+    // At the end of a drag, the magnifier goes, and where the corners can be pressed
+    // is worked out again (see setCoords).
+    canvas.on("mouse:up", () => {
+      if (this.image?.dragging == null) return;
+      this.image.dragging = null;
+      this.image.setCoords();
+      canvas.requestRenderAll();
+    });
+    return (this.fabricCanvas = canvas);
+  }
+
+  // How much larger than on the editor the magnifier shows the picture (but never
+  // larger than the original's own pixels).
+  static loupeZoom = 4;
+
+  static cornerPoint(image, i) {
+    // Where the corner @i of the editor's @image is on the canvas: its point in the
+    // image's pixels, taken to the image's centered coordinates, then through the
+    // image's own transform (its place and scale). The canvas is never zoomed or
+    // panned, so that's the canvas's own coordinates.
+    let [x, y] = image.quad[i];
+    return fabric.util.transformPoint(new fabric.Point(x - image.width / 2, y - image.height / 2), image.calcTransformMatrix());
+  }
+
+  static loupeBox(image) {
+    // Where the magnifier is drawn on the canvas: { x, y, size }, its center and its
+    // side. It's always in the middle of the canvas, whichever corner is dragged, a
+    // square 40% of the canvas's shorter side, within limits. A page framed as the
+    // guide suggests has its corners out toward the edges, so the middle is clear of
+    // the finger; a corner dragged into the middle is a sign of a page badly framed,
+    // or of a corner wrongly placed.
+    let { width, height } = image.canvas;
+    return { x: width / 2, y: height / 2, size: clamp(0.4 * Math.min(width, height), 120, 260) };
+  }
+
+  paintLoupe(ctx, image, i) {
+    // Draw the magnifier for the corner @i on the editor's canvas (@ctx, in CSS
+    // pixels): a square (see loupeBox) showing the original around the corner,
+    // magnified (see loupeZoom), dimmed outside the corners and with the outline, as
+    // the editor shows it, and cross hairs at its center on the corner's exact point.
+    let { x: cx, y: cy, size } = CameraView.loupeBox(image), half = size / 2;
+    let zoom = Math.min(CameraView.loupeZoom * image.scaleX, 1);
+    let [x, y] = image.quad[i];
+    let quadPath = () => image.quad.forEach(([qx, qy], j) => ctx[j ? "lineTo" : "moveTo"](qx, qy));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(cx - half, cy - half, size, size);
+    ctx.fillStyle = "#000";
+    ctx.fill();
+    ctx.clip();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-x, -y);
+    ctx.drawImage(image.getElement(), 0, 0);
+    ctx.beginPath();
+    ctx.rect(0, 0, image.width, image.height);
+    quadPath();
+    ctx.closePath();
+    ctx.fillStyle = "#0008";
+    ctx.fill("evenodd"); // The image's rectangle, less the four-sided shape within it.
+    ctx.beginPath();
+    quadPath();
+    ctx.closePath();
+    ctx.lineWidth = 1.5 / zoom;
+    ctx.strokeStyle = "#fff";
+    ctx.stroke();
+    ctx.restore();
+    // The cross hairs, with a gap at the center so the point itself shows. They're
+    // white, edged with a dark shadow, to show on paper and on a dark background.
+    ctx.shadowColor = "#000";
+    ctx.shadowBlur = 2;
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      ctx.moveTo(cx + dx * 5, cy + dy * 5);
+      ctx.lineTo(cx + dx * 22, cy + dy * 22);
+    }
+    ctx.stroke();
+    ctx.restore();
+    // The rim, outside the clip, so all of its width shows.
+    ctx.save();
+    ctx.shadowColor = "#000";
+    ctx.shadowBlur = 3;
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - half, cy - half, size, size);
+    ctx.restore();
+  }
+
+  fitEditor() {
+    // Size the editor's canvas to the view, and fit the image in it, centered, inside
+    // a margin as wide as a corner's reach, so a corner at the picture's edge has all
+    // of its ring on screen, to be grabbed.
+    if (!this.editing) return;
+    let canvas = this.fabricCanvas, image = this.image;
+    let { clientWidth: width, clientHeight: height } = this.editor;
+    canvas.setDimensions({ width, height });
+    let margin = 26;
+    let scale = Math.max(0.01, Math.min((width - 2 * margin) / image.width, (height - 2 * margin) / image.height));
+    image.set({ left: width / 2, top: height / 2, scaleX: scale, scaleY: scale });
+    image.setCoords();
+    canvas.requestRenderAll();
+  }
+
+  static cornerControls() {
+    // The corner editor image's four controls, one for each of its corners (see
+    // edit), from its top left clockwise. Each is drawn as a ring around its corner's
+    // exact point, with a dot at the point. A drag moves the corner by as much as the
+    // pointer moves, so the corner doesn't jump to the pointer when its ring is
+    // pressed off center, and keeps it on the image.
+    let controls = {};
+    for (let i = 0; i < 4; i++) controls["corner" + i] = new fabric.Control({
+      actionName: "corner",
+      cursorStyle: "crosshair",
+      positionHandler: (_dim, _matrix, image) => CameraView.cornerPoint(image, i),
+      // Fabric gives the pointer (@x, @y) in the canvas's coordinates, and keeps
+      // where it went down as transform.ex, ey. The corner's place when the drag
+      // began is kept on the transform too, made fresh for each drag.
+      actionHandler: (_e, transform, x, y) => {
+        let image = transform.target;
+        image.dragging = i; // For the magnifier (see paintLoupe).
+        let [startX, startY] = (transform.cornerStart ??= image.quad[i].slice());
+        image.quad[i] = [
+          clamp(startX + (x - transform.ex) / image.scaleX, 0, image.width),
+          clamp(startY + (y - transform.ey) / image.scaleY, 0, image.height),
+        ];
+        return true;
+      },
+      render: (ctx, left, top) => {
+        ctx.save();
+        ctx.shadowColor = "#000";
+        ctx.shadowBlur = 2;
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#fff";
+        ctx.fillStyle = "#fff3";
+        ctx.beginPath();
+        ctx.arc(left, top, 11, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowColor = "transparent";
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(left, top, 2, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.restore();
+      },
+    });
+    return controls;
+  }
+
+  endEdit() {
+    // Close the corner editor, if it's showing, and go back to the camera. The shot's
+    // image is taken off the editor's canvas, which lets go of the original.
+    if (!this.editing) return;
+    this.editing = null;
+    let image = this.image;
+    this.image = null; // First, so taking the image off doesn't select it again (see editorCanvas).
+    this.fabricCanvas.remove(image);
+    this.fabricCanvas.requestRenderAll();
+    this.elm.classList.remove("Camera-editing");
+    for (let elm of [this.editor, this.editBar, this.preview]) elm.classList.add("void");
+    this.paintGuide(); // The picture's size may have changed while the editor showed.
   }
 
   get shotList() {
-    // The Merge cell's shots, in page order, each {blob, url, width, height}: the
-    // still as a JPEG blob, an object url of it that the strip's thumbnail shows, and
-    // its size in pixels. Kept on the cell, not here, so they outlive this panel.
+    // The Merge cell's shots, in page order, each a used still: {blob, url, width,
+    // height} (see snap). Kept on the cell, not here, so they outlive this panel.
     let cell = _menu_.rings.page.cells.merge;
     return (cell.shots ??= []);
   }
@@ -2552,50 +3226,60 @@ class CameraView {
   }
 
   paintShots() {
-    // Show the shots in the strip. With none, the strip says how to take one, and
-    // the Merge button is hidden, as there's nothing to merge.
+    // Show the shots in the strip. With none, the Merge button is hidden, as there's
+    // nothing to merge.
     let shots = this.shotList;
-    this.shots.replaceChildren(...shots.map((shot) => helm(`<div class="Camera__shot"><img src="${shot.url}"></div>`)));
-    this.shots.classList.toggle("Camera__shots-empty", !shots.length);
-    if (!shots.length) this.shots.textContent = "Tap the shutter for each page";
+    this.shots.replaceChildren(...shots.map((shot) =>
+      helm(`<div class="Camera__shot"><img src="${shot.url}"><div class="Camera__remove">×</div></div>`)));
     this.mergeButton.style.visibility = shots.length ? "visible" : "hidden";
   }
 
-  async toPdf() {
-    // Make the shots into a pdf of one page per shot, in the strip's order, and hand
-    // it to the Merge cell, as opening a pdf file does (see activateMerge). Each page
-    // has its shot's shape, as large as fits in the score's frame (see class Pg in
-    // score.js), so a photo page never makes the frame bigger. The shots are then
-    // done with, and the panel closes so the user can tap the page to merge at.
+  merge() {
+    // Hand the shots to the Merge cell, as opening a pdf file hands it the pdf (see
+    // activateMerge), and close the panel, so the user can tap the page to merge at.
+    // From there, the Merge dialog (see layout.js) offers which photos, and whether to
+    // bookmark the first, then makes a page of each (see photoPgs). The strip is
+    // emptied: the shots are the cell's now, kept as blobs (the strip's object urls
+    // are freed).
     let shots = this.shotList;
-    // A second tap on Merge while the pdf is being made would make it twice.
-    if (!shots.length || this.merging) return;
-    this.merging = true;
-    try { await this.mergeShots(shots); }
-    finally { this.merging = false; }
+    if (!shots.length) return;
+    let mergeCell = _menu_.rings.page.cells.merge, count = shots.length;
+    mergeCell.photos = shots.splice(0).map(({ blob, url, width, height }) => {
+      URL.revokeObjectURL(url);
+      return { blob, width, height };
+    });
+    mergeCell.range = { from: 1, to: count, pgKnt: count, numbers: { prelim: 0, first: 1 } };
+    this.paintShots();
+    activateMerge(null, count == 1 ? "1 photo" : `${count} photos`);
+    this.panel.hide();
   }
 
-  async mergeShots(shots) {
-    // The work of toPdf, for @shots (see there).
-    let { PDFDocument } = PDFLib;
-    let doc = await PDFDocument.create();
-    // Letter size, if there's no score to fit to.
-    let frameWidth = _score_?.maxWidth || 612, frameHeight = _score_?.maxHeight || 792;
-    for (let shot of shots) {
-      let image = await doc.embedJpg(await shot.blob.arrayBuffer());
-      let scale = Math.min(frameWidth / shot.width, frameHeight / shot.height);
-      let width = shot.width * scale, height = shot.height * scale;
-      doc.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
+  static async photoPgs(score, photos) {
+    // Make a page of each of @photos (as CameraView.merge keeps them) for @score: a pg
+    // with no pdf page behind it, as Page > Add makes, holding the photo as a
+    // flattened image (see Pg.flattenObjects) that fills it. The first save writes
+    // the photo into a new pdf page (see Pg.toPdf in score.js). Each page has its
+    // photo's shape, as large as fits in the page size setting (see pageSize): with
+    // "Match Score", the score's frame (see class Pg), so a photo never makes the
+    // frame bigger.
+    let [frameWidth, frameHeight] = CameraView.pageSize();
+    let pgs = [];
+    for (let { blob, width, height } of photos) {
+      // A flattened image is written into the pdf from its data url (see Pg.toPdf).
+      let src = await new Promise((resolve, reject) => {
+        let reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      let scale = Math.min(frameWidth / width, frameHeight / height);
+      let image = {
+        type: "image", version: fabric.version, src, flatten: true,
+        originX: "left", originY: "top", left: 0, top: 0, width, height, scaleX: scale, scaleY: scale,
+      };
+      pgs.push(new Pg(score, width * scale, height * scale, { version: fabric.version, objects: [image] }));
     }
-    let pdfData = await doc.save();
-    let pdf = await checkMergePdf(pdfData);
-    if (!pdf) return;
-    let name = shots.length == 1 ? "1 photo" : `${shots.length} photos`;
-    shots.forEach((shot) => URL.revokeObjectURL(shot.url));
-    shots.length = 0;
-    this.paintShots();
-    activateMerge(pdf, name);
-    this.panel.hide();
+    return pgs;
   }
 
   fail(error) {

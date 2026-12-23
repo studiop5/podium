@@ -2175,8 +2175,9 @@ class Score {
     }
     if(Score.activeScore === this) {
       Score.activeScore = null;
-      // release the file loaded for merging (a merge itself puts it back: see layout.js)
-      _menu_.rings.page.cells.merge.pdfData = null;
+      // release the file (or Camera tab photos) loaded for merging (a merge itself puts a
+      // file back: see layout.js)
+      _menu_.rings.page.cells.merge.pdfData = _menu_.rings.page.cells.merge.photos = null;
     }
     if(_score_ === this) _score_ = null;
     if(EditPanel.pzrTarget?.canvas?.pg?.score === this) EditPanel.update(null); // Otherwise it keeps this score alive.

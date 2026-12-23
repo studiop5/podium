@@ -161,6 +161,10 @@ function initFabric() {
   fabric.Canvas.prototype.__onMouseUp = function (e) {
     let transform = this._currentTransform;
     onMouseUp.call(this, e);
+    // Only a page's canvas has a paste buffer to cut to, and an undo stack: other
+    // Fabric canvases, such as the Camera tab's corner editor (see CameraView in
+    // file.js), have no pg.
+    if (!this.pg) return;
     if (transform?.action != "drag" || !transform.pastThreshold || !transform.drag) return;
     let drag = transform.drag.up(e), obj = transform.target;
     let { tl, br } = this.calcViewportBoundaries(), box = obj.getBoundingRect(true, true);

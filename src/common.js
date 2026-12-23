@@ -30,6 +30,7 @@ export {
   cssIndex,
   dialog,
   Drag,
+  dragScroll,
   ItemDrag,
   Schedule,
   schedule,
@@ -531,6 +532,15 @@ css( // common css declarations.
   }
   .void {
     display: none !important;
+  }
+  /* A list scrolled by dragScroll: no scrollbar is shown, and the browser never pans it,
+     as a drag scrolls it instead (see dragScroll). */
+  .DragScroll {
+    scrollbar-width: none;
+    touch-action: none;
+  }
+  .DragScroll::-webkit-scrollbar {
+    display: none;
   }
   .hidden {
     visibility:hidden !important;
@@ -1368,6 +1378,45 @@ class Drag {
   }
 
 
+}
+
+function dragScroll(elm, { skip = null, onTap = null } = {}) {
+  // Make @elm, a list too long for its box, scroll up and down as the panels' lists do: by
+  // a drag, finger or mouse, coasting to a stop if let go while moving (see Drag's
+  // flingScroll), and by the mouse wheel. The browser's own scrolling plays no part: give
+  // @elm the class DragScroll (see the common css), which hides its scrollbar and stops the
+  // browser panning it, and an overflow-y that lets it scroll (auto, or hidden). Podium
+  // stops the wheel's own scrolling everywhere (see onWheel in main.js), hence the wheel
+  // listener here.
+  // @skip(e), if given, says whether a press, the pointerdown @e, is to be left alone: one
+  //   on a control inside @elm (a button, a slider) is the control's, not a drag.
+  // @onTap(edown, eup), if given, is called for a press that didn't move: the pointer is
+  //   captured by @elm (below), so its release lands on @elm, not on what's under it, and
+  //   whatever a tap on an item of the list does must be done here.
+  // @returns the listeners, to be passed to unlisten (a panel pushes them onto its
+  //   listeners).
+  // The pointer is captured right away, on the press: capturing it mid-drag ends the touch
+  // on Android (see TabView). A press marked taken (e.taken) isn't a long press that would
+  // summon the menu (see Gestures.watch in main.js), however slowly it's dragged.
+  return [
+    ...listen(elm, "wheel", (e) => { elm.scrollTop += e.deltaY; }),
+    ...listen(elm, "pointerdown", (e) => {
+      if (skip?.(e)) return;
+      e.taken = true;
+      e.preventDefault(); // No text selection, nor dragging a link or image away.
+      elm.setPointerCapture(e.pointerId);
+      let drag = new Drag(e), startTop = elm.scrollTop;
+      let mv = listen(elm, "pointermove", (emv) => {
+        drag.mv(emv);
+        if (drag.moved) elm.scrollTop = startTop - (emv.clientY - e.clientY);
+      });
+      listen(elm, "pointerup", (eup) => {
+        unlisten(mv);
+        drag.up(eup).flingScroll(elm);
+        if (!drag.moved) onTap?.(e, eup);
+      }, { once: true });
+    }),
+  ];
 }
 
 

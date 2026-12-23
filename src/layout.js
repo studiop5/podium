@@ -21,7 +21,7 @@
 **/
 
 import { animate, animMs, ButtonGroup, clamp, clearChildren, css, cssIndex, dataIndex, delay, delayMs, dialog, Drag, getBox, helm, ItemDrag, iconSvg, listen, numb, pnToDiv, pnToHtml, ptrMsg, reflow, rotatePoint, Schedule, SliderGroup, toast, unlisten,} from "./common.js";
-import { escapeHtml } from "./file.js";
+import { CameraView, escapeHtml } from "./file.js";
 import {ScreenPanel } from "./panel.js";
 import { Pg } from "./score.js";
 export { Layout, BookLayout, TableLayout, ScrollLayout };
@@ -684,7 +684,10 @@ class Layout {
             mergeCell.pdfData = await pbScore.toPdf();
             mergeCell.range = { from: 1, to: pgKnt, pgKnt, numbers: { prelim: 0, first: 1 }, name: "Shared buffer" };
           }
-          if (!mergeCell.pdfData) break;
+          // Photos from the Camera tab (see CameraView.merge) are merged as pages of their own,
+          // not from a pdf: see below.
+          let photos = pageKey == "merge" ? mergeCell.photos : null;
+          if (!mergeCell.pdfData && !photos) break;
           let pdfData = mergeCell.pdfData;
           let wasLocked = mergeCell.locked;
           // The pages to merge, kept while the cell is armed (so they're the same for each page tapped)
@@ -693,11 +696,28 @@ class Layout {
           // number is bold, as in the sliders.
           let name = `<i${pageKey == "merge" ? ' translate="no"' : ""} style="display:block;max-width:16em;margin:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:.15em;font-weight:600">${escapeHtml(range.name ?? "PDF")}</i>`;
           let at = `${pn > score.pnOf(pg) ? "after" : "before"} page <b style="font-weight:600">${pnToHtml(pn > score.pnOf(pg) ? pn - 1 : pn)}</b>`;
-          let dlg = dialog(`${verb}:${name}${at}<br>(restarts undo history)<div class="dialog__sliders"><div></div></div>`,
+          // Merging photos adds pages as Paste does, which Undo takes back: only a pdf's merge
+          // makes a new score, and so restarts undo history.
+          let undoNote = photos ? "" : "<br>(restarts undo history)";
+          let dlg = dialog(`${verb}:${name}${at}${undoNote}<div class="dialog__sliders"><div></div></div>`,
             { [verb]: { svg: verb == "Merge" ? "Merge" : "Import Page" }, Cancel: { svg: "Cancel" } },
             async (_e, _prop, tag, args) => {
               args.close(); // Close it before the Shade shows, since a modal dialog would hide the Shade.
-              if (tag == verb) {
+              if (tag == verb && photos) {
+                // Each photo chosen becomes a page with no pdf page behind it, holding the photo
+                // as a flattened image (see CameraView.photoPgs), added as Paste adds pages. The
+                // cell stays armed, as for a pdf, so the photos can be merged at another page too.
+                let { from, to } = range;
+                let pgs = await CameraView.photoPgs(score, photos.slice(from - 1, to));
+                // For the Table, give each page its thumbnail now, as Add does: see "add" above.
+                if (layoutKey == "table") for (let photoPg of pgs) { await photoPg.inflate(); await photoPg.getThumbElm(); }
+                score.pgAdd(pgs, pn);
+                if (mergeCell.stash.mark) pgs[0].bookmark ||= nextBkColor(pgs[0]);
+                this.markInserted(score, pn, pgs.length, mergeCell.stash.mark);
+                await this.build(false);
+                await this.pgGoTo(pn);
+              }
+              else if (tag == verb) {
                 let { from, to } = range;
                 _shade_.show(verb == "Merge" ? "Merging..." : "Importing...", 50);
                 _menu_.busy = true;
@@ -728,10 +748,12 @@ class Layout {
               }
             });
           // The range, then the settings (Mark bookmarks the first merged page, Ink keeps the merged
-          // pages' annotations), then, below a line, the actions (as in Print's panel: see panel.js)
+          // pages' annotations), then, below a line, the actions (as in Print's panel: see panel.js).
+          // Photos have no annotations, so no Ink.
           let { mark, ink } = mergeCell.stash, sliders = dlg.msg.lastChild.firstChild;
-          let settings = new ButtonGroup({ Mark: mark, Ink: ink },
-            { Mark: { svg: "Mark", onOff: true }, Ink: { svg: "Ink", onOff: true } },
+          let settings = new ButtonGroup(photos ? { Mark: mark } : { Mark: mark, Ink: ink },
+            photos ? { Mark: { svg: "Mark", onOff: true } } :
+              { Mark: { svg: "Mark", onOff: true }, Ink: { svg: "Ink", onOff: true } },
             (_e, _prop, tag, args) => mergeCell.stash[tag.toLowerCase()] = args[tag]).elm;
           settings.classList.add("dialog__settings");
           dlg.msg.append(settings);

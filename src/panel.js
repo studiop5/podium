@@ -34,6 +34,7 @@ import {
   dialog,
   docUrl,
   Drag,
+  dragScroll,
   ItemDrag,
   fontMap,
   fontUnmap,
@@ -63,7 +64,7 @@ import { Layout } from "./layout.js";
 import { Score } from "./score.js";
 import { smuflTable } from "./smufl.js";
 import { Clock, Metronome, Piano, Review, Stopwatch, Volume } from "./tool.js";
-export { Panel, panels, EditPanel, ScreenPanel, CurtainPanel, Select };
+export { Panel, panels, EditPanel, ScreenPanel, CurtainPanel, PageSize, Select };
 
 // -skip
 
@@ -143,6 +144,10 @@ class Select {
     </div>`) ;
 
   focusOnBuild = true; // focus the toggle once built, for typing to search the options
+  // The element whose bottom the open list reaches down to: the panel's, unless set
+  // to another before the drop-down is built. The Camera tab's settings face, which
+  // scrolls, sets itself, so the list stays inside it (see CameraView in file.js).
+  listBottom = null;
 
   constructor(options, option=null, panel, translatable=() => true, optionStyle=null) {
     // @translatable(option) says whether the browser's translator may translate an option's
@@ -161,9 +166,9 @@ class Select {
     let toggleStyle = getComputedStyle(toggle);
     let emPerPx = parseFloat(toggleStyle.fontSize) ;
     toggle.style.width = frame.style.width = sash.style.width = parseFloat(toggleStyle.width) / emPerPx + "em";
-    // the open list reaches down to the panel's bottom (measured on opening too: the panel's
-    // size may have changed since)
-    let fitFrame = () => ((getBox(panel.panel).bottom - getBox(frame).top) / parseFloat(getComputedStyle(toggle).fontSize)) - .5 + "em";
+    // the open list reaches down to the panel's bottom, or listBottom's (measured on opening
+    // too: the panel's size may have changed since)
+    let fitFrame = () => ((getBox(this.listBottom ?? panel.panel).bottom - getBox(frame).top) / parseFloat(getComputedStyle(toggle).fontSize)) - .5 + "em";
     frame.style.height = fitFrame();
     // Add in all the options:
     for(let option of options) {
@@ -803,15 +808,10 @@ class AboutPanel extends Panel {
      .AboutPanel__product:first-child { font-weight: 600; }
      .AboutPanel__license p { margin: 1em 0 0; }
      .AboutPanel__scroll {
-        overflow-y: auto;
-        scrollbar-width: none;
-        touch-action: none; /* A drag scrolls it, below, touch too, so it doesn't fight the browser's own pan. */
+        overflow-y: auto; /* Scrolled by a drag (see dragScroll in common.js). */
         height: 100%;
         box-sizing: border-box;
         cursor: grab;
-     }
-     .AboutPanel__scroll::-webkit-scrollbar {
-        display: none;
      }
      `
   );
@@ -917,34 +917,26 @@ for more details.</p></div>
     tabView.tabs["Version"].face.append(this.versionFace);
     tabView.tabs["Credits"].face.append(this.creditsFace);
     tabView.tabs["License"].face.append(this.licenseFace);
-    // The credits don't fit: a drag anywhere in them scrolls them (no scrollbar is ever shown).
+    // The credits don't fit: a drag anywhere in them scrolls them (see dragScroll in
+    // common.js). The drag captures the pointer, so a tap on a link is passed to the link.
     let face = tabView.tabs["Credits"].face;
-    face.classList.add("AboutPanel__scroll");
-    this.listeners.push(listen(face, "pointerdown", (e) => {
-      e.taken = true;
-      e.preventDefault(); // no text selection, nor dragging a link away
-      // Captured right away: capturing mid-drag ends the touch on Android, see TabView. So a
-      // click lands on the face, not on a link, and a tap is passed to its link below.
-      face.setPointerCapture(e.pointerId);
-      let drag = new Drag(e), startTop = face.scrollTop;
-      let mv = listen(face, "pointermove", (emv) => {
-        drag.mv(emv);
-        if (drag.moved) face.scrollTop = startTop - (emv.clientY - e.clientY);
-      });
-      listen(face, "pointerup", (eup) => {
-        unlisten(mv);
-        drag.up(eup).flingScroll(face);
-        if (!drag.moved) e.target.closest("a")?.click();
-      }, { once: true });
-    }));
+    face.classList.add("AboutPanel__scroll", "DragScroll");
+    this.listeners.push(dragScroll(face, { onTap: (e) => e.target.closest("a")?.click() }));
     this.body.append(tabView.elm);
     tabView.tabs["Version"].select();
   }
 }
 
-class AddPanel extends Panel {
-
-  options = {
+class PageSize {
+  /* The page size chooser shared by Page > Add, Score > New and the Camera tab's
+     settings (see CameraView in file.js): a drop-down of named sizes, and a Width and a
+     Height slider, in page points (see class Pg in score.js), which only Custom lets
+     the user move. The choice is kept in @stash, as { size, Width, Height }: size is
+     the drop-down's name, and Width and Height are its size in points ("Match Score"
+     takes the score's frame, as it is when chosen). The owner places the two parts,
+     this.select and this.customGroup, where it likes, and is told of each change by
+     @onChange, if given. */
+  static options = {
     "Match Score":"score",
     "Custom":"custom",
     "A3":"mm/279/420",
@@ -959,6 +951,52 @@ class AddPanel extends Panel {
     "Legal":"in/8.5/14.0",
     "Tabloid":"in/11/17",
   }
+
+  constructor(stash, panel, onChange = null) {
+    // Preset paper names (A4, Octavo, Hand Copy (Trad), ...) are proper names and never
+    // translated; only the app's own wording is.
+    this.select = new Select(Object.keys(PageSize.options), stash.size, panel, (size) => size == "Custom" || size == "Match Score");
+    let sizeMsg = (tag, val) => {
+      let pt = val.toFixed(0);
+      let mm = (val * (1 / 2.8346456693)).toFixed(0);
+      let inch = (val * (1 / 72)).toFixed(2);
+      return `${tag}: ${noTranslate(`${pt}pt,... ${mm}mm, ${inch}in`)}`;
+    };
+    let disable = stash.size != "Custom";
+    this.customGroup = new SliderGroup(stash,
+      { Width: { min: 100, max: 2000, msg: sizeMsg, step: 1, disabled: disable},
+        Height: { min: 100, max: 2000, msg: sizeMsg, step: 1, disabled: disable},
+      }, () => onChange?.());
+
+    listen(this.select.toggle, "SELECTED", (e) => {
+      stash.size = e.detail;
+      let detail = PageSize.options[e.detail] ;
+      if (detail == "score") { // Match current score dimensions
+        stash.Width = _score_?.maxWidth ?? stash.Width;
+        stash.Height = _score_?.maxHeight ?? stash.Height;
+        this.customGroup.defs.Height.disabled = true;
+        this.customGroup.defs.Width.disabled = true;
+      }
+      else if (detail == "custom") {
+        this.customGroup.defs.Height.disabled = false;
+        this.customGroup.defs.Width.disabled = false;
+      } else {
+        let [unit, width, height] = detail.split("/");
+        let toPts = unit == "in" ? 72 : unit == "mm" ? 2.8346456693 : 1;
+        stash.Width = width * toPts;
+        stash.Height = height * toPts;
+        this.customGroup.defs.Height.disabled = true;
+        this.customGroup.defs.Width.disabled = true;
+      }
+      this.customGroup.refresh();
+      onChange?.();
+    });
+
+    this.customGroup.refresh();
+  }
+}
+
+class AddPanel extends Panel {
 
   content = helm(`
     <div>
@@ -984,54 +1022,12 @@ class AddPanel extends Panel {
     );
     this.colorPickerProxy.replaceWith(this.colorPicker.elm);
     this.colorPicker.title.classList.add("Panel__heading-first"); // It tops the panel.
-    // Preset paper names (A4, Octavo, Hand Copy (Trad), ...) are proper names and never
-    // translated; only the app's own wording is.
-    this.select = new Select(Object.keys(this.options), stash.size, this, (size) => size == "Custom" || size == "Match Score") ;
+    // The size: the drop-down and the Custom sliders (see PageSize).
+    let size = new PageSize(stash, this);
+    this.select = size.select;
+    this.customGroup = size.customGroup;
     this.selectProxy.replaceWith(this.select.elm) ;
-    this.setupSizeSelection(stash);
-  }
-
-  setupSizeSelection(stash) {
-    // Extract the size selection logic into a method
-    let sizeMsg = (tag, val) => {
-      let pt = val.toFixed(0);
-      let mm = (val * (1 / 2.8346456693)).toFixed(0);
-      let inch = (val * (1 / 72)).toFixed(2);
-      return `${tag}: ${noTranslate(`${pt}pt,... ${mm}mm, ${inch}in`)}`;
-    };
-    let disable = stash.size != "Custom";
-
-    this.customGroup = new SliderGroup(stash,
-      { Width: { min: 100, max: 2000, msg: sizeMsg, step: 1, disabled: disable},
-        Height: { min: 100, max: 2000, msg: sizeMsg, step: 1, disabled: disable},
-      }, null);
     this.customProxy.replaceWith(this.customGroup.elm);
-
-    listen(this.select.toggle, "SELECTED", (e) => {
-      stash.size = e.detail;
-      let detail = this.options[e.detail] ;
-      if (detail == "score") { // Match current score dimensions
-        let score = _score_;
-        stash.Width = score.maxWidth;
-        stash.Height = score.maxHeight;
-        this.customGroup.defs.Height.disabled = true;
-        this.customGroup.defs.Width.disabled = true;
-      }
-      else if (detail == "custom") {
-        this.customGroup.defs.Height.disabled = false;
-        this.customGroup.defs.Width.disabled = false;
-      } else {
-        let [unit, width, height] = detail.split("/");
-        let toPts = unit == "in" ? 72 : unit == "mm" ? 2.8346456693 : 1;
-        stash.Width = width * toPts;
-        stash.Height = height * toPts;
-        this.customGroup.defs.Height.disabled = true;
-        this.customGroup.defs.Width.disabled = true;
-      }
-      this.customGroup.refresh();
-    });
-
-    this.customGroup.refresh();
   }
 }
 
@@ -1431,7 +1427,7 @@ class MergePanel extends OpenPanel {
     super.hidden();
     // If the panel closes without a file being chosen (or photos merged), deactivate
     // (and unlock) the cell
-    if (!this.cell.pdfData) _menu_.activateCell(null, _menu_.rings.page);
+    if (!this.cell.pdfData && !this.cell.photos) _menu_.activateCell(null, _menu_.rings.page);
   }
 }
 
@@ -4270,13 +4266,8 @@ class SymbolsPanel extends Panel {
       padding: 0.25em;
       box-sizing: border-box;
       height: calc(4 * 4em + 3 * .08em + .5em); /* four whole rows (symbol 2em and gap .04em, at the grid's 2em), plus the padding */
-      overflow-y: auto;
-      scrollbar-width: none;
+      overflow-y: auto; /* Scrolled by a drag (see dragScroll in common.js). */
       border-radius: var(--border-radius);
-      touch-action: none;
-    }
-    .SymbolsPanel__frame::-webkit-scrollbar {
-      display: none;
     }
     .SymbolsPanel__grid {
       font-family: Brava;
@@ -4309,7 +4300,7 @@ class SymbolsPanel extends Panel {
 
   content = helm(`
      <div data-tag="body" class="Panel__body">
-       <div class="SymbolsPanel__frame" data-tag="gridFrame">
+       <div class="SymbolsPanel__frame DragScroll" data-tag="gridFrame">
          <div class="SymbolsPanel__grid" data-tag="grid"></div>
        </div>
       <div class="Panel__heading">Group</div>
@@ -4347,40 +4338,30 @@ class SymbolsPanel extends Panel {
 
     }) ;
 
-    let l1 = listen(this.gridFrame, "pointerdown", (e) => {
-      e.taken = true; 
-      this.gridFrame.setPointerCapture(e.pointerId);
-      let drag = new Drag(e), startScrollTop = this.gridFrame.scrollTop;
-
-      let mv = listen(this.gridFrame, "pointermove", (emv) => {
-        drag.mv(emv);
-        if (drag.moved) this.gridFrame.scrollTop = startScrollTop - (emv.clientY - e.clientY);
-      });
-
-      let l2 = listen(this.gridFrame, "pointerup", (eup) => {
-        unlisten(mv);
-        drag.up(eup).flingScroll(this.gridFrame);
-        if (!drag.moved) {
-          let target = document.elementFromPoint(eup.clientX, eup.clientY)
-            ?.closest(".SymbolsPanel__symbol");
-          if (target) {
-            if (target.classList.contains("SymbolsPanel__symbol-active")) {
-              target.classList.remove("SymbolsPanel__symbol-active");
-              target.style.transform = '';
-              target.style.color = '';
-              target.style.opacity = '';
-              stash.codePoint = null;
-            } else {
-              Array.from(this.grid.children).forEach(c => { c.classList.remove("SymbolsPanel__symbol-active"); c.style.transform = ''; c.style.color = ''; c.style.opacity = ''; });
-              target.classList.add("SymbolsPanel__symbol-active");
-              stash.codePoint = target.textContent;
-              stash.recent = mergeRecent(stash.recent || {}, { [stash.codePoint]: _recentSelectPts_ });
-              _menu_.activateCell(cell);
-              this.update();
-            }
+    // The grid scrolls by a drag (see dragScroll in common.js). A tap picks the symbol
+    // under it, or puts down the one picked; the drag captures the pointer, so the
+    // symbol is found by where the tap was let go.
+    let l1 = dragScroll(this.gridFrame, {
+      onTap: (_e, eup) => {
+        let target = document.elementFromPoint(eup.clientX, eup.clientY)
+          ?.closest(".SymbolsPanel__symbol");
+        if (target) {
+          if (target.classList.contains("SymbolsPanel__symbol-active")) {
+            target.classList.remove("SymbolsPanel__symbol-active");
+            target.style.transform = '';
+            target.style.color = '';
+            target.style.opacity = '';
+            stash.codePoint = null;
+          } else {
+            Array.from(this.grid.children).forEach(c => { c.classList.remove("SymbolsPanel__symbol-active"); c.style.transform = ''; c.style.color = ''; c.style.opacity = ''; });
+            target.classList.add("SymbolsPanel__symbol-active");
+            stash.codePoint = target.textContent;
+            stash.recent = mergeRecent(stash.recent || {}, { [stash.codePoint]: _recentSelectPts_ });
+            _menu_.activateCell(cell);
+            this.update();
           }
         }
-      }, {once: true});
+      },
     });
 
     this.listeners.push(l1);
@@ -4705,9 +4686,7 @@ class StopwatchPanel extends Panel {
     `.Stopwatch__splits {
       width: 100%;
       height: calc(4 * 1.2em + 1em); /* four splits, and the padding */
-      overflow-y: hidden; /* The newest split is at the top; drag to scroll for the oldest. */
-      scrollbar-width: none;
-      touch-action: none;
+      overflow-y: hidden; /* The newest split is at the top; drag to scroll for the oldest (see dragScroll in common.js). */
       white-space: pre;
       text-align: center;
       line-height: 1.2;
@@ -4728,7 +4707,7 @@ class StopwatchPanel extends Panel {
     `<div data-tag="body" style="display:flex;flex-flow:column;align-items:center;margin:1em;text-align:center;">
        <div data-tag="options"></div>
        <div class="Panel__heading">Splits</div>
-       <div data-tag="splits" class="Stopwatch__splits"></div>
+       <div data-tag="splits" class="Stopwatch__splits DragScroll"></div>
      </div>`
   );
 
@@ -4757,21 +4736,9 @@ class StopwatchPanel extends Panel {
     this.optionsGroup.elm.classList.add("Panel__ruled"); // Under the stopwatch face.
     this.options.replaceWith(this.optionsGroup.elm);
     this.optionsGroup.refresh();
-    // The splits scroll when dragged, as the panels' other lists do: no scrollbar is shown.
-    let splits = this.splits;
-    this.listeners.push(listen(splits, "pointerdown", (e) => {
-      e.taken = true;
-      splits.setPointerCapture(e.pointerId);
-      let drag = new Drag(e), startTop = splits.scrollTop;
-      let mv = listen(splits, "pointermove", (emv) => {
-        drag.mv(emv);
-        if (drag.moved) splits.scrollTop = startTop - (emv.clientY - e.clientY);
-      });
-      listen(splits, "pointerup", (eup) => {
-        unlisten(mv);
-        drag.up(eup).flingScroll(splits);
-      }, { once: true });
-    }));
+    // The splits scroll when dragged, as the panels' other lists do (see dragScroll in
+    // common.js).
+    this.listeners.push(dragScroll(this.splits));
     return this;
   }
 
