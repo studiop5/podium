@@ -109,6 +109,7 @@ const MIME_MAP = {
   '.txt': 'text/plain',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
   '.webm': 'video/webm',
   '.webmanifest': 'application/manifest+json',
 };
