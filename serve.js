@@ -130,6 +130,10 @@ function normalizePath(reqPath) {
   if (m) return '/releaseNotes.html';
   m = /^\/assets-\d+(?:\.\d+)*(\/.+)$/.exec(reqPath);
   if (m) return '/assets' + m[1];
+  // The manifest and apple-touch-icon links point at root icon192.png /
+  // icon512.png; the build generates them under build/icons/.
+  m = /^\/icon(192|512)\.png$/.exec(reqPath);
+  if (m) return '/icons/icon' + m[1] + '.png';
   return reqPath;
 }
 
