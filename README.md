@@ -1,6 +1,7 @@
 # Podium
 
 **Podium is:**
+
 - An e-reader for music scores.
 - 100% browser-based, 100% open source, 100% free.
 - No installation, no registration, no login, no file import. Just use it!
@@ -13,9 +14,11 @@
 ## Compatibility
 
 **Runs on:**
+
 - Laptops, Chromebooks, tablets, smartphones: anything with a modern browser.
 
 **Input devices:**
+
 - S-Pen, Apple Pencil, USI styli, fingers and thumbs.
 - Mouse, track pad, computer keyboard, Bluetooth page turners.
 
@@ -69,16 +72,16 @@ This project uses a custom Node.js-based build system. Python is only needed for
 
 #### Build Commands
 
-| Command | Description |
-|---------|-------------|
-| `node build.js` | Full build (font, sample, yin, podium, guide) |
-| `node build.js --podium` | Build single-file app (`build/podium.html`) |
-| `node build.js --guide` | Build Guidebook keyword index |
-| `node build.js --font` | Build font assets (embeds Bravura.otf as base64; requires Python + fontTools) |
-| `node build.js --sample` | Build piano samples (requires ffmpeg) |
-| `node build.js --yin` | Build pitch detection worklet (pure JavaScript) |
-| `node build.js --cert` | Generate SSL certificate (pure Node.js, no openssl needed) |
-| `node build.js --clean` | Clean build artifacts |
+| Command                  | Description                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `node build.js`          | Full build (font, sample, yin, podium, guide)                                 |
+| `node build.js --podium` | Build single-file app (`build/podium.html`)                                   |
+| `node build.js --guide`  | Build Guidebook keyword index                                                 |
+| `node build.js --font`   | Build font assets (embeds Bravura.otf as base64; requires Python + fontTools) |
+| `node build.js --sample` | Build piano samples (requires ffmpeg)                                         |
+| `node build.js --yin`    | Build pitch detection worklet (pure JavaScript)                               |
+| `node build.js --cert`   | Generate SSL certificate (pure Node.js, no openssl needed)                    |
+| `node build.js --clean`  | Clean build artifacts                                                         |
 
 The build system creates a single-file distribution at `build/podium.html` that includes all dependencies, assets, and source code inline.
 
