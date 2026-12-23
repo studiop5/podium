@@ -1843,16 +1843,16 @@ class LayersPanel  -  the annotation ("ink") layers panel.
   top layer, rows listed top-first. The top layer is the only editable one (new
   ink lands on it; move a layer to the top to
   work on it) and is drawn as the raised sheet. layer.ink in [0,1] multiplies the
-  transparency each mark already carries (0 == hidden). Each row has its own ink slider, with the
+  transparency each annotation already carries (0 == hidden). Each row has its own ink slider, with the
   level beside it, and the layer's name fades with it (never below a quarter, so it can still be
   read). A count on the row's Ink icon says how many annotations the layer has, so an empty layer
   shows at a glance. Top layer at zero disables the ink ring.
   A row is dragged (from anywhere but its slider's knob: see rowDown, RowDrag) to reorder the
   layers; held for a moment over the middle of another row, it merges into that layer, which bakes
-  its ink into its marks so nothing changes strength; dropped off the panel, it's deleted. Both ask
+  its ink into its annotations so nothing changes strength; dropped off the panel, it's deleted. Both ask
   first. Merging and deleting walk every page, so they run under the shade and can be stopped part
   way (see longOp and Score.walkPages).
-  The panel owns the layer TABLE; the marks themselves are the score's business,
+  The panel owns the layer TABLE; the annotations themselves are the score's business,
   so every change here ends in _score_.applyLayers() (or delete/mergeLayer) to
   push the table onto the fabric objects. See Pg.applyLayers.
 **/
@@ -2058,7 +2058,7 @@ class LayersPanel extends Panel {
   }
 
   commit() {
-    // Push the layer table onto the score's marks. Every edit here - ink level,
+    // Push the layer table onto the score's annotations. Every edit here - ink level,
     // reorder, rename, new layer - ends in this: the table on its own is
     // just bookkeeping until the objects are re-dimmed and re-locked to match.
     if (!_score_) return;
@@ -2355,7 +2355,7 @@ class LayersPanel extends Panel {
       // shown but never kept, and the next refresh put the old one back.
       listen(nameElm, "input", () => {
         layer.name = nameElm.value.slice(0, 40);
-        _score_?.setDirty(true); // a name is table-only: no need to touch the marks
+        _score_?.setDirty(true); // a name is table-only: no need to touch the annotations
       });
       listen(nameElm, "change", () => {
         // Once done: tidied. A layer may have no name: layers are told apart by id, never by name (see
@@ -3534,8 +3534,8 @@ class EditPad extends Surface {
     switch(pos) {
       case 16: step = -1;
       case 18:
-        // Step only through marks the user can actually edit: flattened marks,
-        // and marks on any layer below the top one, are locked (selectable false)
+        // Step only through annotations the user can actually edit: flattened annotations,
+        // and annotations on any layer below the top one, are locked (selectable false)
         // and must not become the target.
         let objs = obj.canvas.getObjects().filter((o) => o.selectable && !o.flatten);
         if (!objs.length) break;

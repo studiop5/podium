@@ -331,7 +331,7 @@ function initFabric() {
     },
   });
 
-  // A quick tap with the pencil or pen makes no mark: an accidental touch would
+  // A quick tap with the pencil or pen makes no annotation: an accidental touch would
   // otherwise leave a dot, which at a small stroke width may go unnoticed. A
   // dot is still to be had, deliberately: press and hold still for tapHold
   // msecs. "Still" allows for the jitter of the pointer in use, as the drag
@@ -377,7 +377,7 @@ function initFabric() {
     onMouseUp: function(options) {
       if (!this.canvas._isMainEvent(options.e)) return true;
       tapMove(this.down, options.e);
-      if (isQuickTap(this.down)) { // no mark: discard what's been drawn
+      if (isQuickTap(this.down)) { // no annotation: discard what's been drawn
         this.oldEnd = undefined;
         this._points = [];
         this.canvas.clearContext(this.canvas.contextTop);
@@ -554,7 +554,7 @@ function initFabric() {
   
     onMouseUp: function (e) {
       tapMove(this.down, e.e);
-      if (isQuickTap(this.down)) return this.canvas.clearContext(this.canvas.contextTop); // no mark
+      if (isQuickTap(this.down)) return this.canvas.clearContext(this.canvas.contextTop); // no annotation
       this.ptr = { x: e.pointer.x, y: e.pointer.y }; // a copy: draw() constrains it
       this.draw();
     },

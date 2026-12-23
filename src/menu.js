@@ -433,7 +433,7 @@ class Menu {
           storage: "score",
           stash: {
             // The layer table: array order == draw order, LAST entry is the top
-            // (editable) layer. ink: [0,1], multiplies the transparency each mark
+            // (editable) layer. ink: [0,1], multiplies the transparency each annotation
             // already carries; 0 == invisible.
             // Empty by default ON PURPOSE: every score's first layer is minted by
             // Score.ensureLayers so that it gets an id of its own. A layer seeded
@@ -1702,7 +1702,7 @@ class Menu {
         if(target && !target.flatten && !target.hasControls) target.hasControls = true;
         else if (!target && !canvas.getActiveObject()) {
           // Select the most-recent object the user could actually edit. Skips
-          // flattened marks and marks on any layer below the top one: both are
+          // flattened annotations and annotations on any layer below the top one: both are
           // locked, and a lock means selectable is false.
           let editable = canvas.getObjects().filter(o => o.selectable && !o.flatten);
           if (editable.length) delay(1, () => canvas.setActiveObject(editable.at(-1)));

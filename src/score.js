@@ -479,10 +479,10 @@ class Pg {
       };
   
       canvas.on("object:added", (opts) => {
-        if(this.suppressStateChange) return; // a reload (undo), not a new mark
+        if(this.suppressStateChange) return; // a reload (undo), not a new annotation
         // New ink always lands on the top layer - it is the only editable one, so
         // this one hook covers every brush, symbol, text and paste in canvas.js.
-        // Objects restored by loadFromJSON arrive already tagged. A flattened mark
+        // Objects restored by loadFromJSON arrive already tagged. A flattened annotation
         // (pasted with its page, say) belongs to no layer, so it's left untagged.
         if (opts.target && opts.target.layerId == null && !opts.target.flatten)
           opts.target.layerId = this.score.activeLayerId;
@@ -1114,10 +1114,10 @@ class Pg {
     // Run a fabric serializer with layer ink backed out of the objects. obj.opacity
     // carries the ink level of the object's layer (see applyLayers): derived state
     // that belongs to the layer table, not to the object. Serializing it would
-    // double-apply it on the next load, and would strand every mark dimmed if the
+    // double-apply it on the next load, and would strand every annotation dimmed if the
     // table were ever lost, with no way back. So the stored form is always the
-    // mark's own intrinsic ink.
-    // A flattened mark's opacity is the exception: it's its own, fixed when it was
+    // annotation's own intrinsic ink.
+    // A flattened annotation's opacity is the exception: it's its own, fixed when it was
     // flattened (see flattenObjects), so it's kept.
     let objs = this.canvas.getObjects();
     let saved = objs.map((obj) => obj.opacity);
@@ -1179,17 +1179,21 @@ class Pg {
     // and — at save time — baked into the page as ordinary PDF content rather
     // than an editable stamp annotation (see toPdf / objToPdf). The objects stay
     // on the canvas, visually unchanged; they're just frozen. Cannot be undone.
-    // Flattened marks are page content, so they leave the layers (see freeze). Each
-    // one keeps its layer's ink as its own opacity, from here on fixed: the save
-    // multiplies it into the mark's own alpha, as it does a layer's ink for any other
-    // mark (see toPdf), so the page looks the same just after flattening as just before.
+    // Flattened annotations are page content, so they leave the layers (see freeze).
+    // Each one keeps its layer's ink as its own opacity, from here on fixed: the save
+    // multiplies it into the annotation's own alpha, as it does a layer's ink for any
+    // other annotation (see toPdf), so the page looks the same just after flattening
+    // as just before.
     if (!this.canvas) return; // page not inflated (e.g. flatten fired during a layout transition)
     for (let obj of this.canvas.getObjects()) {
       if (obj.flatten) continue; // flattened before: already out of the layers
       obj.opacity = this.score.layerInk(obj.layerId);
       Pg.freeze(obj);
     }
-    this.applyLayers(); // a flattened mark goes to the bottom of the page, at full ink
+    this.applyLayers(); // flattened annotations go to the bottom of the page (see sortLayers)
+    // The layers' counts of annotations have dropped (see layerCounts): tell the
+    // Layers panel, if it's showing, so it shows the new counts at once.
+    this.score.inkChanged();
     this.canvas.discardActiveObject();
     this.canvas.requestRenderAll();
     this.score.setDirty(true);
@@ -1199,13 +1203,13 @@ class Pg {
   // serializes unless they are listed, so every serializer must be handed this
   // list: "flatten" (toPdf / freeze), "podiumType" (a stroke's pencil/pen/rastrum
   // tag — rastrum control rendering keys off it, see canvas.js), and "layerId"
-  // (which annotation layer the mark belongs to).
+  // (which layer the annotation belongs to).
   static customProps = ["flatten", "podiumType", "layerId"];
 
   static freeze(obj) {
     // Make a fabric object genuinely non-interactive, permanently: "flatten" is
     // never taken back off (unlike a layer lock, see setLocked).
-    // A flattened mark is page content that the next save writes into the pdf page
+    // A flattened annotation is page content that the next save writes into the pdf page
     // (see toPdf), not an annotation, so it belongs to no layer: its tag is dropped,
     // and applyLayers, sortLayers and the layer edits all pass it by. Its opacity is
     // its own from then on, not derived from a layer (see flattenObjects, serialize).
@@ -1237,11 +1241,11 @@ class Pg {
   }
 
   static bakeInk(obj, factor) {
-    // Fold a factor into a mark's OWN colour alpha, permanently. A mark's
+    // Fold a factor into an annotation's OWN colour alpha, permanently. An annotation's
     // strength lives in its colour string (obj.opacity carries the layer's level
-    // and is derived state — see serialize), so this is the only place a mark's
+    // and is derived state — see serialize), so this is the only place an annotation's
     // own ink can be changed. Used by mergeLayer to carry a layer's ink down with
-    // its marks. Gradients and patterns aren't colour strings: nothing to scale.
+    // its annotations. Gradients and patterns aren't colour strings: nothing to scale.
     for (let key of ["fill", "stroke"]) {
       if (typeof obj[key] != "string" || !obj[key]) continue;
       let color = new fabric.Color(obj[key]);
@@ -1264,12 +1268,12 @@ class Pg {
     // untagged, and layerInk/sortLayers treat it as full ink on top.)
     let bottomId = this.score.layers[0]?.id;
     for (let obj of canvas.getObjects()) {
-      // A flattened mark belongs to no layer (see freeze): its opacity is its own,
+      // A flattened annotation belongs to no layer (see freeze): its opacity is its own,
       // fixed when it was flattened, and no layer's ink changes it.
       if (obj.flatten) continue;
       obj.layerId ??= bottomId;
       obj.opacity = this.score.layerInk(obj.layerId);
-      // "flatten" wins: a flattened mark stays frozen whatever layer it sits on.
+      // "flatten" wins: a flattened annotation stays frozen whatever layer it sat on.
       if (!obj.flatten) Pg.setLocked(obj, topId != null && obj.layerId != topId);
     }
     this.sortLayers(canvas);
@@ -1281,10 +1285,10 @@ class Pg {
     // array per canvas, so a layer is only a layer as long as its objects stay
     // together and in the right block.
     // The sort is stable (ties broken by current index), which is what keeps
-    // marks within one layer in the order they were drawn. Objects on a layer the
+    // annotations within one layer in the order they were drawn. Objects on a layer the
     // table doesn't know about sort to the top, matching layerInk's treatment of
     // them as fully visible - better a stranger on top than silently buried.
-    // Flattened marks (see freeze) sort below every layer: they're the page's own
+    // Flattened annotations (see freeze) sort below every layer: they're the page's own
     // content, under all its annotations, just as they will be once saved.
     if (!canvas?.getObjects) return;
     let order = new Map(this.score.layers.map((l, i) => [l.id, i]));
@@ -1623,8 +1627,8 @@ class Pg {
     this.canvas.discardActiveObject();
     this.canvas.requestRenderAll();
 
-    // WYSIWYG: a mark on a layer showing no ink is not written to the pdf at all.
-    // Flattened marks are the exception - they are page content rather than
+    // WYSIWYG: an annotation on a layer showing no ink is not written to the pdf at all.
+    // Flattened annotations are the exception - they are page content rather than
     // annotations, and belong to no layer (see Pg.freeze), so they always bake, at
     // the opacity they kept when they were flattened (see flattenObjects).
     let skipped = (obj) => this.score.layerInk(obj.layerId) == 0 && !obj.flatten;
@@ -1656,7 +1660,7 @@ class Pg {
     // Objects baked into the page content must not also be saved as fabric json,
     // or they'd reappear as editable duplicates on reopen. With ink == "pdf"
     // every object was painted in; otherwise only the flattened ones were.
-    // A mark that was SKIPPED above was painted nowhere, so it has to stay in the
+    // An annotation that was SKIPPED above was painted nowhere, so it has to stay in the
     // json whatever the mode - otherwise saving with ink == "pdf" would silently
     // destroy every hidden layer.
     json.objects = json.objects.filter((obj) => skipped(obj) || !(ink == "pdf" || obj.flatten));
@@ -2242,7 +2246,7 @@ class Score {
     // @pn one-based index of where to insert the pages from pdfData.
     //     ..when null or < 1, converted to 1 (i.e. first page).
     // @srcLayers optional layer table for the incoming pages, naming the layers
-    //     their marks are tagged with. Normally read from pdfData's own podium
+    //     their annotations are tagged with. Normally read from pdfData's own podium
     //     attachment; passed in by the shared paste buffer, whose pdf cannot
     //     carry it (see SharedBuffer.getLayers).
     pn = clamp(pn, 1, this.pgs.length + 1) -1; // convert pn to 0-based in [0, this.pgs.length-1]
@@ -2267,7 +2271,7 @@ class Score {
         pgJson = pgJson && { objects: [], bookmark: pgJson.bookmark, crop: pgJson.crop, box: pgJson.box };
       pages[i] = pgJson ?? null;
     }
-    // The inserted pages' marks arrive tagged with their own layer ids; the table that names
+    // The inserted pages' annotations arrive tagged with their own layer ids; the table that names
     // those layers travels in docB's attachment (or, from the paste buffer, @srcLayers), so
     // reconcile the two before the merged score is built from these pages (see mergeLayers).
     let incoming = [];
@@ -2502,8 +2506,8 @@ class Score {
   }
 
   layerInk(layerId) {
-    // The ink level of a layer: a factor in [0,1] multiplying the transparency a
-    // mark already carries. An unknown layer reads as full ink, so a mark can
+    // The ink level of a layer: a factor in [0,1] multiplying the transparency an
+    // annotation already carries. An unknown layer reads as full ink, so an annotation can
     // never be lost to a missing table entry.
     let layer = this.layers.find((l) => l.id == layerId);
     return layer ? clamp(layer.ink ?? 1, 0, 1) : 1;
@@ -2512,7 +2516,7 @@ class Score {
   static newLayerId() {
     // Layer ids are random and are never shared between scores — not even for a
     // score's first layer. Two scores made separately must not collide, or
-    // importing pages from one into the other would pour their marks into a layer
+    // importing pages from one into the other would pour their annotations into a layer
     // that merely looks like the same one. Copies of the SAME score do share ids,
     // which is exactly what lets a teacher's marked-up copy come back into the
     // original on the right layers. Long enough that a chance collision — an
@@ -2568,10 +2572,10 @@ class Score {
     // is untidy but harmless; only ids mean anything.
     let layers = this.layers;
     if (!layers.length) return; // no table: not the active score (e.g. the paste buffer)
-    // Flattened marks belong to no layer (see Pg.freeze), and bring none with them.
+    // Flattened annotations belong to no layer (see Pg.freeze), and bring none with them.
     objs = objs.filter((obj) => !obj.flatten);
     let known = new Set(layers.map((l) => l.id));
-    // Marks from a score that predates layers carry no tag at all. They are not
+    // Annotations from a score that predates layers carry no tag at all. They are not
     // this score's ink either, so they get a layer of their own.
     let untagged = objs.filter((obj) => obj.layerId == null);
     if (untagged.length) {
@@ -2586,7 +2590,7 @@ class Score {
     wanted.sort((a, b) => (srcOrder.get(a) ?? Infinity) - (srcOrder.get(b) ?? Infinity));
     // New layers land UNDER this score's top layer: the layer being drawn on
     // stays on top and stays editable, so an import can never quietly redirect
-    // where the user's next mark goes.
+    // where the user's next annotation goes.
     let at = Math.max(layers.length - 1, 0);
     for (let id of wanted) {
       if (known.has(id)) continue;
@@ -2595,7 +2599,7 @@ class Score {
       layers.splice(at++, 0, {
         id,
         // A score merged from a PDF that predates layers has no table to name
-        // them from; the marks are still kept, on a layer the user can rename.
+        // them from; the annotations are still kept, on a layer the user can rename.
         name: src?.name ?? "Imported",
         ink,
       });
@@ -2607,7 +2611,7 @@ class Score {
     // Announce that the score's ink has changed, so anything showing a tally of
     // it knows its figure has gone stale (see LayersPanel). Coalesced to one
     // event per turn of the loop: a paste, a merge or an undo can add or remove
-    // a great many marks in one go, and the listeners only need telling once.
+    // a great many annotations in one go, and the listeners only need telling once.
     if (this.inkPending) return;
     this.inkPending = true;
     delay(1, () => {
@@ -2632,7 +2636,7 @@ class Score {
   }
 
   layerCount(layerId) {
-    // How many marks sit on a layer, over the whole score. Deflated pages are
+    // How many annotations sit on a layer, over the whole score. Deflated pages are
     // counted from their stored json rather than inflated: inflating a big score
     // just to label a slider would be ruinous.
     let n = 0;
@@ -2640,7 +2644,7 @@ class Score {
     for (let pg of this.pgs) {
       let objs = pg.inflated ? pg.canvas.getObjects() : pg.json?.objects;
       if (!objs) continue;
-      // Flattened marks are page content, on no layer (see Pg.freeze).
+      // Flattened annotations are page content, on no layer (see Pg.freeze).
       for (let obj of objs) if (!obj.flatten && (obj.layerId ?? bottomId) == layerId) n++;
     }
     return n;
@@ -2656,7 +2660,7 @@ class Score {
     //
     // Layer edits are not undoable (the same rule as flatten), so the undo stack
     // of every page actually changed is reset: left alone it would hold
-    // resurrectable copies of marks whose layer has since moved or gone.
+    // resurrectable copies of annotations whose layer has since moved or gone.
     for (let [n, pg] of this.pgs.entries()) {
       if (onProgress && onProgress(n, this.pgs.length) === false) return false;
       // Yield even when nothing below awaits (a page already inflated), so a
@@ -2684,15 +2688,15 @@ class Score {
   }
 
   async deleteLayer(layerId, onProgress) {
-    // Delete a layer and every mark on it.
+    // Delete a layer and every annotation on it.
     // The table is edited ONLY once every page has been walked. That ordering is
     // the whole safety story for stopping part way: the layer still exists, just
-    // with fewer marks, and nothing is left pointing at a layer that is gone.
-    // (Doing it the other way round would strand marks on a dead layer — and
+    // with fewer annotations, and nothing is left pointing at a layer that is gone.
+    // (Doing it the other way round would strand annotations on a dead layer — and
     // since layerInk reads an unknown layer as full ink and sortLayers puts it on
     // top, they would reappear at full strength above everything.)
     let done = await this.walkPages((canvas) => {
-      // A flattened mark has no layer (see Pg.freeze), so it's never among them.
+      // A flattened annotation has no layer (see Pg.freeze), so it's never among them.
       let doomed = canvas.getObjects().filter((obj) => !obj.flatten && obj.layerId == layerId);
       if (!doomed.length) return false;
       canvas.remove(...doomed);
@@ -2708,17 +2712,17 @@ class Score {
   }
 
   async mergeLayer(layerId, onProgress) {
-    // Merge a layer into the one directly below it in the pile: every mark moves
+    // Merge a layer into the one directly below it in the pile: every annotation moves
     // down and the upper layer disappears. With reordering, this is enough to
     // combine any set of layers. Not undoable; same table-last rule as
-    // deleteLayer, so stopping part way just leaves some marks still above.
+    // deleteLayer, so stopping part way just leaves some annotations still above.
     let layers = this.layers;
     let i = layers.findIndex((l) => l.id == layerId);
     if (i < 1) return false; // unknown, or already at the bottom: nothing below
     let below = layers[i - 1];
-    // The layer's ink is baked into each mark on the way down. ink is a per-LAYER
-    // multiplier, so a mark leaving a layer set to 45% would otherwise jump to
-    // full strength; folded into the mark's own colour it keeps the strength it
+    // The layer's ink is baked into each annotation on the way down. ink is a per-LAYER
+    // multiplier, so an annotation leaving a layer set to 45% would otherwise jump to
+    // full strength; folded into the annotation's own colour it keeps the strength it
     // had — exactly so when the layer below is at full ink — and from here on the
     // layer below's level applies to it.
     let bake = clamp(layers[i].ink ?? 1, 0, 1);
@@ -2734,7 +2738,7 @@ class Score {
     }, onProgress);
     if (!done) return false; // stopped: table untouched, both layers still there
     layers.splice(i, 1);
-    // Marks keep their relative order: they sat above the layer below, and
+    // Annotations keep their relative order: they sat above the layer below, and
     // sortLayers is stable, so they stay on top of it inside the merged block.
     this.applyLayers();
     this.setDirty(true);
