@@ -81,9 +81,11 @@ class Pg {
   // (toJson, and the undo snapshots) must pass this list: "flatten" (see
   // flattenObjects; toPdf relies on it), "podiumType" (the tool that made the
   // object: pencil/pen/rastrum/...; control rendering keys off it, see
-  // canvas.js) and "podiumStash" (the tool settings it was drawn with, which
-  // its panel loads when it is selected).
-  static customProps = ["flatten", "podiumType", "podiumStash"];
+  // canvas.js), "podiumStash" (the tool settings it was drawn with, which
+  // its panel loads when it is selected), and "layerId" (which layer the
+  // annotation belongs to: see Score.layers). There must be only this one list: a
+  // second static customProps further down the class would silently replace it.
+  static customProps = ["flatten", "podiumType", "podiumStash", "layerId"];
 
   // Default color used to pad pages < maxWidth and/or maxHeight:
   static paddingColor = "#fff";
@@ -1198,13 +1200,6 @@ class Pg {
     this.canvas.requestRenderAll();
     this.score.setDirty(true);
   }
-
-  // Custom (non-fabric) object properties. Fabric drops unknown properties when it
-  // serializes unless they are listed, so every serializer must be handed this
-  // list: "flatten" (toPdf / freeze), "podiumType" (a stroke's pencil/pen/rastrum
-  // tag — rastrum control rendering keys off it, see canvas.js), and "layerId"
-  // (which layer the annotation belongs to).
-  static customProps = ["flatten", "podiumType", "layerId"];
 
   static freeze(obj) {
     // Make a fabric object genuinely non-interactive, permanently: "flatten" is

@@ -2321,7 +2321,7 @@ class LayersPanel extends Panel {
     for (let layer of [...this.layers].reverse()) {
       layer.ink ??= 1;
       let row = helm(`
-        <div class="LayersPanel__row" data-layer-id="${layer.id}">
+        <div class="LayersPanel__row" data-layer-id="${escapeHtml(layer.id)}">
           <div class="LayersPanel__inkBox">
             ${iconSvg("Ink", { class: "LayersPanel__ink" })}<span class="LayersPanel__count"></span>
           </div>
