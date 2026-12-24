@@ -1832,6 +1832,10 @@ class Menu {
     if (!this.pasteObj) return;
     this.pasteObj.clone((clone) => {
       let {x,y} = at;
+      // Pasted ink is new ink here: it goes on the top layer, whatever layer it was copied
+      // from. Clearing its layer lets the canvas's object:added hook tag it, as it tags
+      // everything newly drawn (see Pg.inflate).
+      for (let obj of clone.type == "activeSelection" ? clone._objects : [clone]) obj.layerId = null;
       if(clone.type == "activeSelection") {
         clone._objects.forEach(obj => {
           obj.set({ left: obj.left+x, top:obj.top+y});
