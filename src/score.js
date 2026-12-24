@@ -2250,8 +2250,8 @@ class Score {
     //     ..when null or < 1, converted to 1 (i.e. first page).
     // @srcLayers optional layer table for the incoming pages, naming the layers
     //     their annotations are tagged with. Normally read from pdfData's own podium
-    //     attachment; passed in by the shared paste buffer, whose pdf cannot
-    //     carry it (see SharedBuffer.getLayers).
+    //     attachment; passed in for the shared paste buffer, whose pdf cannot
+    //     carry it (see SharedBuffer.contents).
     pn = clamp(pn, 1, this.pgs.length + 1) -1; // convert pn to 0-based in [0, this.pgs.length-1]
     let { PDFDocument } = PDFLib;
     let pgCount = this.pgs.length;

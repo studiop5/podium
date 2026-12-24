@@ -680,8 +680,11 @@ class Layout {
           // splice an entire pdf (Import: the shared buffer's) directly into the current score at pn
           let mergeCell = _menu_.rings.page.cells[pageKey], verb = pageKey == "merge" ? "Merge" : "Import";
           if (pageKey == "import") {
-            let pbScore = await _podPb_.getScore(), pgKnt = pbScore.pgs.length;
-            mergeCell.pdfData = await pbScore.toPdf();
+            // The buffer's pages and the table naming their layers, as page Paste takes them
+            // (see SharedBuffer.contents). A pdf opened for Merge names its own layers.
+            let { pdfData, pgKnt, layers } = await _podPb_.contents();
+            mergeCell.pdfData = pdfData;
+            mergeCell.srcLayers = layers;
             mergeCell.range = { from: 1, to: pgKnt, pgKnt, numbers: { prelim: 0, first: 1 }, name: "Shared buffer" };
           }
           // Photos from the Camera tab (see CameraView.merge) are merged as pages of their own,
@@ -741,7 +744,7 @@ class Layout {
                 _menu_.busy = true;
                 _menu_.activateCell(null);
                 try {
-                  let mergedScore = await _score_.bindScore(pdfData, pn, from, to, mergeCell.stash.ink);
+                  let mergedScore = await _score_.bindScore(pdfData, pn, from, to, mergeCell.stash.ink, mergeCell.srcLayers);
                   // bookmark the first merged page (unless it came with one)
                   let first = mergedScore.pgs[pn - 1];
                   if (mergeCell.stash.mark) first.bookmark ||= nextBkColor(first);

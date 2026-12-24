@@ -220,13 +220,20 @@ class SharedBuffer {
     this.announce();
   }
 
-  async pgPaste(pn) {
+  async contents() {
+    // The buffer's pages, to be put into the active score: { pdfData, pgKnt, layers }.
+    // Every way of taking pages out of the buffer (page Paste, and Page > Import in
+    // layout.js) must come through here and hand layers to Score.bindScore: pdfData's
+    // own attachment was just rebuilt from the active score's stash, i.e. the
+    // DESTINATION's layer table, so it cannot name the layers the buffer's annotations
+    // belong to (see getLayers).
     let pbScore = await this.getScore();
-    let pbPdf = await pbScore.toPdf();
-    // Hand the name book over explicitly: pbPdf's own attachment was just rebuilt
-    // from the active score's stash, i.e. the DESTINATION's layer table, so it
-    // cannot name the layers the pasted marks belong to (see getLayers).
-    let mergedScore = await _score_.bindScore(pbPdf, pn, 1, Infinity, true, await this.getLayers());
+    return { pdfData: await pbScore.toPdf(), pgKnt: pbScore.pgs.length, layers: await this.getLayers() };
+  }
+
+  async pgPaste(pn) {
+    let { pdfData, layers } = await this.contents();
+    let mergedScore = await _score_.bindScore(pdfData, pn, 1, Infinity, true, layers);
     await mergedScore.activate();
   }
 
