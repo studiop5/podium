@@ -431,9 +431,10 @@ class Menu {
           name: "Layers", gb: "score-layers",
           svgPath: iconPaths["Layers"],
           storage: "score",
-          // The layer table is the score's own data, not a setting, so it's loaded from a score
-          // saved by any version of Podium (see stashFromJsonObj).
-          anyVersion: true,
+          // The layer table is the score's own data, not a setting: it's loaded from a score
+          // saved by any version of Podium (see stashFromJsonObj), and a reset leaves it alone
+          // (see factoryReset).
+          scoreData: true,
           stash: {
             // The layer table: array order == draw order, LAST entry is the top
             // (editable) layer. ink: [0,1], multiplies the transparency each annotation
@@ -1489,7 +1490,7 @@ class Menu {
     let version = stashJsonObj.version;
     if (!version) return;
     // A stash saved by a different version of Podium may mean something else now, so its
-    // settings are ignored. But a cell marked anyVersion (the score's layer table) holds the
+    // settings are ignored. But a cell marked scoreData (the score's layer table) holds the
     // score's own data, not a setting, and is loaded whatever the version: its annotations
     // name their layers by id, and without the table they'd all be locked on unknown layers.
     let otherVersion = version != _podiumVersion_;
@@ -1507,7 +1508,7 @@ class Menu {
           if(!Object.hasOwn(ring.cells, cellKey) || !isObject(cellStash)) continue;
           let cell = ring.cells[cellKey];
           if (!cell) continue;
-          if (otherVersion && !cell.anyVersion) continue;
+          if (otherVersion && !cell.scoreData) continue;
           if (source && cell.storage && cell.storage != source && !(source == "local" && ringKey == "layout")) continue;
           cell.stash = cell.stash ?? {};
           if (source === 'score' &&
@@ -1561,8 +1562,14 @@ class Menu {
     let wakeLock = { ...this.rings.app.cells.wakeLock.stash };
     let curtain = { ...this.rings.app.cells.curtain.stash };
     let screen = { ...this.rings.app.cells.screen.stash };
+    // A reset is of settings: the open score's own data (cells marked scoreData, such as its
+    // layer table) is left as it is. Reset to the defaults, its annotations would be stranded
+    // on layers the table no longer had.
+    let scoreData = Object.values(this.rings).flatMap((ring) => Object.values(ring.cells))
+      .filter((cell) => cell.scoreData).map((cell) => [cell, structuredClone(cell.stash)]);
 
     this.stashFromJson(this.stashDefaults);
+    for (let [cell, stash] of scoreData) cell.stash = stash;
 
     // Restore the preserved environment settings
     this.rings.app.cells.theme.stash.theme = theme;
