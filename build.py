@@ -673,6 +673,7 @@ if args.guide:
         "Analysis": ["howto-study"],
         "Annotations": ["ink", "quick-start"],
         "Aspect ratio": ["ink-edit"],
+        "Auto scrolling": ["more-autoscroll", "layout-horizontal", "layout-vertical"],
         "Bookmarks": ["bookmarks", "table-marked"],
         "Bravura font": ["ink-symbols"],
         "Browser extension": ["running"],

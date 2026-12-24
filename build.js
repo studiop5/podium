@@ -42,11 +42,15 @@ options:
 function parseArgs(argv) {
   if (argv.length === 0) {
     // No arguments: rebuild everything.
-    return { verbose: true, font: true, sample: true, podium: true, yin: true,
-             guide: true, cert: false, clean: false, cert_host: '' };
+    return {
+      verbose: true, font: true, sample: true, podium: true, yin: true,
+      guide: true, cert: false, clean: false, cert_host: ''
+    };
   }
-  const args = { verbose: false, font: false, sample: false, podium: false,
-                 yin: false, guide: false, cert: false, clean: false, cert_host: '' };
+  const args = {
+    verbose: false, font: false, sample: false, podium: false,
+    yin: false, guide: false, cert: false, clean: false, cert_host: ''
+  };
   for (let i = 0; i < argv.length; i++) {
     let name = argv[i];
     let value = null;
@@ -472,37 +476,37 @@ const PODIUM_PAGE_INCLUDE = '      // #include src/main.js minified\n';
 const PODIUM_PAGE_PATCHES = [
   // the license, in full, follows the page's own license notice:
   ['<https:/\\/www.gnu.org/licenses/>.\n-->\n',
-   '<https:/\\/www.gnu.org/licenses/>.\n-->\n\n<!--\n{LICENSE}-->\n'],
+    '<https:/\\/www.gnu.org/licenses/>.\n-->\n\n<!--\n{LICENSE}-->\n'],
   ['    <title id="title">Podium</title>\n',
-   '    <link rel="canonical" href="https://studiop5.org/podium">\n'
-   + '    <link rel="manifest" href="manifest.webmanifest" />\n'
-   + '    <link rel="apple-touch-icon" href="icon192.png">\n'
-   + '    <meta name="apple-mobile-web-app-capable" content="yes">\n'
-   + '    <meta name="apple-mobile-web-app-title" content="Podium">\n'
-   + '    <title id="title">Podium</title>\n'],
+    '    <link rel="canonical" href="https://studiop5.org/podium">\n'
+    + '    <link rel="manifest" href="manifest.webmanifest" />\n'
+    + '    <link rel="apple-touch-icon" href="icon192.png">\n'
+    + '    <meta name="apple-mobile-web-app-capable" content="yes">\n'
+    + '    <meta name="apple-mobile-web-app-title" content="Podium">\n'
+    + '    <title id="title">Podium</title>\n'],
   // the libraries are included by main.js itself (see its #include's):
   ['    <script src="fabric.min.js"></script> \n', ''],
   ['    <script type="module">import * as pdfjsLib from \'./pdf.min.mjs\'; window.pdfjsLib = pdfjsLib;</script>\n', ''],
   ['    <script src="pdf-lib.min.js"></script> \n', ''],
   ['    <script src="fontkit.umd.min.js"></script> \n', ''],
   ['    <script src="main.js" type="module"></script> \n',
-   '    <script>\n'
-   + '      // Register service worker for PWA functionality\n'
-   + '      if (\'serviceWorker\' in navigator) {\n'
-   + '        window.addEventListener(\'load\', () => {\n'
-   + '          navigator.serviceWorker.register(\'sw.js\')\n'
-   + '            .then(registration => {\n'
-   + '              console.log(\'Podium: Service Worker registered with scope:\', registration.scope);\n'
-   + '            })\n'
-   + '            .catch(error => {\n'
-   + '              console.log(\'Podium: Service Worker registration failed:\', error);\n'
-   + '            });\n'
-   + '        });\n'
-   + '      }\n'
-   + '    </script>\n'
-   + '    <script type="module">\n'
-   + PODIUM_PAGE_INCLUDE
-   + '    </script>\n'],
+    '    <script>\n'
+    + '      // Register service worker for PWA functionality\n'
+    + '      if (\'serviceWorker\' in navigator) {\n'
+    + '        window.addEventListener(\'load\', () => {\n'
+    + '          navigator.serviceWorker.register(\'sw.js\')\n'
+    + '            .then(registration => {\n'
+    + '              console.log(\'Podium: Service Worker registered with scope:\', registration.scope);\n'
+    + '            })\n'
+    + '            .catch(error => {\n'
+    + '              console.log(\'Podium: Service Worker registration failed:\', error);\n'
+    + '            });\n'
+    + '        });\n'
+    + '      }\n'
+    + '    </script>\n'
+    + '    <script type="module">\n'
+    + PODIUM_PAGE_INCLUDE
+    + '    </script>\n'],
 ];
 
 function buildPodiumPage(outFileName) {
@@ -711,6 +715,7 @@ function buildGuide() {
     "Analysis": ["howto-study"],
     "Annotations": ["ink", "quick-start"],
     "Aspect ratio": ["ink-edit"],
+    "Auto scrolling": ["more-autoscroll", "layout-horizontal", "layout-vertical"],
     "Bookmarks": ["bookmarks", "table-marked"],
     "Bravura font": ["ink-symbols"],
     "Browser extension": ["running"],
