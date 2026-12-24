@@ -2,7 +2,7 @@
 // then trigger a lossless PNG screenshot. The capture is exactly the viewport
 // size in pixels (deviceScaleFactor 1), independent of the OS window/toolbar.
 //
-// Prereq: dev server running -> (in podium/)  python3 serve.py
+// Prereq: dev server running -> (in podium/)  node serve.js
 // Run (in YOUR OWN terminal, so it can read Enter):
 //     NODE_PATH=../test/node_modules node screenshot-podium.js [width] [height] [scale]
 //   e.g.

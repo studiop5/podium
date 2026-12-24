@@ -1,5 +1,5 @@
 // Open Podium in a 1920x1200 (chrome-included) Playwright window.
-// Prereq: dev server running -> (in podium/)  python3 serve.py
+// Prereq: dev server running -> (in podium/)  node serve.js
 // Run:    NODE_PATH=../test/node_modules node open-podium.js
 //   (Playwright lives in studiop5/test/node_modules, not here.)
 
