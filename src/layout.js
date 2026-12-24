@@ -699,6 +699,23 @@ class Layout {
           // Merging photos adds pages as Paste does, which Undo takes back: only a pdf's merge
           // makes a new score, and so restarts undo history.
           let undoNote = photos ? "" : "<br>(restarts undo history)";
+          // After a merge, arm the cell again, on the Page ring, so the user can tap another page
+          // to merge the same pages there, without opening them again. The menu's autoOff may have
+          // turned the cell off while the dialog was open, and a pdf's merge leaves the Score ring
+          // active (see activate below). A cell that was locked is locked again; otherwise autoOff
+          // gives the user a little longer than usual to choose the next page.
+          let rearm = () => {
+            _menu_.activateCell(null, _menu_.rings.page); // Off first, if it's still on, then on again.
+            _menu_.activateRing(_menu_.rings.page);
+            _menu_.activateCell(mergeCell);
+            if (wasLocked) {
+              mergeCell.locked = true;
+              mergeCell.elm.classList.add("Menu__cell-locked");
+              _menu_.autoOff.cancel();
+            } else {
+              _menu_.autoOff.run(4000 + _gs_ * 3.5);
+            }
+          };
           let dlg = dialog(`${verb}:${name}${at}${undoNote}<div class="dialog__sliders"><div></div></div>`,
             { [verb]: { svg: verb == "Merge" ? "Merge" : "Import Page" }, Cancel: { svg: "Cancel" } },
             async (_e, _prop, tag, args) => {
@@ -706,7 +723,7 @@ class Layout {
               if (tag == verb && photos) {
                 // Each photo chosen becomes a page with no pdf page behind it, holding the photo
                 // as a flattened image (see CameraView.photoPgs), added as Paste adds pages. The
-                // cell stays armed, as for a pdf, so the photos can be merged at another page too.
+                // cell is armed again, as for a pdf, so the photos can be merged at another page too.
                 let { from, to } = range;
                 let pgs = await CameraView.photoPgs(score, photos.slice(from - 1, to));
                 // For the Table, give each page its thumbnail now, as Add does: see "add" above.
@@ -716,6 +733,7 @@ class Layout {
                 this.markInserted(score, pn, pgs.length, mergeCell.stash.mark);
                 await this.build(false);
                 await this.pgGoTo(pn);
+                rearm();
               }
               else if (tag == verb) {
                 let { from, to } = range;
@@ -732,19 +750,11 @@ class Layout {
                 } finally {
                   _shade_.hide();
                 }
-                // activate() leaves score ring active; restore page ring with merge
-                // cell active so the user can tap another page without re-loading.
-                _menu_.activateRing(_menu_.rings.page);
+                // activate() leaves the Score ring active, and the new score's cells don't
+                // hold the pdf: give it back to the cell, then arm the cell again.
                 mergeCell.pdfData = pdfData;
-                _menu_.activateCell(mergeCell);
                 _menu_.busy = false;
-                if (wasLocked) {
-                  mergeCell.locked = true;
-                  mergeCell.elm.classList.add("Menu__cell-locked");
-                  _menu_.autoOff.cancel();
-                } else {
-                  _menu_.autoOff.run(4000 + _gs_ * 3.5);
-                }
+                rearm();
               }
             });
           // The range, then the settings (Mark bookmarks the first merged page, Ink keeps the merged
