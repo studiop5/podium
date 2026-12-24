@@ -262,6 +262,10 @@ class Layout {
       _shade_.hide();
     }
     if (Layout.activeLayout) ScreenPanel.update(Layout.activeLayout.elm);
+    // Tell anyone watching the score that a different layout is now the active one, so they can
+    // follow it: the AutoScroll panel drives the active layout, and its speed slider has to show
+    // that layout's roll even when the widget is detached and no panel is open (see AutoScroll).
+    _body_.dispatchEvent(new CustomEvent("LAYOUT", { detail: { layout: Layout.activeLayout } }));
   }
 
   constructor(score, cell) {
@@ -1771,6 +1775,11 @@ class ScrollLayout extends Layout {
   currentY = 0;
   snapIndex = 0; // integer count of snap steps from origin
   snapStep = 1;  // effective pgSnap after snapMap (fractional or integer; 0 = free scroll)
+  rollOn = false;   // the automatic scroll is running
+  rollAnimId = 0;   // bumped to stop the roll: a tick whose id no longer matches does nothing
+  rollWas = false;  // the roll was running when a drag paused it: resume once the snap settles
+  rollPn = 0;       // pn the sash was last mounted and posted for, so the roll only remounts on a change
+  rollLast = 0;     // performance.now() of the previous tick
 
   constructor(score, cell) {
     super(score, cell);
@@ -1803,6 +1812,7 @@ class ScrollLayout extends Layout {
   destructor() {
     super.destructor();
     this.commitAnimId++; // Stops a page slide in flight (see pgCommit).
+    this.rollStop(); // Stops the automatic scroll (see rollStart).
     this.pagerLeft.destructor();
     this.pagerRight.destructor();
     unlisten(this.pointerListener);
@@ -1810,6 +1820,9 @@ class ScrollLayout extends Layout {
 
   async doBuild(animated=true) {
     this.animated = animated;
+    // A rebuild recomputes the geometry and repositions the sash, so the roll's frame of
+    // reference is about to change underneath it. Stop it; the panel's button goes with it.
+    this.rollStop();
     Object.assign(this, this.cell.stash);
     let { fit, gap, pgSnap, sash, score, pgShow } = this;
     let { LEFT, RIGHT, TOP, WIDTH, HEIGHT, MAXWIDTH, MAXHEIGHT, INNERWIDTH, INNERHEIGHT } = this.props;
@@ -1990,6 +2003,12 @@ class ScrollLayout extends Layout {
     if (await this.whileAlive(super.onDown(e))) return;
     let { LEFT, CLIENTX, WIDTH, X, VX } = this.props;
     let sashLimit = this.cell.geo.sashLimit;
+    // A drag takes the score out of the roll's hands: stop the glide so the two never fight
+    // over the sash, and remember to pick it up again when the gesture settles (below).
+    // Note the order — rollStop() clears rollWas, so the intent is recorded afterwards.
+    let rolling = this.rollOn;
+    this.rollStop();
+    this.rollWas = rolling;
     this.sash.setPointerCapture(e.pointerId);
     let frameBox = getBox(this.frame);
     let drag = new Drag(e, { minvelocity: 0.01 });
@@ -2025,7 +2044,17 @@ class ScrollLayout extends Layout {
         unlisten(this.navMv);
         this.navMv = null;
         drag.up(eup) ;
-        if(drag.jab) {
+        let settle;
+        if (this.rollWas) {
+          // The roll will resume from wherever this gesture leaves the score, so snapping
+          // would only fight it — and yank the page out from under the user's finger on
+          // release. Settle as if Snap were off: the fling's coast if the release had speed,
+          // otherwise right where the user let go. A hold or a tap is then just a pause.
+          // (drag[VX] is only set when the release had speed — a jab or a lift leaves it
+          // unset, and those settle in place.)
+          settle = this.pgSnapTo(drag[VX] ?? 0, drag, true);
+        }
+        else if(drag.jab) {
           let visStart = Math.max(frameBox[X], 0);
           let visEnd = Math.min(frameBox[X] + frameBox[WIDTH], window[this.props.INNERWIDTH]);
           let mid = (visStart + visEnd) / 2;
@@ -2034,10 +2063,14 @@ class ScrollLayout extends Layout {
           let step = snap < 1 ? (this.snapMap[snap] ?? 0) : snap;
           if (step === "visible") step = 0;
           let pace = (step || 1) * _score_[this.props.MAXWIDTH] / _score_.layout.pace ;
-          return this.pgSnapTo(eup[CLIENTX] > mid ? -pace : pace) ;
+          settle = this.pgSnapTo(eup[CLIENTX] > mid ? -pace : pace) ;
         }
-        else if(drag.lift) return this.pgSnapTo(0);
-        else  return this.pgSnapTo(drag[VX], drag);
+        else if(drag.lift) settle = this.pgSnapTo(0);
+        else  settle = this.pgSnapTo(drag[VX], drag);
+        // Once the score has settled where the user left it, give it back to the roll — but
+        // only if this gesture is what paused it (see onDown).
+        await settle;
+        this.rollResume();
       }).bind(this),
       { once: true }
     );
@@ -2047,7 +2080,16 @@ class ScrollLayout extends Layout {
     if (!this.navMv) return;
     unlisten(this.navMv);
     this.navMv = null;
-    this.pgSnapTo(0);
+    // A cancelled gesture continues like the pointerup one: free if the roll will resume.
+    this.pgSnapTo(0, null, this.rollWas).then(() => this.rollResume());
+  }
+
+  rollResume() {
+    // Pick the automatic scroll back up after a drag paused it. A no-op unless a gesture
+    // interrupted a running roll, so it is safe to call from anywhere a gesture can end.
+    if (!this.rollWas) return;
+    this.rollWas = false;
+    this.rollStart();
   }
 
   shows(pg) {
@@ -2062,6 +2104,8 @@ class ScrollLayout extends Layout {
 
   async pgGoTo(pn, animated = true) {
     pn = parseInt(pn);
+    // Going somewhere by name is the user taking the score in hand: hand the roll back to them.
+    this.rollStop();
     let { pg, gap, sashLimit } = this.cell.geo;
     let pgSpan = pg[this.props.WIDTH] + gap;
     this.sashStart = clamp(-(pn - 1) * pgSpan, sashLimit, 0);
@@ -2123,22 +2167,31 @@ class ScrollLayout extends Layout {
     let startLeft = parseFloat(this.sash.style[LEFT]) || 0;
     let duration = animMs(((this.snapStep || 1) * _score_[MAXWIDTH]) / pace);
     this.spinRollers(duration);
-    let start = performance.now();
     let animId = ++this.commitAnimId;
-    let step = (now) => {
-      if (animId !== this.commitAnimId) return;
-      let t = duration ? Math.min((now - start) / duration, 1) : 1;
-      let eased = 1 - Math.pow(1 - t, 3); // cubic ease-out: full speed start, decelerates to rest
-      this.sash.style[LEFT] = (startLeft + (target - startLeft) * eased) + "em";
-      if (t < 1) requestAnimationFrame(step);
-      else this.inOp = false;
-    };
-    requestAnimationFrame(step);
+    // The returned promise resolves when this slide is over — at rest, or superseded by a newer
+    // commit, a new drag, or destruction — so awaiters can rely on the sash having come to rest
+    // at sashStart. The drag's settle path relies on this: it hands the score back to the roll
+    // only once the sash has actually stopped moving, or the two writers fight over its left.
+    return new Promise((done) => {
+      let start = performance.now();
+      let step = (now) => {
+        if (animId !== this.commitAnimId) return done();
+        let t = duration ? Math.min((now - start) / duration, 1) : 1;
+        let eased = 1 - Math.pow(1 - t, 3); // cubic ease-out: full speed start, decelerates to rest
+        this.sash.style[LEFT] = (startLeft + (target - startLeft) * eased) + "em";
+        if (t < 1) requestAnimationFrame(step);
+        else { this.inOp = false; done(); }
+      };
+      requestAnimationFrame(step);
+    });
   }
 
   async pgOpen(how, bookMarks) {
     if (bookMarks) return super.pgOpen(how);
     if (this.inOp) return;
+    // See pgGoTo: a page turn is the user taking the score in hand. The next/prev cases go
+    // through pgSnapTo rather than pgGoTo, so they need it here too.
+    this.rollStop();
     let pn = parseInt(_score_.numbers.pn);
     // convert msec/snap to px/msec, reading pgSnap directly to avoid stale snapStep:
     let pgSnap = this.cell.geo.pgSnap;
@@ -2184,13 +2237,16 @@ class ScrollLayout extends Layout {
     return [left, right];
   }
 
-  async pgSnapTo(vel, drag = null) {
+  async pgSnapTo(vel, drag = null, free = false) {
     // move the page to requested snap point, animating at given velocity
     // vel is given in px/msec, but note:
     //            vel == 0 means snap to nearest (a no-op if pgSnap == 0)
     //                 > 0 means snap to right
     //                 < 0 means snap to left
     // (abs(vel) >= 1000) means snap immediately, i.e. no animation
+    // @free ignores the Snap setting and lets the score settle where the gesture left it (with
+    // the fling's coast if the release had speed): the roll resumes from there (see onDown), so
+    // there is no boundary to snap to.
     let pace = Math.abs(vel) || _score_[this.props.MAXWIDTH] / _score_.layout.pace;
 
     let { WIDTH, X, INNERWIDTH } = this.props;
@@ -2201,7 +2257,7 @@ class ScrollLayout extends Layout {
     let visSize = Math.min(frameBox[X] + frameBox[WIDTH], window[INNERWIDTH]) - Math.max(frameBox[X], 0);
 
     // Resolve snap width
-    let snap = pgSnap < 1 ? (this.snapMap[pgSnap] ?? 0) : pgSnap;
+    let snap = free ? 0 : pgSnap < 1 ? (this.snapMap[pgSnap] ?? 0) : pgSnap;
     let snapWidth;
     if (snap == "visible") {
       snapWidth = visSize;   // snap by visible screen amount (non-integer pages OK)
@@ -2233,6 +2289,100 @@ class ScrollLayout extends Layout {
       this.snapIndex = Math.round(-this.sashStart / snapWidth);
     let [newPn] = this.snapPns();
     await this.pgCommit(newPn, pace);
+  }
+
+  /**
+   * Automatic scrolling: glide the sash along the score at a steady rate, at a speed the
+   * user sets in seconds per page (cell.stash.roll).
+   *
+   * Impl note: this deliberately does not route through pgSnapTo/pgCommit. Those animate
+   * between *snap points*, so driving the roll through them would let the Snap and Pace
+   * settings change how fast the score scrolls on its own. The roll instead moves the sash
+   * directly, and borrows only the parts of a drag that make it behave like one: mounting
+   * the pages it reaches (pgMount), posting the page it is on (pnPost), and turning the
+   * rollers (spinRollers).
+   */
+
+  rollStart() {
+    // Begin the roll. Returns whether a roll is now running: it refuses to start when a roll
+    // is already running, when the score is too short to scroll, and when the sash has nowhere
+    // left to go (either the whole score fits, or we are already at the end).
+    if (this.rollOn || this.destroyed) return false;
+    if (!(this.cell.stash.roll > 0) || this.score.pgs.length < 2) return false;
+    let { sashLimit } = this.cell.geo;
+    // sashLimit is 0 when the whole score is on screen, and sashStart only ever travels from 0
+    // down to sashLimit, so this is exactly the "nowhere to roll" test.
+    if (sashLimit >= 0 || this.sashStart <= sashLimit) return false;
+    // The roll writes the sash position every frame, so it must be the only writer: cancel a page
+    // slide still in flight (a drag's snap settling, or a pgGoTo animation) so the two never fight
+    // over the sash's left. The score jumps to where the slide was headed, then glides on.
+    if (this.inOp) { this.commitAnimId++; this.inOp = false; }
+    this.rollOn = true;
+    this.rollWas = false;
+    this.rollPn = 0; // force a mount and a pnPost on the first tick, wherever the sash is
+    this.rollLast = performance.now();
+    // A roll is free scrolling: it crosses snap boundaries rather than stopping on them.
+    // snapStep 0 makes snapPns() derive the page from the sash itself, so the pagers track
+    // the roll. pgSnapTo resets snapStep from the Snap setting on the next gesture.
+    this.snapStep = 0;
+    let animId = ++this.rollAnimId;
+    let step = (now) => {
+      if (animId !== this.rollAnimId) return; // stopped, or superseded by a newer roll
+      let { WIDTH } = this.props;
+      let { gap, pg, sashLimit } = this.cell.geo;
+      // A tick can be late (a hidden tab, a busy main thread). Clamp the step so the score
+      // cannot jump, and never let a backwards clock run it in reverse.
+      let dt = clamp(now - this.rollLast, 0, 100);
+      this.rollLast = now;
+      // One page span per "roll" seconds. Read live, so moving the speed slider mid-roll
+      // takes effect on the very next tick.
+      let pxPerMsec = (pg[WIDTH] + gap) / (this.cell.stash.roll * 1000);
+      let to = this.sashStart - pxPerMsec * dt; // forward is toward sashLimit, which is negative
+      let end = to <= sashLimit;
+      this.sashStart = clamp(to, sashLimit, 0);
+      this.sash.style[this.props.LEFT] = toEm(this.sashStart);
+      this.spinRollers();
+      // Follow a drag's lead: mount the pages the roll has reached and release the ones
+      // behind it, and keep the page number and pagers in step.
+      let [pn] = this.snapPns();
+      if (pn != this.rollPn) {
+        this.rollPn = pn;
+        this.pgMount(pn);
+        this.pagerLeft.build();
+        this.pagerRight.build();
+        this.pnPost(pn);
+      }
+      if (end) {
+        // The end of the score: stop, and mark it the way scrolling past the end does.
+        this.rollStop();
+        Layout.pgAlert("end");
+        return;
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    this.rollPost();
+    return true;
+  }
+
+  rollStop() {
+    let was = this.rollOn;
+    this.rollOn = false;
+    this.rollWas = false;
+    this.rollAnimId++; // the running tick sees a stale id and ends itself
+    if (was) this.rollPost(); // only when there was a roll to stop: onDown calls this every drag
+  }
+
+  rollPost() {
+    // Announce the roll's state, so the AutoScroll widget can follow it — in particular when
+    // the roll stops by itself at the end of the score, or when a drag pauses it.
+    _body_.dispatchEvent(new CustomEvent("ROLL", { detail: { sender: this } }));
+  }
+
+  rollToggle() {
+    if (this.rollOn) this.rollStop();
+    else this.rollStart();
+    return this.rollOn; // the state the roll is in now
   }
 
   spinRollers(dur = 0) {

@@ -73,6 +73,10 @@ Alpha:
 About:
   `<text font-size="24px" y="20" x="7" font-family="Brava" fill="currentColor">\ued19</text>`,
 
+AutoScroll:
+  `<path fill="#aaa" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round" d="M11.6,5.9 20.4,12 11.6,18.1Z"/>
+   <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M2.2,7.4H6.4M1.2,12H7.4M2.2,16.6H6.4"/>`,
+
 "Blank Page":
   `<path style="fill:none;stroke:#000;stroke-width:.6" d="M3 3h17v20h-17Z"/>`,
 

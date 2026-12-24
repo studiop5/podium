@@ -3332,6 +3332,119 @@ class ClockPanel extends SurfacePanel {
   }
 }
 
+/**
+class AutoScrollSurface
+  The detachable body of the AutoScrollPanel: a Play/Pause button over the Roll speed, in
+  seconds per page. Drag it out of its panel and it floats over the score, so the panel can
+  stay out of the way while the score turns itself (see Surface).
+
+  It is a remote control rather than a setting of its own. It drives whichever layout is
+  active, and Horizontal and Vertical each keep their own speed, so the slider reads and
+  writes the active layout's stash through accessors instead of binding to one: switching
+  layouts switches the speed with it, and there is nothing here to rebind. The controls dim
+  when the active layout cannot roll — Book and Table never move on their own, and a score
+  already at its end has nowhere left to go.
+*/
+class AutoScrollSurface extends Surface {
+  static css = css(
+    "AutoScrollSurface",
+    `
+    .AutoScrollSurface { width: 13em; box-sizing: border-box; }
+    [data-theme="Dark"] .AutoScrollSurface { border-color: #aaa; }
+    `
+  );
+
+  // The toggle's state, and deliberately not a setting: whether the score is rolling right now
+  // is not worth remembering, and a score that reopened already scrolling would be a surprise.
+  // The stash keeps only the speed, and a roll never starts itself (see ScrollLayout.rollStart).
+  state = { state: "Play" };
+
+  content = helm(`<div class="Surface__outline AutoScrollSurface">
+    <div data-tag="rollButtons"></div>
+    <div data-tag="rollSliders"></div>
+  </div>`);
+
+  constructor(panel) {
+    super(panel, ScreenPanel);
+    Object.assign(this, dataIndex("tag", this.content));
+    this.surface.style.width = this.surface.style.height = "unset";
+    this.surface.append(this.content);
+
+    // Whose speed the controls act on: the active layout's. Accessors, not a binding, so
+    // switching layouts switches the speed with them and there is nothing to rebind.
+    let stash = () => {
+      let s = Layout.activeLayout?.cell.stash;
+      return s && s.roll != undefined ? s : null;
+    };
+    // With no scrolling layout active the controls are dim; let the slider keep the last speed
+    // seen, rather than showing a false 0 until one is.
+    let lastRoll = _menu_.rings.layout.cells.horizontal.stash.roll;
+    let rollProps = {
+      get roll() { let s = stash(); return s ? (lastRoll = s.roll) : lastRoll; },
+      set roll(v) { let s = stash(); if (s) s.roll = v; },
+    };
+
+    this.buttons = new ButtonGroup(this.state, {
+      Play:  { svg: "Play",  redo: true, toggle: "state" },
+      Pause: { svg: "Pause", redo: true, toggle: "state" },
+    }, (e, prop, tag) => {
+      if (prop != "state") return;
+      // Act on the tag rather than flipping the state, so pressing the button that is already
+      // showing does nothing rather than reversing course.
+      if (tag == "Play") Layout.activeLayout?.rollStart();
+      else Layout.activeLayout?.rollStop();
+      this.sync();
+    });
+
+    this.sliders = new SliderGroup(rollProps, {
+      roll: { min: 2, max: 300, step: 1, curve: 2, fullWidth: true, msg: "Roll: {value} sec/page" },
+    }, () => {}); // ScrollLayout reads stash.roll on every tick, so a speed change needs nothing else
+
+    this.rollButtons.replaceWith(this.buttons.elm);
+    this.rollSliders.replaceWith(this.sliders.elm);
+    // A press on a button belongs to the button, not to the drag-out gesture: stop it reaching
+    // Surface's pointerdown handler, which would otherwise capture the pointer and swallow the
+    // button's pointerup (see CurtainSurface, which does the same). The slider needs no such
+    // line — PodiumSlider already stops propagation on its own knob and track.
+    listen(this.buttons.elm, "pointerdown", (e) => e.stopPropagation());
+    delay(2, () => this.sync());
+  }
+
+  sync() {
+    // Follow the active layout: whose speed the slider shows, whether the controls can be used
+    // at all, and whether the button reads Play or Pause. The roll stops by itself at the end
+    // of the score, and a drag or a rebuild stops it too — none of which the stash knows about.
+    let layout = Layout.activeLayout;
+    let ok = !!layout && layout.cell.stash.roll != undefined;
+    this.state.state = ok && layout.rollOn ? "Pause" : "Play";
+    this.buttons.defs.Play.disabled = this.buttons.defs.Pause.disabled = !ok;
+    this.buttons.refresh();
+    this.sliders.defs.roll.disabled = !ok;
+    this.sliders.refresh();
+  }
+}
+
+class AutoScrollPanel extends SurfacePanel {
+  surface = new AutoScrollSurface(this);
+
+  constructor(cell) {
+    super(cell);
+    // The roll starts and stops without anyone touching these controls — at the end of the
+    // score, or under a drag — and switching layouts changes whose speed they show. Follow it
+    // either way, whether the widget is in this panel or floating over the score.
+    this.listeners.push(
+      listen(_body_, "ROLL", () => this.surface.sync()),
+      listen(_body_, "LAYOUT", () => this.surface.sync())
+    );
+  }
+
+  show() {
+    super.show();
+    this.surface.sync();
+    return this;
+  }
+}
+
 class EditPanel extends SurfacePanel {
   static pzrTarget = null ;
 
@@ -4371,6 +4484,7 @@ let panels = window._panels_ = {
   Panel,
   AboutPanel,
   AddPanel,
+  AutoScrollPanel,
   BookPanel,
   ClockPanel,
   CopyPanel,
