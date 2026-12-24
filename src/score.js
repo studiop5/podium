@@ -1236,16 +1236,34 @@ class Pg {
   }
 
   static bakeInk(obj, factor) {
-    // Fold a factor into an annotation's OWN colour alpha, permanently. An annotation's
-    // strength lives in its colour string (obj.opacity carries the layer's level
-    // and is derived state — see serialize), so this is the only place an annotation's
-    // own ink can be changed. Used by mergeLayer to carry a layer's ink down with
-    // its annotations. Gradients and patterns aren't colour strings: nothing to scale.
+    // Fold a factor into an annotation's OWN strength, permanently. An annotation's
+    // strength lives in its colour strings, or for an image in its pixels (obj.opacity
+    // carries the layer's level and is derived state — see serialize), so this is the
+    // only place an annotation's own ink can be changed. Used by mergeLayer to carry a
+    // layer's ink down with its annotations. Gradients and patterns aren't colour
+    // strings: nothing to scale.
+    if (obj.type == "image") {
+      // An image has no colour string to scale, so redraw it at the reduced strength,
+      // into a canvas that becomes its picture (and is saved as its picture: see getSrc).
+      let picture = obj.getElement();
+      let canvas = document.createElement("canvas");
+      canvas.width = picture.naturalWidth || picture.width;
+      canvas.height = picture.naturalHeight || picture.height;
+      let ctx = canvas.getContext("2d");
+      ctx.globalAlpha = clamp(factor, 0, 1);
+      ctx.drawImage(picture, 0, 0);
+      obj.setElement(canvas);
+      return;
+    }
     for (let key of ["fill", "stroke"]) {
       if (typeof obj[key] != "string" || !obj[key]) continue;
       let color = new fabric.Color(obj[key]);
       obj[key] = color.setAlpha(clamp(color.getAlpha() * factor, 0, 1)).toRgba();
     }
+    // A group (a rastrum's staff lines, say) is drawn from its members, not from its own
+    // colours, so each member is dimmed too.
+    for (let member of obj._objects ?? []) Pg.bakeInk(member, factor);
+    obj.dirty = true; // Redraw it, rather than show a cached picture at the old strength.
   }
 
   static editableObjects(canvas) {
