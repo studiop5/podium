@@ -431,6 +431,9 @@ class Menu {
           name: "Layers", gb: "score-layers",
           svgPath: iconPaths["Layers"],
           storage: "score",
+          // The layer table is the score's own data, not a setting, so it's loaded from a score
+          // saved by any version of Podium (see stashFromJsonObj).
+          anyVersion: true,
           stash: {
             // The layer table: array order == draw order, LAST entry is the top
             // (editable) layer. ink: [0,1], multiplies the transparency each annotation
@@ -1485,10 +1488,12 @@ class Menu {
     stashJsonObj = sanitize(stashJsonObj);
     let version = stashJsonObj.version;
     if (!version) return;
-    if (version != _podiumVersion_) {
-      console.warn("Podium version mismatch, ignoring stash");
-      return;
-    }
+    // A stash saved by a different version of Podium may mean something else now, so its
+    // settings are ignored. But a cell marked anyVersion (the score's layer table) holds the
+    // score's own data, not a setting, and is loaded whatever the version: its annotations
+    // name their layers by id, and without the table they'd all be locked on unknown layers.
+    let otherVersion = version != _podiumVersion_;
+    if (otherVersion) console.warn("Podium version mismatch: loading only the score's own data from its stash");
     for (let [ringKey, ringValue] of Object.entries(stashJsonObj)) {
       if(!Object.hasOwn(this.rings, ringKey) || !isObject(ringValue)) continue;
       let ring = this.rings[ringKey];
@@ -1496,12 +1501,13 @@ class Menu {
       try {
         let { stash, cells } = ringValue;
         ring.stash = ring.stash ?? {};
-        if(isObject(stash)) Object.assign(ring.stash, stash);
+        if(isObject(stash) && !otherVersion) Object.assign(ring.stash, stash);
         if(!isObject(cells)) continue;
         for (let [cellKey, cellStash] of Object.entries(cells)) {
           if(!Object.hasOwn(ring.cells, cellKey) || !isObject(cellStash)) continue;
           let cell = ring.cells[cellKey];
           if (!cell) continue;
+          if (otherVersion && !cell.anyVersion) continue;
           if (source && cell.storage && cell.storage != source && !(source == "local" && ringKey == "layout")) continue;
           cell.stash = cell.stash ?? {};
           if (source === 'score' &&
