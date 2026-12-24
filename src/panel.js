@@ -61,7 +61,7 @@ import {
 import { iconPaths } from "./icon.js";
 import { CameraView, escapeHtml, FileSrc, FileListView, FileSystemView, LocalFileView } from "./file.js";
 import { Layout } from "./layout.js";
-import { Score } from "./score.js";
+import { Pg, Score } from "./score.js";
 import { smuflTable } from "./smufl.js";
 import { Clock, Metronome, Piano, Review, Stopwatch, Volume } from "./tool.js";
 export { Panel, panels, EditPanel, ScreenPanel, CurtainPanel, PageSize, Select };
@@ -3530,10 +3530,8 @@ class EditPad extends Surface {
     switch(pos) {
       case 16: step = -1;
       case 18:
-        // Step only through annotations the user can actually edit: flattened annotations,
-        // and annotations on any layer below the top one, are locked (selectable false)
-        // and must not become the target.
-        let objs = obj.canvas.getObjects().filter((o) => o.selectable && !o.flatten);
+        // Step only through annotations the user can actually edit (see Pg.editableObjects).
+        let objs = Pg.editableObjects(obj.canvas);
         if (!objs.length) break;
         let knt = objs.length;
         let at = objs.indexOf(obj);

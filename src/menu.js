@@ -1714,10 +1714,8 @@ class Menu {
       case "edit":
         if(target && !target.flatten && !target.hasControls) target.hasControls = true;
         else if (!target && !canvas.getActiveObject()) {
-          // Select the most-recent object the user could actually edit. Skips
-          // flattened annotations and annotations on any layer below the top one: both are
-          // locked, and a lock means selectable is false.
-          let editable = canvas.getObjects().filter(o => o.selectable && !o.flatten);
+          // Select the most recent annotation the user could actually edit (see Pg.editableObjects).
+          let editable = Pg.editableObjects(canvas);
           if (editable.length) delay(1, () => canvas.setActiveObject(editable.at(-1)));
         }
         canvas.requestRenderAll();
@@ -1911,11 +1909,13 @@ class Menu {
       let idx = idxArr.length > 0 ? Math.min(...idxArr) : 0;
       delay(1, () => {
         members.forEach(o => canvas.remove(o));
-        let remaining = canvas.getObjects();
-        if (remaining.length > 0)
-          canvas.setActiveObject(remaining[Math.min(idx, remaining.length - 1)]);
-        else
-          canvas.discardActiveObject();
+        // Select the next annotation the user could edit (see Pg.editableObjects): the first at
+        // or after the cut one's place, else the last before it. A locked one, on a lower layer
+        // or flattened, must never be selected, or the next Delete would cut it.
+        let objs = canvas.getObjects(), editable = Pg.editableObjects(canvas);
+        let next = editable.find((o) => objs.indexOf(o) >= idx) ?? editable.at(-1);
+        if (next) canvas.setActiveObject(next);
+        else canvas.discardActiveObject();
         this.cutting = false;
         canvas.requestRenderAll();
         _score_.setDirty(true);

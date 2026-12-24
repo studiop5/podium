@@ -1248,6 +1248,15 @@ class Pg {
     }
   }
 
+  static editableObjects(canvas) {
+    // The annotations on @canvas that the user can select and edit, in drawing order.
+    // Flattened annotations (see freeze) and annotations on any layer below the top one
+    // (see applyLayers) are locked, and a lock means selectable is false. Everything that
+    // picks an annotation for the user (Edit's "most recent", the edit pad's previous and
+    // next, Cut's "select the next one") must choose from these.
+    return canvas.getObjects().filter((obj) => obj.selectable && !obj.flatten);
+  }
+
   applyLayers(canvas = this.canvas) {
     // Apply the score's layer table to this page: dim every object to its layer's
     // ink level, and lock every layer but the top one — the only editable one, so
