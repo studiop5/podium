@@ -25,7 +25,7 @@
 
 // Podium uses in own build system that can package the entire application
 // into a single file, build/podium.html. This file is built by running
-// python3 build.py --podium.  All text  between +/- skip fill be stripped out,
+// node build.js --podium.  All text  between +/- skip fill be stripped out,
 // and all the following // #include files will be  textually included.
 
 import { animate, clamp, delay, delayMs, helm, listen, numb, numbed, schedule, Schedule, unlisten } from "./common.js";

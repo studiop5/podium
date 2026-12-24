@@ -12,12 +12,12 @@ unmodified upstream BravuraText) into the glyph set Podium ships lives here:
        default, which renders blank/overlapping on iOS)
     -> merge the 24 composed key/time-signature glyphs (build_composites), which
        are stacked from pristine components and don't exist upstream
-    => build/Brava.otf       (transient; build.py --font base64-embeds it in font.js)
+    => build/Brava.otf       (transient; build.js --font base64-embeds it in font.js)
 
 The pristine original is the only tracked font binary; the subset, the
 composites, and the embedded font are all derived here into build/.
 
-build.py --font calls build_brava(); there is no manual step.
+build.js --font calls build_brava(); there is no manual step.
 """
 import os
 import sys

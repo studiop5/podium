@@ -168,7 +168,7 @@ let escapeHtml = (str) => {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;') //" <- keep double quotes balanced for build.py
+    .replace(/"/g, '&quot;') //" <- keep double quotes balanced for build.js
     .replace(/'/g, '&#x27;'); 
 }
 
