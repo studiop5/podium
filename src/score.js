@@ -1262,11 +1262,18 @@ class Pg {
     // score that isn't the active one, e.g. the paste buffer's — leaves it
     // untagged, and layerInk/sortLayers treat it as full ink on top.)
     let bottomId = this.score.layers[0]?.id;
+    let known = new Set(this.score.layers.map((layer) => layer.id));
     for (let obj of canvas.getObjects()) {
       // A flattened annotation belongs to no layer (see freeze): its opacity is its own,
       // fixed when it was flattened, and no layer's ink changes it.
       if (obj.flatten) continue;
       obj.layerId ??= bottomId;
+      // An annotation on a layer the table no longer has (undo or page Undo bringing back
+      // ink from a layer since deleted or merged, say) joins the top layer: visible and
+      // editable, so the user can see it and delete it again, rather than locked on a
+      // layer no row in the Layers panel can reach. Incoming pages' layers are already in
+      // the table by now (see mergeLayers), so this never catches an import.
+      if (known.size && !known.has(obj.layerId)) obj.layerId = topId;
       obj.opacity = this.score.layerInk(obj.layerId);
       // "flatten" wins: a flattened annotation stays frozen whatever layer it sat on.
       if (!obj.flatten) Pg.setLocked(obj, topId != null && obj.layerId != topId);
