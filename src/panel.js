@@ -60,6 +60,7 @@ import { iconPaths } from "./icon.js";
 import { escapeHtml, FileSrc, FileListView, FileSystemView, LocalFileView } from "./file.js";
 import { Layout } from "./layout.js";
 import { Score } from "./score.js";
+import { RecentCache } from "./recentCache.js";
 import { smuflTable } from "./smufl.js";
 import { Clock, Metronome, Piano, Review, Stopwatch, Volume } from "./tool.js";
 export { Panel, panels, EditPanel, ScreenPanel, CurtainPanel, Select };
@@ -2009,6 +2010,7 @@ class StoragePanel extends Panel {
               });
           } else if (tag == "Recent") {
             localStorage.setItem("recent", []);
+            RecentCache.clearAll(); // the cached bytes/handles outlive the list without this
             for (let src of Object.values(Score.sources))
               localStorage.setItem(src, "");
             toast("Recent list cleared");

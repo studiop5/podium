@@ -1178,7 +1178,9 @@ function closeVideo(event, container) {
 
     <p id="offline-use"><strong>Offline use.</strong> After Podium loads online, the browser caches a copy of the app. You can reopen that copy offline as long as the browser retains it. A browser or device can clear cached data, including for installed web apps. The desktop extension includes the app itself and can launch without fetching it from the web.</p>
 
-    <p>Before a performance, open Podium online in the browser or installed app you plan to use. Save the PDFs to the device, then disconnect and check that you can reopen Podium and open the scores through <strong>Local</strong>. Opening scores through the cloud tabs requires a connection. Browser translation may also need one, as explained in <a href="#language">Using Podium in Your Language</a>.</p>
+    <p>Podium also caches the scores you open: every file opened while online — through <strong>Local</strong> or a cloud tab — keeps a copy on the device, and its row in the Recent tab (see <a href="#score-open-save">Score Ring: Open, Save</a>) then carries a <strong>Cached</strong> badge and reopens with no connection. Fetching a score for the first time through a cloud tab still requires one, of course.</p>
+
+    <p>Before a performance, open Podium online in the browser or installed app you plan to use, open each score you plan to play once — from any tab — then disconnect and check that you can reopen Podium and your scores from the Recent tab. Browser translation may also need a connection, as explained in <a href="#language">Using Podium in Your Language</a>.</p>
 
     <h3 id="extension">2.1 Browser Extension</h3>
 
@@ -1512,7 +1514,18 @@ function closeVideo(event, container) {
 
     <p>The Menu's Open cell is also tappable. With a score already open, tapping the Open cell reloads the current file (i.e. "revert to saved").</p>
 
-    <p><strong>Recent Tab:</strong> The Recent tab provides quick access to the 20 last visited PDF score files. This list is stored in the browser's local storage, so it will have unique contents for each device/browser combination.</p>
+    <p><strong>Recent Tab:</strong> The Recent tab provides quick access to the 20 last visited PDF score files, from any source: the Local tab and the cloud tabs alike. The list itself is stored in the browser's local storage, so it will have unique contents for each device/browser combination.</p>
+
+    <p>When you open a score, Podium keeps a private copy of its bytes on your device. Rows for those files carry a <strong>Cached</strong> badge, and tapping one opens the score right away — no file picker, no download. Cloud scores are cached too, so a score you opened while online can be reopened from the Recent tab with no connection at all (see <a href="#offline-use">Offline use</a>). On desktop browsers that can still reach the original local file, Podium prefers the live file, so an entry never opens stale.</p>
+
+    <p>The menu button at the end of a Recent row manages its cached copy:</p>
+    <ul>
+        <li><strong>Update</strong> re-fetches the latest copy: silently from the original file on desktop, by re-downloading for cloud scores, or by asking you to pick the file again when Podium can no longer reach the original — in that last case, the picked file opens as well.</li>
+        <li><strong>Evict</strong> deletes the cached copy but keeps the entry in the list; the next tap re-acquires it the ordinary way.</li>
+        <li><strong>Remove</strong> deletes the entry from the Recent list, along with its cached copy.</li>
+    </ul>
+
+    <div class="note">Cached copies live in the browser's storage and count against its quota: files larger than 25 MB are not cached, and when space runs short the oldest cached copies are dropped first. A row whose cached copy is gone simply opens the ordinary way on the next tap, and its badge disappears by itself. Clearing Recent from the Storage panel deletes the cached copies too (see <a href="#app-storage">Storage</a>).</div>
 
     <h4>Local Files</h4>
 
@@ -2592,14 +2605,14 @@ function closeVideo(event, container) {
 
     <ul>
         <li><strong>Menu:</strong> Clears stored values of many menu settings. Tapping this will reset the menu to its defaults, and restore all layouts (including the active layout's zoom, pan, and settings, if one is currently open) to their factory defaults.</li>
-        <li><strong>Recent:</strong> Clears the recently visited list displayed in the Open, Merge, and Copy panels.</li>
+        <li><strong>Recent:</strong> Clears the recently visited list displayed in the Open, Merge, and Copy panels, along with the cached copies of those scores kept on the device.</li>
         <li><strong>Import:</strong> Clears the shared buffer contents (see <a href="#page-export-import">Page Ring: Export, Import</a> for details).</li>
         <li><strong>Reload:</strong> Performs a hard reload (cache-clearing restart) of the Podium application, gating it behind a confirmation dialog to prevent accidental loss of unsaved changes.</li>
     </ul>
 
     <p>Where available, the panel also displays a refreshable summary of browser storage usage.</p>
 
-    <div class="note"><strong>Privacy:</strong> If you share a browser with other users, use the factory reset buttons to clear information you don't want to share after your session. This includes recent file lists, shared buffer contents, and menu settings. Note that the web app and the browser extension maintain separate storage; if you use both, you must use these reset buttons in both environments to clear all your data.</div>
+    <div class="note"><strong>Privacy:</strong> If you share a browser with other users, use the factory reset buttons to clear information you don't want to share after your session. This includes recent file lists and their cached score copies, shared buffer contents, and menu settings. Note that the web app and the browser extension maintain separate storage; if you use both, you must use these reset buttons in both environments to clear all your data.</div>
 
     <h3 id="app-curtain">8.5 App Ring: Curtain<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-curtain"/></svg></h3>
 
