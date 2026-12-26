@@ -44,7 +44,7 @@ if args.clean:
     if args.verbose: print('Clean complete.')
     sys.exit(0)
 
-os.system('mkdir build 2> /dev/null') ;
+os.makedirs('build', exist_ok=True)
 
 def build_yin(args):
     print("Building YIN worklet...")
@@ -213,14 +213,16 @@ if args.sample:
     # covert .wav sample files to mp3.
     # Duration will be 2.25s.
     for note in notes:
-        ifname = root + '/' + note + 'v8.wav'
+        ifname = os.path.join(root, note + 'v8.wav')
         ofname = notes[note] + '.mp3'
         try:
             os.remove(ofname)
         except OSError:
             pass
         if args.verbose: print(f"Converting {ifname} to {ofname}")
-        os.system('ffmpeg -i ' + ifname  + ' -acodec libmp3lame -t 2.25s -ac 2 -b:a 128k -ar 22050 ' + ofname + '> /dev/null 2>&1')
+        subprocess.run(['ffmpeg', '-i', ifname, '-acodec', 'libmp3lame', '-t', '2.25s',
+                        '-ac', '2', '-b:a', '128k', '-ar', '22050', ofname],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     #  package mp3 files in javascript module:
     outFileName = 'build/sample.js'
@@ -297,7 +299,7 @@ class Packager(object):
                 includedFilePath = line.split()[2] ;
                 if args.verbose: print("including ", includedFilePath) ;
                 outFileObj.write(line.replace("#include","#inclusion", 1)) ;
-                with open(includedFilePath) as includedFileObj:
+                with open(includedFilePath, encoding="utf-8") as includedFileObj:
                     if "minified" in line:
                         Packager(includedFilePath, includedFileObj, outFileObj)
                     elif "deflateAs" in line:
@@ -398,7 +400,9 @@ class Packager(object):
         outFileObj.write(f'let {stringName} = "') ;
         with open(includedFilePath, 'rb') as inFile:
             fileContents = inFile.read()
-            fileContentsCompressed = gzip.compress(fileContents) # bytes object
+            # mtime=0 keeps the embedded blob reproducible run to run; the
+            # inflated payload is unaffected.
+            fileContentsCompressed = gzip.compress(fileContents, mtime=0) # bytes object
             fileContentsB64 = base64.b64encode(fileContentsCompressed) # encoded bytes
             fileContentsUtf8 = fileContentsB64.decode('utf-8') 
             outFileObj.write(fileContentsUtf8) ;
@@ -406,8 +410,8 @@ class Packager(object):
 
 # Helper function to build using Packager (used by both --podium and --ext builds)
 def build(inFileName, outFileName):
-    with open(inFileName) as inFileObj:
-        with open(outFileName,"w") as outFileObj:
+    with open(inFileName, encoding="utf-8") as inFileObj:
+        with open(outFileName,"w", encoding="utf-8") as outFileObj:
             Packager(inFileName, inFileObj, outFileObj)
 
 if args.yin:
@@ -457,9 +461,9 @@ PODIUM_PAGE_PATCHES = [
 ]
 
 def build_podium_page(outFileName):
-    with open("src/pod.html") as f:
+    with open("src/pod.html", encoding="utf-8") as f:
         page = f.read()
-    with open("LICENSE") as f:
+    with open("LICENSE", encoding="utf-8") as f:
         license = f.read()
     for old, new in PODIUM_PAGE_PATCHES:
         if page.count(old) != 1:
@@ -472,7 +476,7 @@ def build_podium_page(outFileName):
     script = StringIO()
     Packager("src/pod.html", StringIO(PODIUM_PAGE_INCLUDE), script)
     script = script.getvalue()
-    with open(outFileName, "w") as outFileObj:
+    with open(outFileName, "w", encoding="utf-8") as outFileObj:
         outFileObj.write(head + script + tail)
     check_script(script)
 
@@ -495,9 +499,9 @@ def check_script(script):
         return
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "podium.mjs") # .mjs: node parses it as a module, as the page does
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write(script)
-        result = subprocess.run([node, "--check", path], capture_output=True, text=True)
+        result = subprocess.run([node, "--check", path], capture_output=True, text=True, encoding="utf-8")
     if result.returncode == 0:
         return
     # node's report starts "<path>:<line>", and names the error on a line of its own, e.g.
@@ -517,7 +521,7 @@ def check_script(script):
     if name:
         declares = re.compile(r"^(export\s+)?(let|const|var|class|(async\s+)?function\*?)\s+" + re.escape(name.group(1)) + r"\b")
         for file in sorted(set(l.split()[2] for l in lines if "// #inclusion src/" in l)):
-            with open(file) as f:
+            with open(file, encoding="utf-8") as f:
                 for n, line in enumerate(f, 1):
                     if declares.match(line): print(f"  {file}:{n}: {line.rstrip()}")
         print("  In the build, every file in src/ shares one top-level scope: rename one of them.")
@@ -557,18 +561,36 @@ if args.podium:
                            output_height=size)
         pwa_icons_generated = True
         if args.verbose: print('  Generated PWA icons using cairosvg')
-    except ImportError:
-        # Try ImageMagick as fallback
-        if shutil.which('convert'):
+    except (ImportError, OSError):
+        # ImportError: cairosvg not installed. OSError: installed but its native
+        # cairo library is missing (common on Windows). Either way, fall back.
+        # Try ImageMagick as fallback. On Windows, "convert.exe" in System32 is the
+        # NTFS file-system converter, not ImageMagick, so prefer "magick" and reject
+        # a system32 "convert".
+        convert = shutil.which('magick')
+        if not convert:
+            for candidate in [shutil.which('convert'), r'C:\Program Files\ImageMagick\convert.exe']:
+                if candidate and 'system32' not in candidate.lower() and os.path.exists(candidate):
+                    convert = candidate
+                    break
+        if convert:
             for size in [192, 512]:
                 svg_content = podium_icon_svg.format(size=size)
                 svg_file = f'build/icons/icon{size}.svg'
-                with open(svg_file, 'w') as f:
+                with open(svg_file, 'w', encoding="utf-8") as f:
                     f.write(svg_content)
-                os.system(f'convert -background "#2d3748" {svg_file} -resize {size}x{size} -depth 8 -type TrueColor build/icons/icon{size}.png 2>/dev/null')
+                result = subprocess.run([convert, '-background', '#2d3748', svg_file, '-resize',
+                                f'{size}x{size}', '-depth', '8', '-type', 'TrueColor',
+                                f'build/icons/icon{size}.png'],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 os.remove(svg_file)
-            pwa_icons_generated = True
-            if args.verbose: print('  Generated PWA icons using ImageMagick')
+                # A "convert" that is not ImageMagick, or a failed run, must not
+                # be reported as success.
+                if result.returncode != 0 or not os.path.exists(f'build/icons/icon{size}.png'):
+                    break
+            else:
+                pwa_icons_generated = True
+                if args.verbose: print('  Generated PWA icons using ImageMagick')
         else:
             if args.verbose: print('  Warning: Could not generate PWA icons (install cairosvg or ImageMagick)')
 
@@ -583,7 +605,7 @@ if(args.cert):
     #   - localhost / 127.0.0.1 (always)
     #   - this machine's short hostname and its <hostname>.local mDNS name
     #     (an iPad on the same network can resolve .local, and it's stable across DHCP)
-    #   - every current LAN IPv4 address
+    #   - this machine's current LAN IPv4 address(es)
     #   - anything passed via --cert-host (comma-separated IPs and/or names)
     dns_names = {"localhost"}
     ip_addrs  = {"127.0.0.1"}
@@ -593,6 +615,20 @@ if(args.cert):
         out = subprocess.run(['ip', '-4', '-o', 'addr', 'show'], capture_output=True, text=True).stdout
         ip_addrs |= set(re.findall(r'inet (\d+\.\d+\.\d+\.\d+)', out))
     except: pass
+    # Cross-platform baseline for Windows/macOS (and any Linux without `ip`): a
+    # connected UDP socket sends no packet; the kernel just picks the outbound
+    # route, and getsockname() reports that route's local IPv4 -- the primary LAN
+    # address an iPad on the network would reach. Python's stdlib has no
+    # equivalent of listing every interface without a dependency, so this
+    # contributes the primary one (Linux above still adds all).
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(('8.8.8.8', 80))
+        ip_addrs.add(s.getsockname()[0])
+    except OSError:
+        pass
+    finally:
+        s.close()
     for entry in filter(None, (h.strip() for h in args.cert_host.split(','))):
         (ip_addrs if re.fullmatch(r'\d+\.\d+\.\d+\.\d+', entry) else dns_names).add(entry)
     san = ",".join([f"DNS:{n}" for n in sorted(dns_names)] + [f"IP:{ip}" for ip in sorted(ip_addrs)])
@@ -603,24 +639,34 @@ if(args.cert):
     # to install the profile, and Settings > General > About > Certificate Trust
     # Settings to enable full trust). The leaf below is signed by it, so you can
     # re-run --cert any time (new IP, new --cert-host) WITHOUT re-touching the device.
+    def run_openssl(args):
+        # An argument list, not a shell string: os.system would go through
+        # cmd.exe on Windows (and /bin/sh elsewhere), each with its own quoting
+        # rules; a list reaches openssl unchanged on every OS. A non-zero exit
+        # stops the build instead of passing silently.
+        result = subprocess.run(['openssl'] + args)
+        if result.returncode != 0:
+            sys.exit(f"Fatal error: openssl {args[0]} failed (exit {result.returncode}); see its output above.")
+
     if not (os.path.exists('devCA.pem') and os.path.exists('devCA-key.pem')):
         print("  Creating local dev CA -> devCA.pem  (install this on your test devices)")
-        os.system('openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -sha256 '
-                  '-keyout devCA-key.pem -out devCA.pem -subj "/CN=Podium Dev CA" '
-                  '-addext "basicConstraints=critical,CA:true" '
-                  '-addext "keyUsage=critical,keyCertSign,cRLSign"') ;
+        run_openssl(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '3650', '-sha256',
+                     '-keyout', 'devCA-key.pem', '-out', 'devCA.pem',
+                     '-subj', '/CN=Podium Dev CA',
+                     '-addext', 'basicConstraints=critical,CA:true',
+                     '-addext', 'keyUsage=critical,keyCertSign,cRLSign'])
 
     # Leaf cert, signed by the CA. iOS Safari rejects TLS server certs valid for
     # more than 398 days, so keep it short.
-    with open('cert.ext', 'w') as f:
+    with open('cert.ext', 'w', encoding="utf-8") as f:
         f.write(f"subjectAltName={san}\n"
                 "basicConstraints=critical,CA:false\n"
                 "keyUsage=critical,digitalSignature,keyEncipherment\n"
                 "extendedKeyUsage=serverAuth\n")
-    os.system('openssl req -newkey rsa:2048 -nodes -keyout key.pem -out cert.csr '
-              '-subj "/CN=Podium Dev Server"') ;
-    os.system('openssl x509 -req -in cert.csr -CA devCA.pem -CAkey devCA-key.pem '
-              '-CAcreateserial -days 397 -sha256 -out cert.pem -extfile cert.ext') ;
+    run_openssl(['req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'key.pem', '-out', 'cert.csr',
+                 '-subj', '/CN=Podium Dev Server'])
+    run_openssl(['x509', '-req', '-in', 'cert.csr', '-CA', 'devCA.pem', '-CAkey', 'devCA-key.pem',
+                 '-CAcreateserial', '-days', '397', '-sha256', '-out', 'cert.pem', '-extfile', 'cert.ext'])
     for tmp in ('cert.csr', 'cert.ext'):
         if os.path.exists(tmp): os.remove(tmp)
     print("  Wrote cert.pem + key.pem (leaf signed by devCA.pem).")
