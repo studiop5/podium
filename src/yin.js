@@ -47,7 +47,7 @@ class Yin {
     if (!this.audioContext.audioWorklet.yinModulePromise) {
       // Cache the whole load, including fetch, so simultaneous instances share it.
       this.audioContext.audioWorklet.yinModulePromise = (async () => {
-        // Load worklet with embedded WASM via blob URL
+        // Load worklet via blob URL
         let workletCode;
 // #include build/yin-worklet.js as workletCode
 // +skip

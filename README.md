@@ -1,6 +1,7 @@
 # Podium
 
 **Podium is:**
+
 - An e-reader for music scores.
 - 100% browser-based, 100% open source, 100% free.
 - No installation, no registration, no login, no file import. Just use it!
@@ -13,9 +14,11 @@
 ## Compatibility
 
 **Runs on:**
+
 - Laptops, Chromebooks, tablets, smartphones: anything with a modern browser.
 
 **Input devices:**
+
 - S-Pen, Apple Pencil, USI styli, fingers and thumbs.
 - Mouse, track pad, computer keyboard, Bluetooth page turners.
 
@@ -42,46 +45,59 @@ A Chrome/Edge browser extension is available for opening PDF scores directly fro
 
 ### Prerequisites
 
-- Python 3.x
-- openssl (for SSL certificate generation)
-- ffmpeg (optional, for piano sample processing)
-- emcc (Emscripten compiler, for YIN pitch detector worklet)
-- cairosvg or ImageMagick (optional, for PWA icon generation)
+The build tooling and dev server each come in two equivalent flavors — Node.js and Python.
+Install what your chosen flavor needs:
+
+- **Node.js** — runs `build.js` and `serve.js`; no npm packages needed. Its `--font` step
+  still shells out to Python + fontTools.
+- **Python 3.x with fonttools** (`pip install fonttools`) — runs `build.py` and `serve.py`,
+  and serves the `--font` step of either build (on Windows the command is usually `python`,
+  not `python3`).
+- **ffmpeg** (optional) — piano sample processing (`--sample`) in either build.
+- **ImageMagick** (optional) — PWA icon generation in either build.
+- **openssl** — only for `python build.py --cert`; `node build.js --cert` is pure Node and
+  needs no openssl.
 
 ### Development Server
 
-Start the HTTPS development server:
+Start the HTTPS development server with either flavor:
 
 ```bash
-python3 serve.py
+node serve.js          # or: python serve.py
 ```
 
-The server starts on port 9876 with a self-signed certificate. Generate the certificate first if needed:
+The server starts on port 9876 with a self-signed certificate. Generate the certificate first
+if needed:
 
 ```bash
-python3 build.py --cert
+node build.js --cert   # pure Node, no openssl needed
+python build.py --cert # or this — it drives openssl
 ```
 
 Navigate to `https://localhost:9876/pod.html` to use the application.
 
 ### Build System
 
-This project uses a custom Python-based build system.
+The project ships two equivalent custom build systems — a Node.js port (`build.js`) and the
+original Python build (`build.py`). They run the same steps and write the same outputs to
+`build/`. The only difference is `--cert`: `node build.js --cert` is pure Node, while
+`python build.py --cert` drives openssl. Both need Python + fontTools for the `--font` step.
 
 #### Build Commands
 
-| Command | Description |
-|---------|-------------|
-| `python3 build.py` | Full build (font, sample, yin, podium, guide) |
-| `python3 build.py --podium` | Build single-file app (`build/podium.html`) |
-| `python3 build.py --guide` | Build Guidebook keyword index |
-| `python3 build.py --font` | Build font assets (embeds Bravura.otf as base64) |
-| `python3 build.py --sample` | Build piano samples (requires ffmpeg) |
-| `python3 build.py --yin` | Build pitch detection worklet (requires emcc) |
-| `python3 build.py --cert` | Generate SSL certificate (requires openssl) |
-| `python3 build.py --clean` | Clean build artifacts |
+| Node                     | Python                     | Description                                                                   |
+| ------------------------ | -------------------------- | ----------------------------------------------------------------------------- |
+| `node build.js`          | `python build.py`          | Full build (font, sample, yin, podium, guide)                                 |
+| `node build.js --podium` | `python build.py --podium` | Build single-file app (`build/podium.html`)                                   |
+| `node build.js --guide`  | `python build.py --guide`  | Build Guidebook keyword index                                                 |
+| `node build.js --font`   | `python build.py --font`   | Build font assets (embeds Bravura.otf as base64; requires Python + fontTools) |
+| `node build.js --sample` | `python build.py --sample` | Build piano samples (requires ffmpeg)                                         |
+| `node build.js --yin`    | `python build.py --yin`    | Build pitch detection worklet (pure JavaScript)                               |
+| `node build.js --cert`   | `python build.py --cert`   | Generate SSL certificate (Node is pure; Python drives openssl)                |
+| `node build.js --clean`  | `python build.py --clean`  | Clean build artifacts                                                         |
 
-The build system creates a single-file distribution at `build/podium.html` that includes all dependencies, assets, and source code inline.
+The build creates a single-file distribution at `build/podium.html` that includes all
+dependencies, assets, and source code inline.
 
 ## License
 
