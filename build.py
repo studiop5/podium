@@ -1,4 +1,8 @@
 #!/bin/env python3
+# The original Python build, kept alongside the Node port (build.js): same steps,
+# same outputs into build/. Only --yin changed with the port of YIN to pure
+# JavaScript (src/yin-worklet.js): it packages the worklet instead of compiling
+# yin-wasm.c with emcc. (--cert still drives openssl; build.js --cert is pure Node.)
 import argparse
 import base64
 import gzip
@@ -20,7 +24,7 @@ else:
   parser.add_argument('-s','--sample', action='store_true', help='(re)build build/sample.js')
   parser.add_argument('-f','--font', action='store_true', help='(re)build build/font.js')
   parser.add_argument('-p','--podium', action='store_true', help='(re)build build/podium.html')
-  parser.add_argument('-y','--yin', action='store_true', help='(re)build build/yin.js')
+  parser.add_argument('-y','--yin', action='store_true', help='(re)build build/yin-worklet.js (pure JavaScript)')
   parser.add_argument('-g','--guide', action='store_true', help='(re)build guidebook keyword index')
   parser.add_argument('--certificate', '--cert', action='store_true', dest='cert', help='(re)build certificate')
   parser.add_argument('--cert-host', dest='cert_host', default='', help='comma-separated extra SAN hosts (IPs and/or names) to add to the dev certificate')
@@ -47,39 +51,18 @@ if args.clean:
 os.makedirs('build', exist_ok=True)
 
 def build_yin(args):
+    # The YIN pitch detector is pure javascript now (src/yin-worklet.js): there is
+    # no C source and no emcc step, just packaging - the same as build.js --yin.
     print("Building YIN worklet...")
-
-    # Step 1: Compile WASM using emcc
-    yin_wasm_path = os.path.join('build', 'yin.wasm')
-    if args.verbose: print("  1. Compiling yin-wasm.c to yin.wasm with emcc...")
-    result = subprocess.run([
-        'emcc', os.path.join('src', 'yin-wasm.c'),
-        '-o', yin_wasm_path,
-        '-s', 'WASM=1',
-        '-s', 'STANDALONE_WASM',
-        '-s', 'EXPORTED_FUNCTIONS=["_yinf0"]',
-        '-Wl,--no-entry',
-        '-O3'
-    ], capture_output=True, text=True)
-    if result.returncode != 0:
-        print("     emcc compilation failed!", file=sys.stderr)
-        print(result.stderr, file=sys.stderr)
-        sys.exit(1)
-    if args.verbose: print("     emcc compilation successful.")
-
-    # Step 2: Write build/yin-wasm.b64 (raw base64 text)
-    b64_path = os.path.join('build', 'yin-wasm.b64')
-    if args.verbose: print(f"  2. Writing {b64_path}...")
-    with open(yin_wasm_path, 'rb') as f:
-        wasm_b64 = base64.b64encode(f.read()).decode('ascii')
-    with open(b64_path, 'w') as f:
-        f.write(wasm_b64)
-
-    # Step 3: Build build/yin-worklet.js via Packager (embeds b64 via 'as' verb)
     worklet_output_path = os.path.join('build', 'yin-worklet.js')
-    if args.verbose: print(f"  3. Packaging src/yin-worklet.js -> {worklet_output_path}...")
+    if args.verbose: print(f"  Packaging src/yin-worklet.js -> {worklet_output_path}...")
     build(os.path.join('src', 'yin-worklet.js'), worklet_output_path)
-
+    # Remove the WASM artifacts of the old C/emcc build, so a stale yin.wasm
+    # cannot linger next to the pure-JS worklet.
+    for stale in (os.path.join('build', 'yin.wasm'), os.path.join('build', 'yin-wasm.b64')):
+        if os.path.exists(stale):
+            os.remove(stale)
+            if args.verbose: print(f"  Removed stale {stale}")
     if args.verbose: print(f"-- {worklet_output_path} (re)built")
 
 
@@ -400,8 +383,8 @@ class Packager(object):
         outFileObj.write(f'let {stringName} = "') ;
         with open(includedFilePath, 'rb') as inFile:
             fileContents = inFile.read()
-            # mtime=0 keeps the embedded blob reproducible run to run; the
-            # inflated payload is unaffected.
+            # mtime=0 keeps the embedded blob reproducible run to run, as in
+            # build.js; the inflated payload is unaffected.
             fileContentsCompressed = gzip.compress(fileContents, mtime=0) # bytes object
             fileContentsB64 = base64.b64encode(fileContentsCompressed) # encoded bytes
             fileContentsUtf8 = fileContentsB64.decode('utf-8') 
@@ -566,7 +549,7 @@ if args.podium:
         # cairo library is missing (common on Windows). Either way, fall back.
         # Try ImageMagick as fallback. On Windows, "convert.exe" in System32 is the
         # NTFS file-system converter, not ImageMagick, so prefer "magick" and reject
-        # a system32 "convert".
+        # a system32 "convert" (build.js applies the same guard).
         convert = shutil.which('magick')
         if not convert:
             for candidate in [shutil.which('convert'), r'C:\Program Files\ImageMagick\convert.exe']:
@@ -618,9 +601,9 @@ if(args.cert):
     # Cross-platform baseline for Windows/macOS (and any Linux without `ip`): a
     # connected UDP socket sends no packet; the kernel just picks the outbound
     # route, and getsockname() reports that route's local IPv4 -- the primary LAN
-    # address an iPad on the network would reach. Python's stdlib has no
-    # equivalent of listing every interface without a dependency, so this
-    # contributes the primary one (Linux above still adds all).
+    # address an iPad on the network would reach. build.js gets every interface
+    # via os.networkInterfaces(); Python's stdlib has no equivalent without a
+    # dependency, so this contributes the primary one (Linux above still adds all).
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect(('8.8.8.8', 80))
