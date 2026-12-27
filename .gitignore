@@ -49,6 +49,7 @@ lib/fabric.js
 lib/pdf-lib.js
 
 # AI review / notes files
+.impeccable/
 GEMINI.md
 CLAUDE_REVIEW.md
 CODE_REVIEW*.md

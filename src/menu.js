@@ -497,6 +497,7 @@ class Menu {
             pgShow: 2,
             pgSnap: 2, // -4:none, -3:visible, -2:1/4pg, -1:1/3 pg, 0:1/2 pg
             pace: 350, // msec/snap
+            roll: 30, // automatic scrolling: seconds per page. Only the speed is remembered — a roll never starts by itself on load (see ScrollLayout.rollStart).
             pz: null, // see book cell
           },
           svgPath: iconPaths["Horizontal Scroll"],
@@ -511,6 +512,7 @@ class Menu {
             pgShow: 1, // [1,_score_.pages.length)
             pgSnap: 0,  // i.e. 1/2 pg
             pace: 350, // msec/snap
+            roll: 30, // see horizontal cell
             pz: null, // see book cell
           },
           svgPath: iconPaths["Vertical Scroll"],
@@ -775,6 +777,12 @@ class Menu {
           stash: {},
         },
         clock: { name: "Clock", gb: "more-clock", svgPath: iconPaths["Clock"], stash: {} },
+        autoScroll: {
+          name: "AutoScroll", gb: "more-autoscroll", svgPath: iconPaths["AutoScroll"],
+          // No settings of its own: it is a remote control for whichever layout is active, and
+          // reads and writes that layout's own roll speed (see AutoScrollSurface).
+          stash: {},
+        },
         piano: {
           name: "Piano", gb: "more-piano",
           svgPath: iconPaths["Piano"],

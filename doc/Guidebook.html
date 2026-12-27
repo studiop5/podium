@@ -779,6 +779,12 @@ try { document.documentElement.style.fontSize = (localStorage.getItem("guidebook
       <rect x="8" y="19" width="8" height="1.2" rx="0.5"/>
     </g>
   </symbol>
+  <symbol id="gb-autoscroll" viewBox="0 0 24 24">
+    <g style="fill:none;stroke:currentColor;stroke-width:0.6">
+      <path fill="#aaa" stroke-linejoin="round" d="M11.6,5.9 20.4,12 11.6,18.1Z"/>
+      <path style="stroke-width:1.6;stroke-linecap:round" d="M2.2,7.4H6.4M1.2,12H7.4M2.2,16.6H6.4"/>
+    </g>
+  </symbol>
 </svg>
 
 <script>
@@ -892,10 +898,11 @@ function closeVideo(event, container) {
                 <li><a href="#more-metronome">9.1 Metronome</a> — <span style="color:#666">Animated metronome with conductor</span></li>
                 <li><a href="#more-stopwatch">9.2 Stopwatch</a> — <span style="color:#666">Timer for practice sessions</span></li>
                 <li><a href="#more-clock">9.3 Clock</a> — <span style="color:#666">Current time and date</span></li>
-                <li><a href="#more-piano">9.4 Piano</a> — <span style="color:#666">Keyboard with tuning and pitch detection</span></li>
-                <li><a href="#more-review">9.5 Review</a> — <span style="color:#666">Record audio/video with instant replay</span></li>
-                <li><a href="#more-keyboard">9.6 Keyboard</a> — <span style="color:#666">On-screen keyboard with progressive search</span></li>
-                <li><a href="#more-volume">9.7 Volume</a> — <span style="color:#666">Master volume control</span></li>
+                <li><a href="#more-autoscroll">9.4 AutoScroll</a> — <span style="color:#666">Hands-free automatic scrolling with adjustable speed</span></li>
+                <li><a href="#more-piano">9.5 Piano</a> — <span style="color:#666">Keyboard with tuning and pitch detection</span></li>
+                <li><a href="#more-review">9.6 Review</a> — <span style="color:#666">Record audio/video with instant replay</span></li>
+                <li><a href="#more-keyboard">9.7 Keyboard</a> — <span style="color:#666">On-screen keyboard with progressive search</span></li>
+                <li><a href="#more-volume">9.8 Volume</a> — <span style="color:#666">Master volume control</span></li>
             </ul>
         </li>
         <li><a href="#howto">Chapter 10: How Do I...</a> — <span style="color:#666">Step-by-step guides to common jobs</span>
@@ -1418,7 +1425,7 @@ function closeVideo(event, container) {
 
     <h4 id="detached-panels">Detached Panels</h4>
 
-    <p>Several panels let you simplify your layout by detaching their controls or graphical contents onto the background: drag the panel's contents out of its frame and drop them anywhere on screen. This works with the <strong>Edit</strong> panel (Ink Ring), <strong>Crop</strong> panel (Page Ring), <strong>Curtain</strong> and <strong>Screen</strong> panels (App Ring), and the <strong>Metronome</strong>, <strong>Stopwatch</strong>, <strong>Clock</strong>, <strong>Volume</strong>, and <strong>Keyboard</strong> panels (More Ring).</p>
+    <p>Several panels let you simplify your layout by detaching their controls or graphical contents onto the background: drag the panel's contents out of its frame and drop them anywhere on screen. This works with the <strong>Edit</strong> panel (Ink Ring), <strong>Crop</strong> panel (Page Ring), <strong>Curtain</strong> and <strong>Screen</strong> panels (App Ring), and the <strong>Metronome</strong>, <strong>Stopwatch</strong>, <strong>Clock</strong>, <strong>AutoScroll</strong>, <strong>Volume</strong>, and <strong>Keyboard</strong> panels (More Ring).</p>
 
     <figure>
         <img src="assets/moredetach.jpg" alt="Detached panels">
@@ -1757,6 +1764,10 @@ function closeVideo(event, container) {
 
     <p>The panel's <strong>Numbers</strong> toggle, under Show, turns page numbers on or off. Current page numbers are shown at the left and right sides of the layout: drag the page number to quickly scroll to other pages.</p>
 
+    <p>The <a href="#more-autoscroll" class="chapter-link">AutoScroll widget in the More ring</a> scrolls this layout on its own: press <strong>Play</strong> there and the pages glide past at a steady rate until you press again or the score runs out. Its <strong>Roll:</strong> slider sets that rate in <strong>seconds per page</strong> — a small number scrolls fast, a large number slowly — and takes effect immediately, even mid-roll, so you can slow down for a dense passage and speed up for a repeat without stopping.</p>
+
+    <div class="note">Auto Scroll is independent of <strong>Snap</strong> and <strong>Pace</strong>: it glides continuously rather than stepping between snap points, and its rate comes only from the <strong>Roll:</strong> slider. When the score reaches its end, the roll stops and shows the same <em>Fine</em> figure as scrolling past the last page by hand. While the roll is running, a gesture takes precedence over <strong>Snap</strong>: tapping the score pauses it in place, dragging puts the pages exactly where your finger is, and a fling lets the score coast to a stop — no snap yanks the pages out from under you. Let go, and the roll continues from wherever the score settled. Jumping elsewhere in the score instead — with the pager cursor, a bookmark tab, the page-number field, or the keyboard — stops the roll for good, since you have chosen where to read next. Opening a score never starts a roll on its own: Podium remembers the speed you chose, but never whether it was running.</div>
+
     <h3 id="layout-vertical">5.3 Layout Ring: Vertical<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-vertical-scroll"/></svg></h3>
 
     <p>Display the score as a continuous, vertically-scrollable flow of pages.</p>
@@ -1775,7 +1786,9 @@ function closeVideo(event, container) {
         <p class="video-status" role="status"></p>
     </figure>
 
-    <p>Settings for this layout function identically to the Horizontal layout: see the previous section.</p>
+    <p>Settings for this layout function identically to the Horizontal layout — see the previous section. Auto scroll, driven by the same <a href="#more-autoscroll" class="chapter-link">AutoScroll widget in the More ring</a>, glides the score upward here instead of sideways, and this layout keeps its own roll speed.</p>
+
+    <div class="note"><strong>Auto Scroll plus Vertical is a hands-free reader.</strong> In the <a href="#more-autoscroll" class="chapter-link">AutoScroll widget</a>, set <strong>Roll:</strong> to roughly how long you need per page, press <strong>Play</strong>, and the score moves at your reading pace without another touch. Drag the score — to zoom, or to stop and study a bar — and the roll waits for you, resuming as soon as you let go.</div>
 
     <div class="note">If you have a foot pedal, try using a very slow <strong>Pace:</strong> setting with Vertical layout. If you set the <strong>Snap:</strong> value to, say, 1/2 a page, and use a pace around 8 seconds/snap, then a foot pedal press will cause the page to scroll upward gradually as you read it, allowing you to easily read across the boundary between one page and the next. This technique is illustrated in the video above.</div>
 
@@ -2757,7 +2770,15 @@ function closeVideo(event, container) {
 
     <p>The clock can be detached and positioned anywhere on screen.</p>
 
-    <h3 id="more-piano">9.4 More Ring: Piano<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-piano"/></svg></h3>
+    <h3 id="more-autoscroll">9.4 More Ring: AutoScroll<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-autoscroll"/></svg></h3>
+
+    <p>Remote control for automatic scrolling in the <a href="#layout-horizontal" class="chapter-link">Horizontal</a> and <a href="#layout-vertical" class="chapter-link">Vertical</a> layouts. Press <strong>Play</strong> and the score glides past at a steady rate — sideways or upward — until you press again (the button now reading <strong>Pause</strong>) or the score runs out. The <strong>Roll:</strong> slider sets that rate in <strong>seconds per page</strong>: a small number scrolls fast, a large number slowly. Moving the slider takes effect immediately, even mid-roll, so you can slow down for a dense passage and speed up for a repeat without stopping.</p>
+
+    <p>Each scrolling layout keeps its own roll speed, and the widget always reflects the active layout — switch layouts while it is open and the buttons and slider snap to that layout's state. The widget dims when the active layout cannot roll: the Book and Table layouts simply do not scroll.</p>
+
+    <p>Like the Clock, the AutoScroll widget can be <a href="#detached-panels" class="chapter-link">detached</a> from its panel by dragging it onto the page, so it takes up no panel space while you read; fling it to dismiss, and reopening the panel docks it back in place. Tapping, dragging, or flinging the score pauses the roll and the roll continues from wherever you let go — see <a href="#layout-horizontal" class="chapter-link">Auto Scroll</a> in the Horizontal layout section. Auto scroll never starts on its own: Podium remembers the speed you chose, but never whether it was running.</p>
+
+    <h3 id="more-piano">9.5 More Ring: Piano<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-piano"/></svg></h3>
 
     <p>Playable piano keyboard with tuning and pitch detection features.</p>
 
@@ -2849,7 +2870,7 @@ function closeVideo(event, container) {
 
     <div class="note">The tuning and pitch detection tools are provided for reference purposes and may not be suitable for professional instrument tuning.</div>
 
-    <h3 id="more-review">9.5 More Ring: Review<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-review"/></svg></h3>
+    <h3 id="more-review">9.6 More Ring: Review<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-review"/></svg></h3>
 
     <p>Review records audio and video and lets you replay the last 15 seconds by default. Change this with <a href="#review-length" class="chapter-link">Review Length</a> in the Options tab. Review discards older footage as it records and clears the recording when you close the tool.</p>
 
@@ -2892,7 +2913,7 @@ function closeVideo(event, container) {
         <figcaption>Review panel Options tab showing camera, recording, and device settings</figcaption>
     </figure>
 
-    <h3 id="more-keyboard">9.6 More Ring: Keyboard<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-keyboard"/></svg></h3>
+    <h3 id="more-keyboard">9.7 More Ring: Keyboard<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-keyboard"/></svg></h3>
 
     <p>On-screen keyboard for text entry and progressive search.</p>
 
@@ -2926,7 +2947,7 @@ function closeVideo(event, container) {
         <p class="video-status" role="status"></p>
     </figure>
 
-    <h3 id="more-volume">9.7 More Ring: Volume<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-volume"/></svg></h3>
+    <h3 id="more-volume">9.8 More Ring: Volume<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-volume"/></svg></h3>
 
     <p>Master volume control for all Podium audio output (metronome, piano, review playback).</p>
 
@@ -3082,6 +3103,8 @@ function closeVideo(event, container) {
         <dt>Annotations</dt><dd> &mdash; <a href="#quick-start">Ch.1</a>, <a href="#ink">Ch.6</a></dd>
         <dt>App Ring</dt><dd> &mdash; <a href="#app">Ch.8</a></dd>
         <dt>Aspect ratio</dt><dd> &mdash; <a href="#ink-edit">6.8</a></dd>
+        <dt>Auto scrolling</dt><dd> &mdash; <a href="#layout-horizontal">5.2</a>, <a href="#layout-vertical">5.3</a>, <a href="#more-autoscroll">9.4</a></dd>
+        <dt>AutoScroll<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-autoscroll"/></svg></dt><dd> &mdash; <a href="#more-autoscroll">9.4</a></dd>
     </dl>
     <div class="idx-letter">B</div>
     <dl>
@@ -3128,7 +3151,7 @@ function closeVideo(event, container) {
         <dt>E-reader</dt><dd> &mdash; <a href="#overture">Overture</a></dd>
         <dt>Edit<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-edit"/></svg></dt><dd> &mdash; <a href="#ink-edit">6.8</a></dd>
         <dt>Editions, comparing</dt><dd> &mdash; <a href="#howto-study">10.4</a></dd>
-        <dt>Equal temperament</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>Equal temperament</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Expand mode</dt><dd> &mdash; <a href="#score-details">4.5</a></dd>
         <dt>Export<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-export-page"/></svg></dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
     </dl>
@@ -3169,7 +3192,7 @@ function closeVideo(event, container) {
     </dl>
     <div class="idx-letter">K</div>
     <dl>
-        <dt>Keyboard<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-keyboard"/></svg></dt><dd> &mdash; <a href="#more-keyboard">9.6</a></dd>
+        <dt>Keyboard<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-keyboard"/></svg></dt><dd> &mdash; <a href="#more-keyboard">9.7</a></dd>
         <dt>Keyboard shortcuts</dt><dd> &mdash; <a href="#page-numbers">7.1</a></dd>
     </dl>
     <div class="idx-letter">L</div>
@@ -3178,7 +3201,7 @@ function closeVideo(event, container) {
         <dt>Layout Ring</dt><dd> &mdash; <a href="#layout">Ch.5</a></dd>
         <dt>Light theme</dt><dd> &mdash; <a href="#app-theme">8.2</a></dd>
         <dt>Line drawing</dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
-        <dt>Live mode</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
+        <dt>Live mode</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
         <dt>Local storage</dt><dd> &mdash; <a href="#app-storage">8.4</a></dd>
         <dt>Long press</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
     </dl>
@@ -3192,7 +3215,7 @@ function closeVideo(event, container) {
         <dt>Merge<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-merge"/></svg></dt><dd> &mdash; <a href="#page-merge">7.6</a></dd>
         <dt>Metadata</dt><dd> &mdash; <a href="#score-details">4.5</a></dd>
         <dt>Metronome<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-metronome"/></svg></dt><dd> &mdash; <a href="#more-metronome">9.1</a></dd>
-        <dt>Microphone</dt><dd> &mdash; <a href="#more-piano">9.4</a>, <a href="#more-review">9.5</a></dd>
+        <dt>Microphone</dt><dd> &mdash; <a href="#more-piano">9.5</a>, <a href="#more-review">9.6</a></dd>
         <dt>More Ring</dt><dd> &mdash; <a href="#more">Ch.9</a></dd>
         <dt>Mouse controls</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>Musicology</dt><dd> &mdash; <a href="#howto-study">10.4</a></dd>
@@ -3229,10 +3252,10 @@ function closeVideo(event, container) {
         <dt>PDF files</dt><dd> &mdash; <a href="#score-open-save">4.1</a>, <a href="#overture">Overture</a></dd>
         <dt>Pen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-pen"/></svg></dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
         <dt>Pencil<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-pencil"/></svg></dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
-        <dt>Piano<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-piano"/></svg></dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>Piano<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-piano"/></svg></dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Pinch-zoom</dt><dd> &mdash; <a href="#layout-book">5.1</a>, <a href="#interface">Ch.3</a></dd>
-        <dt>Pitch detector</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
-        <dt>Playback</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
+        <dt>Pitch detector</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
+        <dt>Playback</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
         <dt>Practice</dt><dd> &mdash; <a href="#howto-practice">10.1</a></dd>
         <dt>Practice scores</dt><dd> &mdash; <a href="#page-export-import">7.5</a></dd>
         <dt>Practice with Podium</dt><dd> &mdash; <a href="#howto-practice">10.1</a></dd>
@@ -3250,24 +3273,24 @@ function closeVideo(event, container) {
     <dl>
         <dt>Rastrum<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-rastrum"/></svg></dt><dd> &mdash; <a href="#ink-rastrum">6.2</a></dd>
         <dt>Recent files</dt><dd> &mdash; <a href="#score-open-save">4.1</a>, <a href="#app-storage">8.4</a></dd>
-        <dt>Recording</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
+        <dt>Recording</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
         <dt>Reorder pages</dt><dd> &mdash; <a href="#layout-table">5.4</a></dd>
         <dt>Resize</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>Revert to saved</dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
-        <dt>Review<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-review"/></svg></dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
+        <dt>Review<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-review"/></svg></dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
         <dt>Roman numerals</dt><dd> &mdash; <a href="#page-numbers">7.1</a></dd>
         <dt>Rotating rings</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>Running Podium</dt><dd> &mdash; <a href="#running">Ch.2</a></dd>
     </dl>
     <div class="idx-letter">S</div>
     <dl>
-        <dt>Salamander Grand Piano</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>Salamander Grand Piano</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Save<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-save"/></svg></dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
         <dt>Saving</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Saving Scores</dt><dd> &mdash; <a href="#score-saving">4.1</a></dd>
         <dt>Score Ring</dt><dd> &mdash; <a href="#score">Ch.4</a></dd>
         <dt>Screen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-full-screen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-normal-screen"/></svg></dt><dd> &mdash; <a href="#app-screen">8.7</a></dd>
-        <dt>Scrubber</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
+        <dt>Scrubber</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
         <dt>Sections</dt><dd> &mdash; <a href="#table-marked">5.4</a></dd>
         <dt>Set lists</dt><dd> &mdash; <a href="#howto-setlists">10.2</a>, <a href="#page-merge">7.6</a></dd>
         <dt>Set Up a Tablet for Performance</dt><dd> &mdash; <a href="#howto-tablet">10.3</a></dd>
@@ -3276,7 +3299,7 @@ function closeVideo(event, container) {
         <dt>Sliders</dt><dd> &mdash; <a href="#interface">Ch.3</a></dd>
         <dt>SMuFL</dt><dd> &mdash; <a href="#ink-symbols">6.4</a></dd>
         <dt>Snap scrolling</dt><dd> &mdash; <a href="#layout-horizontal">5.2</a>, <a href="#layout-vertical">5.3</a></dd>
-        <dt>Spectrogram</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
+        <dt>Spectrogram</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
         <dt>Split times</dt><dd> &mdash; <a href="#more-stopwatch">9.2</a></dd>
         <dt>Staff space</dt><dd> &mdash; <a href="#ink-rastrum">6.2</a>, <a href="#ink-symbols">6.4</a></dd>
         <dt>Staves</dt><dd> &mdash; <a href="#ink-rastrum">6.2</a></dd>
@@ -3285,7 +3308,7 @@ function closeVideo(event, container) {
         <dt>Straightening and Quarter Turns</dt><dd> &mdash; <a href="#crop-straighten">7.9</a></dd>
         <dt>Straightening scans</dt><dd> &mdash; <a href="#crop-straighten">7.9</a></dd>
         <dt>Study and Compare Scores</dt><dd> &mdash; <a href="#howto-study">10.4</a></dd>
-        <dt>Sustain mode</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>Sustain mode</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Symbol library</dt><dd> &mdash; <a href="#ink-symbols">6.4</a></dd>
         <dt>Symbols<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-symbols"/></svg></dt><dd> &mdash; <a href="#ink-symbols">6.4</a></dd>
     </dl>
@@ -3295,14 +3318,14 @@ function closeVideo(event, container) {
         <dt>Table<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-table"/></svg></dt><dd> &mdash; <a href="#layout-table">5.4</a></dd>
         <dt>Tablets</dt><dd> &mdash; <a href="#howto-tablet">10.3</a>, <a href="#pwa">2.2</a></dd>
         <dt>Tapping Save</dt><dd> &mdash; <a href="#score-quick-save">4.1</a></dd>
-        <dt>Temperament</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>Temperament</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Text<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-text"/></svg></dt><dd> &mdash; <a href="#ink-text">6.3</a></dd>
         <dt>Theme<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-light"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-glass"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-dark"/></svg></dt><dd> &mdash; <a href="#app-theme">8.2</a></dd>
-        <dt>Timbre</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>Timbre</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
         <dt>Transform handles</dt><dd> &mdash; <a href="#ink-edit">6.8</a></dd>
         <dt>Translation</dt><dd> &mdash; <a href="#language">2.5</a></dd>
-        <dt>Tuner</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
-        <dt>Tuning</dt><dd> &mdash; <a href="#howto-practice">10.1</a>, <a href="#more-piano">9.4</a></dd>
+        <dt>Tuner</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
+        <dt>Tuning</dt><dd> &mdash; <a href="#howto-practice">10.1</a>, <a href="#more-piano">9.5</a></dd>
     </dl>
     <div class="idx-letter">U</div>
     <dl>
@@ -3313,16 +3336,16 @@ function closeVideo(event, container) {
     <div class="idx-letter">V</div>
     <dl>
         <dt>Vertical<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-vertical-scroll"/></svg></dt><dd> &mdash; <a href="#layout-vertical">5.3</a></dd>
-        <dt>Volume<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-volume"/></svg></dt><dd> &mdash; <a href="#more-volume">9.7</a></dd>
+        <dt>Volume<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-volume"/></svg></dt><dd> &mdash; <a href="#more-volume">9.8</a></dd>
     </dl>
     <div class="idx-letter">W</div>
     <dl>
         <dt>Wakelock<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-wakelock"/></svg></dt><dd> &mdash; <a href="#app-wakelock">8.6</a></dd>
-        <dt>Waveform</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
+        <dt>Waveform</dt><dd> &mdash; <a href="#more-review">9.6</a></dd>
     </dl>
     <div class="idx-letter">Y</div>
     <dl>
-        <dt>YIN pitch detection</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
+        <dt>YIN pitch detection</dt><dd> &mdash; <a href="#more-piano">9.5</a></dd>
     </dl>
     <div class="idx-letter">Z</div>
     <dl>
