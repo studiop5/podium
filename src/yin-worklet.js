@@ -106,21 +106,24 @@ else {
 
   // YIN (de Cheveigné and Kawahara, 2002) finds the pitch of the window @x (@N samples, at @sr
   // samples a second): the lag, or period, at which the window best matches itself shifted.
-  // @return { freq, confidence }: freq is 0 if the window is too quiet; confidence is YIN's
-  // "aperiodicity", where lower is surer.
+  // @return { freq, confidence, edge }: freq is 0 if the window is too quiet; confidence is YIN's
+  // "aperiodicity", where lower is surer; edge is true if the period found lies at the edge of the
+  // search, where it can't be trusted (see below).
   // @x is changed: its DC bias (its average) is removed.
   let yinf0 = (x, N, sr) => {
     let quiet = { freq: 0, confidence: 1 };
     if (N < 4 || sr <= 0) return quiet;
-    // The lags searched, min to max, set the highest and lowest frequencies the search can find,
-    // and the search must reach beyond the notes the tuner shows (see analyse) at both ends. A note
-    // above the highest frequency searched has no period the search can find, so it finds two or
-    // three periods instead, and reads an octave or more low (a 1760Hz A6 read as 880Hz, when the
-    // search stopped at 1500Hz). A note below the lowest folds upward onto a note it isn't (a D1
-    // read as 40Hz, when the search stopped there). Searched from 25Hz, below the piano's lowest A,
-    // to 5000Hz, above its top C, a note outside the tuner's range reads as itself, and analyse
-    // rejects it. Searching further costs nothing: the FFT finds every lag at once.
-    let min = Math.max(1, Math.trunc(sr / 5000)), max = Math.min(Math.trunc(sr / 25), Math.trunc(N / 2));
+    // The lags searched, min to max, set the highest and lowest frequencies the search can find.
+    // The tuner shows notes as far as an octave beyond its keyboard at each end (see Piano, in
+    // tool.js), so from F0 (22Hz) to F7 (2794Hz), and the search must reach as far. A note beyond
+    // the search has no period the search can find, and is read as a note it isn't: above, it finds
+    // two or three periods instead, and reads an octave or more low (a 1760Hz A6 read as 880Hz, when
+    // the search stopped at 1500Hz); below, it reads at the search's edge (a D1 read as 40Hz, when
+    // the search stopped there). So the search runs from 5000Hz, above the piano's top C, down as
+    // far as the window allows: half its length, about 23Hz at 48kHz, which the worklet keeps at
+    // any sample rate. A reading at the edge of the search is rejected (see edge, below). Searching
+    // further costs nothing: the FFT finds every lag at once.
+    let min = Math.max(1, Math.trunc(sr / 5000)), max = Math.trunc(N / 2);
     if (max < min) return quiet;
     // W, the length of the stretch compared at each lag: 50ms, but never so long that the stretch
     // shifted by the longest lag runs off the end of the window.
@@ -206,17 +209,20 @@ else {
       if (!isFinite(delta) || Math.abs(delta) > 0.5) delta = 0;
       period = lag + delta;
     }
-    return { freq: sr / period, confidence: dp[lag] };
+    // A period at either edge of the search isn't a true dip, only the lowest point of the part
+    // searched: the note's own period lies beyond the edge, and this is a fold of it.
+    let edge = lag <= min || lag >= max - 1;
+    return { freq: sr / period, confidence: dp[lag], edge };
   };
   postMessage({ ready: true }); // Nothing to load: the page may revoke the script's blob URL now.
 
   let analyse = (window) => {
-    let { freq, confidence } = yinf0(window, window.length, sampleRate);
-    // The notes the tuner shows: from 40Hz to 2000Hz. (yinf0 searches well beyond both, so that a
-    // note outside them reads as itself and is rejected here.)
+    // Any note found surely is posted: which notes are shown is for the page to decide, from its
+    // keyboard (see Piano, in tool.js).
+    let { freq, confidence, edge } = yinf0(window, window.length, sampleRate);
     if (freq === 0) postMessage({ silence: true }); // too quiet
-    else if (freq > 40 && freq < 2000 && confidence < 0.3) postMessage({ frequency: freq, confidence });
-    else if (confidence >= 0.3) postMessage({ silence: true }); // too aperiodic to trust
+    else if (confidence < 0.3 && !edge) postMessage({ frequency: freq, confidence });
+    else postMessage({ silence: true }); // too aperiodic to trust, or beyond the search
   };
 
   // From the page: the sample rate, and the port the windows arrive on. Should the analysis fall

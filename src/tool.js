@@ -462,10 +462,17 @@ class Piano {
     if (navigator.mediaDevices?.addEventListener)
       this.panel.listeners.push(listen(navigator.mediaDevices, "devicechange", updateMicAvailability));
 
+    // The tuner's marker, placed on the key of the note heard: a whole note, with the cents it's
+    // off below it. A note with no key of its own is shown on the key an octave away, with
+    // Bravura's 8va above the marker (the note sounds an octave above the key) or 8ba below it (an
+    // octave below). The two are placed outside the marker, so they never move it on its key, and
+    // are small enough to fit a white key's width between its black neighbours.
     this.marker = helm(`<div style="z-index:1000;position:relative;top:50%;left:calc(50% - 1.75em);width:3.5em;
         display:flex;flex-direction:column;align-items:center;pointer-events:none;">
+      <div data-tag="alta" style="position:absolute;bottom:100%;font-family:Brava;font-size:1.2em;line-height:1;display:none;">\uE511</div>
       <div style="font-family:Brava;font-size:3.5em;line-height:1;">\uE0A2</div>
-      <div style="font-size:0.8em;font-weight:bold;margin-top:-0.3em;"></div>
+      <div data-tag="cents" style="font-size:0.8em;font-weight:bold;margin-top:-0.3em;"></div>
+      <div data-tag="bassa" style="position:absolute;top:100%;font-family:Brava;font-size:1.2em;line-height:1;display:none;">\uE513</div>
     </div>`);
 
     delay(1, async() => {
@@ -476,20 +483,37 @@ class Piano {
           this.marker.remove();
           return;
         }
-        let key = arg.freq > 0 ? dataIndex("midi",this.elm)["" + arg.midi] : null;
+        // The keyboard decides which notes are shown: a note with a key of its own is shown on it,
+        // and one with no key, but a key an octave away, is shown there, marked 8va or 8ba (see the
+        // marker). The pitch detector reports notes this far beyond the keys (see yin-worklet.js).
+        let keys = dataIndex("midi", this.elm), midi = arg.midi, ottava = 0;
+        if (arg.freq > 0 && !keys["" + midi]) {
+          if (keys["" + (midi - 12)]) { midi -= 12; ottava = 1; }
+          else if (keys["" + (midi + 12)]) { midi += 12; ottava = -1; }
+        }
+        let key = arg.freq > 0 ? keys["" + midi] : null;
+        let parts = dataIndex("tag", this.marker);
         if(key) {
-          let isBlack = [1,3,6,8,10].includes(arg.midi % 12);
+          parts.alta.style.display = ottava == 1 ? "" : "none";
+          parts.bassa.style.display = ottava == -1 ? "" : "none";
+          let isBlack = [1,3,6,8,10].includes(midi % 12);
           this.marker.style.color = isBlack ? "#ffffff" : "#000000";
           this.marker.style.textShadow = isBlack ? "0 0 2px #000000, 0 0 4px #000000" : "none";
           this.marker.style.top = isBlack ? "30%" : "50%";
           this.marker.style.opacity = 0.5 + (arg.confidence || 0.3) * 0.5;
-          this.marker.children[1].innerText = arg.cents;
+          parts.cents.innerText = arg.cents;
           key.append(this.marker);
           // Bring the key into view, once the same one is heard twice running (so a
           // stray reading doesn't throw the keys about)
-          if (arg.midi == this.heardMidi) this.showKey(key);
-          this.heardMidi = arg.midi;
+          if (midi == this.heardMidi) this.showKey(key);
+          this.heardMidi = midi;
+        } else if (arg.freq > 0) {
+          // A note too far beyond the keys to show, even an octave away: show nothing, rather than
+          // leave the marker on the last key, where it would pass for a reading of that note.
+          this.marker.remove();
+          this.heardMidi = null;
         } else {
+          // Silence: the marker fades where it is, showing the last note heard.
           this.marker.style.color = "#808080";
           this.marker.style.opacity = "0.3";
         }
