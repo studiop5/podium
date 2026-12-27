@@ -20,7 +20,7 @@ else:
   parser.add_argument('-s','--sample', action='store_true', help='(re)build build/sample.js')
   parser.add_argument('-f','--font', action='store_true', help='(re)build build/font.js')
   parser.add_argument('-p','--podium', action='store_true', help='(re)build build/podium.html')
-  parser.add_argument('-y','--yin', action='store_true', help='(re)build build/yin.js')
+  parser.add_argument('-y','--yin', action='store_true', help='(re)build build/yin-worklet.js, the tuner\'s pitch detection')
   parser.add_argument('-g','--guide', action='store_true', help='(re)build guidebook keyword index')
   parser.add_argument('--certificate', '--cert', action='store_true', dest='cert', help='(re)build certificate')
   parser.add_argument('--cert-host', dest='cert_host', default='', help='comma-separated extra SAN hosts (IPs and/or names) to add to the dev certificate')
@@ -47,39 +47,11 @@ if args.clean:
 os.system('mkdir build 2> /dev/null') ;
 
 def build_yin(args):
-    print("Building YIN worklet...")
-
-    # Step 1: Compile WASM using emcc
-    yin_wasm_path = os.path.join('build', 'yin.wasm')
-    if args.verbose: print("  1. Compiling yin-wasm.c to yin.wasm with emcc...")
-    result = subprocess.run([
-        'emcc', os.path.join('src', 'yin-wasm.c'),
-        '-o', yin_wasm_path,
-        '-s', 'WASM=1',
-        '-s', 'STANDALONE_WASM',
-        '-s', 'EXPORTED_FUNCTIONS=["_yinf0"]',
-        '-Wl,--no-entry',
-        '-O3'
-    ], capture_output=True, text=True)
-    if result.returncode != 0:
-        print("     emcc compilation failed!", file=sys.stderr)
-        print(result.stderr, file=sys.stderr)
-        sys.exit(1)
-    if args.verbose: print("     emcc compilation successful.")
-
-    # Step 2: Write build/yin-wasm.b64 (raw base64 text)
-    b64_path = os.path.join('build', 'yin-wasm.b64')
-    if args.verbose: print(f"  2. Writing {b64_path}...")
-    with open(yin_wasm_path, 'rb') as f:
-        wasm_b64 = base64.b64encode(f.read()).decode('ascii')
-    with open(b64_path, 'w') as f:
-        f.write(wasm_b64)
-
-    # Step 3: Build build/yin-worklet.js via Packager (embeds b64 via 'as' verb)
+    # The tuner's pitch detection is plain JavaScript (see src/yin-worklet.js): building it only
+    # packages the one script that both its AudioWorklet and its Worker are made from.
     worklet_output_path = os.path.join('build', 'yin-worklet.js')
-    if args.verbose: print(f"  3. Packaging src/yin-worklet.js -> {worklet_output_path}...")
+    if args.verbose: print(f"Building YIN worklet: packaging src/yin-worklet.js -> {worklet_output_path}...")
     build(os.path.join('src', 'yin-worklet.js'), worklet_output_path)
-
     if args.verbose: print(f"-- {worklet_output_path} (re)built")
 
 
