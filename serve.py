@@ -21,6 +21,7 @@ MIME_MAP = {
    ".txt": "text/plain",
    ".png": "image/png",
    ".jpg": "image/jpeg",
+   ".svg": "image/svg+xml",
    ".webm": "video/webm",
    ".webmanifest": "application/manifest+json",
 }
@@ -65,6 +66,12 @@ class PodiumHandler(http.server.SimpleHTTPRequestHandler):
         m = re.match(r'^/assets-\d+(?:\.\d+)*(/.+)$', path)
         if m:
             return "/assets" + m.group(1)
+
+        # The manifest and apple-touch-icon links point at root icon192.png /
+        # icon512.png; the build generates them under build/icons/.
+        m = re.match(r'^/icon(192|512)\.png$', path)
+        if m:
+            return "/icons/icon" + m.group(1) + ".png"
 
         return path
 

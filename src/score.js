@@ -24,6 +24,7 @@ import { clamp, clearChildren, delay, dialog, fontUnmap, getBox, helm, inflate, 
 import { Grid } from "./canvas.js";
 import { Layout } from "./layout.js";
 import { Panel, panels, EditPanel } from "./panel.js";
+import { RecentCache } from "./recentCache.js";
 export { Grid, Pg, Score };
 
 // -skip
@@ -1750,8 +1751,13 @@ class Score {
     //         name field of score, then reinserts at list head
     //  visit(score, {name:newName, size:newSize, modified: <<timestamp>>}
     //        deletes entry if exists, updates score, then reinserts at list head
+    // @return the id of the (re)inserted entry when @updates is non-null — callers use it to
+    //   key the recent-file cache (see RecentCache); undefined for deletions and path updates.
 
     let recent = JSON.parse(localStorage.getItem("recent") || "[]");
+    // Entries predate the recent-file cache: give each one an id now (lazy migration),
+    // so the cache (keyed by entry id) can find them.
+    for (let entry of recent) if (!entry.id) entry.id = RecentCache.newId();
     // a path change (i.e. a folder rename) affects potentially many recent list entries
     if (path) {
       for (let i = 0; i < recent.length; i++) {
@@ -1772,16 +1778,24 @@ class Score {
     }
     if (updates) {
       recent.unshift({
+        id: prev?.id || RecentCache.newId(), // a dedupe hit keeps the entry's id (and its cache slot)
         name: score.name,
         source: score.source,
         path: score.path,
         size: updates.size || prev?.size || "?",
         created: "created" in updates ? updates.created : prev?.created || "?",
         modified: "modified" in updates ? updates.modified : prev?.modified || "?",
+        cached: prev?.cached || false, // badge hint for the Recent tab; self-heals on a cache miss
       });
     }
-    if(recent.length > 20) recent.length = 20; // limit to 20 most recent
+    else if (prev?.id) RecentCache.deleteEntry(prev.id); // entry removed: purge its cached bytes/handle
+    if(recent.length > 20) {
+      // limit to 20 most recent: entries beyond the cap leave the list — purge their cache too
+      recent.slice(20).forEach((entry) => entry.id && RecentCache.deleteEntry(entry.id));
+      recent.length = 20;
+    }
     localStorage.setItem("recent", JSON.stringify(recent));
+    return updates ? recent[0].id : undefined; // callers key the recent-file cache with this id
   }
 
   // meta-info about the score
@@ -1888,8 +1902,11 @@ class Score {
       Score.pdfWorker ||= window.pdfjsLib.PDFWorker.fromPort({
         port: window.pdfjsLib.GlobalWorkerOptions.workerPort,
       });
+      // pdf.js transfers (detaches) the buffer it is handed, so give it a copy: callers
+      // keep their bytes and can store them afterwards (the recent-file cache does,
+      // right after init, see openLocal/getFile/openCached in file.js).
       let loadingTask = this.loadingTask = window.pdfjsLib.getDocument({
-        data: pdfData, worker: Score.pdfWorker,
+        data: pdfData.slice(0), worker: Score.pdfWorker,
       });
 
       // detect non-standard or missing features (fonts, non-standard compression, etc)

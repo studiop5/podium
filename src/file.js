@@ -24,6 +24,7 @@ export { checkUnsaved, escapeHtml, FileSrc, FileListView, FileSystemView, LocalF
 import { animMs, css, ButtonGroup, clamp, clearChildren, dataIndex, delay, Drag, getBox, helm, iconSvg, listen, dialog, noTranslate, Schedule, strToHash, toast, unlisten } from "./common.js";
 import { Score } from "./score.js";
 import { panels } from "./panel.js";
+import { RecentCache } from "./recentCache.js";
 // -skip
 
 let bytesToBase64DataUrl = async (bytes, type = "application/octet-stream") => {
@@ -168,7 +169,7 @@ let escapeHtml = (str) => {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;') //" <- keep double quotes balanced for build.py
+    .replace(/"/g, '&quot;') //" <- keep double quotes balanced for build.js / build.py
     .replace(/'/g, '&#x27;'); 
 }
 
@@ -284,20 +285,25 @@ class FileSrc {
           // dismissed picker). Shade only the loading, once a file has been picked.
           let picking = !score.fileHandle && src.source == Score.sources.local;
           if (!picking) _shade_.show("Downloading file");
-          let data, size, created, modified;
+          let data, size, created, modified, fileHandle = score.fileHandle;
           if (score.fileHandle) {
             let file = await score.fileHandle.getFile();
             data = await file.arrayBuffer();
             size = data.byteLength;
             modified = file.lastModified;
           } else {
-            ({ data, size, created, modified } = await src.getFile(score.path, score.name));
+            // A re-pick may return a fresh handle (desktop): remember it for quick-saves.
+            ({ data, size, created, modified, fileHandle } = await src.getFile(score.path, score.name));
           }
           if (picking) _shade_.show("Opening file");
-          let fileHandle = score.fileHandle;
           score = await new Score().init(score.source, score.path, score.name, data);
           if (fileHandle) score.fileHandle = fileHandle;
-          Score.visit(score, { size, created, modified });
+          let id = Score.visit(score, { size, created, modified });
+          // Refresh the cached copy with what was just re-read.
+          if (id) {
+            RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name: score.name, size, lastModified: modified, source: score.source }));
+            if (fileHandle) RecentCache.putHandle(id, fileHandle);
+          }
           toast("File reverted.");
         } catch (error) {
           if (!error.handled) errDialog(error, "Error: failed to download file from cloud server.<br>Details in Console.");
@@ -342,7 +348,12 @@ class FileSrc {
       try {
         let data = await score.toPdf();
         await src.putFile(score.path, score.name, data, handle);
-        Score.visit(score, { size: data.length, modified: Date.now() });
+        let id = Score.visit(score, { size: data.length, modified: Date.now() });
+        // Refresh the cached copy with what was just saved (and keep the handle for live re-opens).
+        if (id) {
+          RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name: score.name, size: data.length, lastModified: Date.now(), source: score.source }));
+          if (handle) RecentCache.putHandle(id, handle);
+        }
         score.setDirty(false);
         toast("File saved.");
       } catch (error) {
@@ -355,7 +366,12 @@ class FileSrc {
                   _shade_.show("Saving original file");
                   let data = error.originalData;
                   await src.putFile(score.path, score.name, data, handle);
-                  Score.visit(score, { size: data.length, modified: Date.now() });
+                  let id = Score.visit(score, { size: data.length, modified: Date.now() });
+                  // Refresh the cached copy with what was just saved.
+                  if (id) {
+                    RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name: score.name, size: data.length, lastModified: Date.now(), source: score.source }));
+                    if (handle) RecentCache.putHandle(id, handle);
+                  }
                   score.setDirty(false);
                   toast("Original file saved.");
                 } catch (err) {
@@ -1714,12 +1730,38 @@ let openLocal = async (file) => {
   // because the browser api doesn't give us a creation date on the file object
   if (!await checkUnsaved()) return;
   try {
-    let score = await new Score().init(Score.sources.local, null, file.name, await file.arrayBuffer());
-    Score.visit(score, { size: file.size, created: 0, modified: file.lastModified });
+    let data = await file.arrayBuffer();
+    let score = await new Score().init(Score.sources.local, null, file.name, data);
+    let id = Score.visit(score, { size: file.size, created: 0, modified: file.lastModified });
+    // Cache the bytes so the Recent tab can reopen this file without the picker — on any
+    // platform (see RecentCache).
+    if (id) RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name: file.name, size: file.size, lastModified: file.lastModified, source: Score.sources.local }));
     toast("File opened");
   } catch (error) {
     if (!error.handled) dialog(`Error opening file <i translate="no">${escapeHtml(file.name)}</i><br>${escapeHtml(error.message || error)}`);
   }
+};
+
+// The recent list (localStorage "recent") indexes the byte cache: entries carry an id (see
+// Score.visit), and RecentCache is keyed by it. Local entries store no path, and reach these
+// helpers as "" (the dataset round-trip of null) or "n/a" (copy mode), so those all count as
+// the same "no path" value.
+let normPath = (p) => (p == null || p === "" || p === "n/a") ? "" : p;
+
+let findRecentEntry = (source, path, name) => {
+  // The recent-list entry for (source, path, name), if any.
+  try {
+    let recent = JSON.parse(localStorage.getItem("recent") || "[]");
+    return recent.find((e) => e.source == source && e.name == name && normPath(e.path) === normPath(path)) || null;
+  } catch { return null; }
+};
+
+let findRecentById = (id) => {
+  // The recent-list entry with @id, if any.
+  try {
+    let recent = JSON.parse(localStorage.getItem("recent") || "[]");
+    return recent.find((e) => e.id === id) || null;
+  } catch { return null; }
 };
 
 // A pdf dropped anywhere in the tab opens it (or, on the Merge cell, arms it), and a png or jpeg dropped on a page is added
@@ -1843,8 +1885,11 @@ class LocalFileView {
         // because browser api doesn't give us a creation date on the file object
         let visitUpdate = { size: file.size, created: 0, modified: file.lastModified };
         if (this.mode == "copy") {
-          await _menu_.setPasteObj(await bytesToBase64DataUrl(await file.arrayBuffer(), file.type), file.type);
-          Score.visit({ source:Score.sources.local, name:file.name, path:"n/a"}, visitUpdate);
+          let data = await file.arrayBuffer();
+          await _menu_.setPasteObj(await bytesToBase64DataUrl(data, file.type), file.type);
+          let id = Score.visit({ source:Score.sources.local, name:file.name, path:"n/a"}, visitUpdate);
+          // Cache the image bytes so the Recent tab can reopen without the picker.
+          if (id) RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name: file.name, size: file.size, lastModified: file.lastModified, source: Score.sources.local }));
           toast("File opened");
         }
         else if (this.mode == "merge") {
@@ -1895,7 +1940,12 @@ class LocalFileView {
       let { name, modified } = await this.src.putFile(score.path, score.name, data, handle);
       score.fileHandle = handle; // remember for future quick-saves
       score.update({ source: this.source, name: name, path: null });
-      Score.visit(score, { size: data.length, modified: modified });
+      let id = Score.visit(score, { size: data.length, modified: modified });
+      // Refresh the cached copy with what was just saved (and keep the handle for live re-opens).
+      if (id) {
+        RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name, size: data.length, lastModified: modified, source: this.source }));
+        if (handle) RecentCache.putHandle(id, handle);
+      }
       score.setDirty(false);
       toast("File saved");
     } catch (error) {
@@ -1912,7 +1962,12 @@ class LocalFileView {
                 let { name, modified } = await this.src.putFile(score.path, score.name, data, handle);
                 score.fileHandle = handle;
                 score.update({ source: this.source, name: name, path: null });
-                Score.visit(score, { size: data.length, modified: modified });
+                let id = Score.visit(score, { size: data.length, modified: modified });
+                // Refresh the cached copy with what was just saved.
+                if (id) {
+                  RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name, size: data.length, lastModified: modified, source: this.source }));
+                  if (handle) RecentCache.putHandle(id, handle);
+                }
                 score.setDirty(false);
                 toast("Original file saved");
               } catch (err) {
@@ -2009,6 +2064,15 @@ class FileListView {
      .Flv-list__file-properties {
        font-size:.75em;
        margin:.5em;
+    }
+    /* "Cached" chip: this Recent entry has a byte-cache copy (see RecentCache). */
+    .Flv-list__cached {
+      font-size:.55em;
+      color:#666;
+      border:1px solid #aaa;
+      border-radius:var(--border-radius);
+      padding:.15em .5em;
+      margin-left:.25em;
     }
     .Flv-path__sash {
       display: flex;
@@ -2172,11 +2236,20 @@ class FileListView {
     let modified = when(properties.modified);
     let iconName = isDir ? "Folder" : (this.iconsByExtension[name.slice(name.lastIndexOf(".")).toLowerCase()] || "File");
     let color = this.colorFromText(name);
+    // Only the Recent tab's rows are recent-list entries (they carry the cache id); a
+    // FileSystemView row's id is the provider's file id, a different thing.
+    let isRecent = this.constructor.name == "FileListView" && !!properties.id;
+    let idAttr = isRecent ? ' data-id="' + escapeHtml(properties.id) + '"' : "";
+    let cachedChip = isRecent && properties.cached ? '<span class="Flv-list__cached">Cached</span>' : "";
+    // The kebab's svg is pointer-events:none, so clicks land on its wrapper div, which
+    // carries the tag (an icon's own paths would otherwise capture the click).
+    let cacheBtn = isRecent ? '<div data-tag="cache" style="display:inline-block;padding:.5em;">' + iconSvg("Menu", { size: "2.75em", style: "pointer-events:none;" }) + '</div>' : "";
     let elm = helm(`
-       <div ${isDir ? "data-dir='true'":""} data-name="${escapeHtml(name)}" data-path="${escapeHtml(path)}" data-source="${escapeHtml(source)}" class="Flv-list__file">
+       <div ${isDir ? "data-dir='true'":""} data-name="${escapeHtml(name)}" data-path="${escapeHtml(path)}" data-source="${escapeHtml(source)}"${idAttr} class="Flv-list__file">
          <div class="Flv-list__file-header" translate="no">
            ${iconSvg(iconName, {style: "width:3.5em;height:2.5em" })}
            ${escapeHtml(name)}
+           ${cachedChip}
          </div>
          <div class="Flv-list__file-details">
            <div class="Flv-list__file-properties">
@@ -2187,6 +2260,7 @@ class FileListView {
              ${modified ? "Modified: "+ noTranslate(modified) + "<br>" : ""}
            </div>
            <div>
+             ${cacheBtn}
              ${source == "Local" ? "" : this.mode == "copy" ? "" : iconSvg("Pencil", {tag: "rename", size: "2.75em", style: "padding:.5em;"})}
              ${source == "Local" ? "" : this.mode == "copy" ? "" : iconSvg("Trash", {tag: "trash", size: "3em", style: "padding:.5em;"})} </div>
            </div>
@@ -2332,10 +2406,11 @@ class FileListView {
         let fileElm = e.target.closest(".Flv-list__file");
         if (!fileElm) return;
         fileElm.classList.add("Flv-list__item-selected");
-        let { source, name, path, dir } = fileElm.dataset;
+        let { source, name, path, dir, id } = fileElm.dataset;
         let tag = e.target.dataset.tag;
         if (tag == "trash") dir ? this.trashDir(path, name) : this.trashFile(source, path, name);
         else if (tag == "rename") dir ? await this.renameDir(path, name) : await this.renameFile(source, path, name);
+        else if (tag == "cache") id && this.cacheMenu(id);
         else if (dir) await this.getDir(path, name);
         else if (this.panel.mode == "save") this.fsvSave__file.value = name;
         else await this.getFile(source, path, name);
@@ -2345,33 +2420,31 @@ class FileListView {
     );
   }
 
-  async getFile(source, requestedPath, requestedName) {
+  async getFile(source, requestedPath, requestedName, forceLive = false) {
     if(this.mode != "copy" && this.mode != "merge" && !await checkUnsaved())
       return;
+    // The Recent tab can open a cached copy with no picker (Local) and no network (cloud,
+    // offline): try that first. forceLive skips it (the kebab's "Update" must re-fetch).
+    if (!forceLive && this.constructor.name == "FileListView") {
+      let entry = findRecentEntry(source, requestedPath, requestedName);
+      if (entry?.id) {
+        let offline = source != Score.sources.local && !navigator.onLine;
+        if (source == Score.sources.local || offline) {
+          if (await this.openCached(entry, source, offline ? "Offline: cached copy" : "Cached copy")) return;
+        }
+      }
+    }
     _shade_.show("Downloading file");
     return new Promise(async (accept, reject) => {
       try {
         let src = FileSrc.get(source);
         let { path, name, data, size, created, modified, fileHandle } = await src.getFile(requestedPath, requestedName, this.panel.mode);
-        let visitUpdate = { path, size, created, modified };
-        if (this.panel.mode == "copy") {
-          let ext = this.acceptExt(requestedName);
-          if (ext) {
-            _menu_.setPasteObj(await bytesToBase64DataUrl(data, this.mimeTypes[ext]), this.mimeTypes[ext]);
-            Score.visit({ source, name, path }, visitUpdate);
-            toast("File downloaded");
-          }
-        } else if (this.panel.mode == "merge") {
-          let checked = await checkMergePdf(data);
-          if (checked) {
-            Score.visit({ source, name, path }, visitUpdate);
-            activateMerge(checked, name);
-          }
-        } else {
-          let score = await new Score().init(source, path, name, data);
-          if (fileHandle) score.fileHandle = fileHandle;
-          Score.visit(score, visitUpdate);
-          toast("File downloaded");
+        let id = await this.openData(source, name, path, data, { path, size, created, modified }, fileHandle);
+        if (id) {
+          // Cache the bytes just fetched, and remember a file handle for live re-opens.
+          let ok = await RecentCache.put(id, data, { name, size, lastModified: modified, source });
+          RecentCache.setCachedFlag(id, ok);
+          if (fileHandle) RecentCache.putHandle(id, fileHandle);
         }
       } catch (error) {
         if (!error.handled) errDialog(error, "Error: failed to download file from cloud server.");
@@ -2381,6 +2454,160 @@ class FileListView {
         accept();
       }
     });
+  }
+
+  async openData(source, name, path, data, visitUpdate, fileHandle = null, toastMsg = "File downloaded") {
+    // Open @data (the file's bytes) as a score, an image paste or a merge target, per the
+    // panel's mode, and re-visit the recent entry so it moves to the head of the list.
+    // @return the recent-entry id, or undefined if nothing was inserted (e.g. a rejected
+    // extension in copy mode, or a rejected merge).
+    let id;
+    if (this.panel.mode == "copy") {
+      let ext = this.acceptExt(name);
+      if (ext) {
+        _menu_.setPasteObj(await bytesToBase64DataUrl(data, this.mimeTypes[ext]), this.mimeTypes[ext]);
+        id = Score.visit({ source, name, path }, visitUpdate);
+        toast(toastMsg);
+      }
+    } else if (this.panel.mode == "merge") {
+      let checked = await checkMergePdf(data);
+      if (checked) {
+        id = Score.visit({ source, name, path }, visitUpdate);
+        activateMerge(checked, name);
+      }
+    } else {
+      let score = await new Score().init(source, path, name, data);
+      if (fileHandle) score.fileHandle = fileHandle;
+      id = Score.visit(score, visitUpdate);
+      toast(toastMsg);
+    }
+    return id;
+  }
+
+  async openCached(entry, source, toastMsg) {
+    // Open a recent entry with no picker and no network: from its cached bytes. A Local
+    // entry on desktop Chromium with a usable file handle prefers the live file (never
+    // stale) and refreshes the cache with it.
+    // @return true if the entry was handled (opened, or its error shown to the user);
+    //   false if the caller should fall through to the live flow (nothing cached).
+    let record = await RecentCache.get(entry.id);
+    if (!record) {
+      if (entry.cached) RecentCache.setCachedFlag(entry.id, false); // the badge self-heals
+      return false;
+    }
+    let handle = source == Score.sources.local ? await this.liveHandle(entry.id) : null;
+    if (handle) {
+      try {
+        let file = await handle.getFile();
+        await checkFileSize(file.name, file.size);
+        let data = await file.arrayBuffer();
+        let id = await this.openData(source, file.name, entry.path ?? null, data,
+          { path: entry.path ?? null, size: file.size, created: entry.created, modified: file.lastModified }, handle, toastMsg);
+        if (id) {
+          // Keep the cache as fresh as the file it just came from.
+          RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name: file.name, size: file.size, lastModified: file.lastModified, source }));
+          RecentCache.putHandle(id, handle);
+        }
+        this.panel.hide();
+        return true;
+      } catch (error) {
+        if (error?.cause == "cancelled") { toast("Cancelled"); this.panel.hide(); return true; } // large-file warning declined
+        // The file moved, was renamed or deleted since it was cached: fall back to the cached copy.
+      }
+    }
+    try {
+      let id = await this.openData(source, entry.name || record.name, entry.path ?? null, record.bytes,
+        { path: entry.path ?? null, size: record.size, created: entry.created, modified: record.lastModified }, null, toastMsg);
+      if (id) RecentCache.setCachedFlag(id, true);
+    } catch (error) {
+      if (!error.handled) errDialog(error, "Error: failed to open file.");
+    }
+    this.panel.hide();
+    return true;
+  }
+
+  async liveHandle(id) {
+    // A usable FileSystemFileHandle for recent entry @id (desktop Chromium), or null.
+    // A persisted handle starts each session at "prompt", so permission is re-checked -
+    // and re-requested, inside this click's user activation. Nothing slow may run between
+    // the click and requestPermission, or the activation may expire. readwrite, so a
+    // handle-opened score can still quick-save without another picker.
+    if (!window.showOpenFilePicker) return null;
+    let handle = await RecentCache.getHandle(id);
+    if (!handle?.queryPermission) return null; // a handle from another browser, or corrupted
+    let perm;
+    try { perm = await handle.queryPermission({ mode: "readwrite" }); }
+    catch { return null; }
+    if (perm == "prompt") {
+      try { perm = await handle.requestPermission({ mode: "readwrite" }); }
+      catch { return null; }
+    }
+    return perm == "granted" ? handle : null;
+  }
+
+  async cacheMenu(id) {
+    // The per-row kebab menu (Recent tab): refresh the cached copy, evict the cached bytes
+    // (keeping the entry), or remove the entry from Recent altogether.
+    let entry = findRecentById(id);
+    if (!entry) return;
+    dialog(`File: <i translate="no">${escapeHtml(entry.name)}</i><br>
+      <em>Update</em> re-fetches the latest copy. <em>Evict</em> deletes the cached bytes,
+      keeping the entry. <em>Remove</em> deletes the entry.<hr>`,
+      // Cancel matters beyond desktop: native <dialog>s don't dismiss on backdrop taps, and
+      // mobile has no Escape key, so without an explicit button the menu can't be dismissed.
+      { Update: { svg: "Reload" }, Evict: { svg: "Trash" }, Remove: { svg: "Close" }, Cancel: { svg: "Cancel" } },
+      async (e, prop, tag, args) => {
+        args.close();
+        try {
+          if (tag == "Update") await this.updateCached(entry);
+          else if (tag == "Evict") {
+            await RecentCache.deleteEntry(entry.id); // bytes and handle
+            RecentCache.setCachedFlag(entry.id, false);
+            toast("Cache evicted");
+            this.select(); // re-render: the badge goes away
+          }
+          else if (tag == "Remove") {
+            // visit with null updates deletes the entry, and purges its cache (see Score.visit)
+            Score.visit({ source: entry.source, name: entry.name, path: entry.path }, null);
+            toast("Removed from Recent");
+            this.select();
+          }
+        } catch (error) {
+          if (!error.handled) errDialog(error, "Error: failed to update the cached file.");
+        }
+      });
+  }
+
+  async updateCached(entry) {
+    // Refresh an entry's cached copy: via the live file handle when usable (silent), else by
+    // re-downloading (cloud), else by re-picking the file (Local without a handle - the only
+    // way to get fresh bytes without an api for them, so the file opens as a side effect).
+    let handle = entry.source == Score.sources.local ? await this.liveHandle(entry.id) : null;
+    if (handle) {
+      _shade_.show("Updating cache");
+      try {
+        let file = await handle.getFile();
+        let data = await file.arrayBuffer();
+        let ok = await RecentCache.put(entry.id, data, { name: file.name, size: file.size, lastModified: file.lastModified, source: entry.source });
+        RecentCache.setCachedFlag(entry.id, ok);
+        toast(ok ? "Cache updated" : "Couldn't update cache");
+      } finally { _shade_.hide(); }
+      return;
+    }
+    if (entry.source == Score.sources.local) {
+      // No handle (or permission denied): re-pick - the open flow caches whatever it gets.
+      toast("Pick the file to refresh its cache");
+      return this.getFile(entry.source, entry.path, entry.name, true);
+    }
+    if (!navigator.onLine) return toast("Can't update while offline");
+    _shade_.show("Updating cache");
+    try {
+      let src = FileSrc.get(entry.source);
+      let { data, size, modified } = await src.getFile(entry.path, entry.name, this.panel.mode);
+      let ok = await RecentCache.put(entry.id, data, { name: entry.name, size, lastModified: modified, source: entry.source });
+      RecentCache.setCachedFlag(entry.id, ok);
+      toast(ok ? "Cache updated" : "Couldn't update cache");
+    } finally { _shade_.hide(); }
   }
 
   async renameFile(source, path, name) {
@@ -2714,7 +2941,9 @@ class FileSystemView extends FileListView {
       let data = await _score_.toPdf();
       await this.src.putFile(this.path, name, data);
       score.update({ source: this.source, name: name, path: this.path });
-      Score.visit(score, { size: data.length, modified: Date.now() });
+      let id = Score.visit(score, { size: data.length, modified: Date.now() });
+      // Refresh the cached copy with what was just uploaded.
+      if (id) RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name, size: data.length, lastModified: Date.now(), source: this.source }));
       score.setDirty(false);
       await this.setPath(this.path, true);
 
@@ -2731,7 +2960,9 @@ class FileSystemView extends FileListView {
                 await this.src.putFile(this.path, name, data);
                 let score = _score_;
                 score.update({ source: this.source, name: name, path: this.path });
-                Score.visit(score, { size: data.length, modified: Date.now() });
+                let id = Score.visit(score, { size: data.length, modified: Date.now() });
+                // Refresh the cached copy with what was just uploaded.
+                if (id) RecentCache.setCachedFlag(id, await RecentCache.put(id, data, { name, size: data.length, lastModified: Date.now(), source: this.source }));
                 score.setDirty(false);
                 await this.setPath(this.path, true);
                 toast("Original file uploaded");

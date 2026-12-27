@@ -25,7 +25,7 @@
 
 // Podium uses in own build system that can package the entire application
 // into a single file, build/podium.html. This file is built by running
-// python3 build.py --podium.  All text  between +/- skip fill be stripped out,
+// node build.js --podium, or python build.py --podium.  All text  between +/- skip fill be stripped out,
 // and all the following // #include files will be  textually included.
 
 import { animate, clamp, delay, delayMs, helm, listen, numb, numbed, schedule, Schedule, unlisten } from "./common.js";
@@ -52,6 +52,7 @@ window.pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("pdf.worker.min.mjs"
 // #include src/common.js minified
 // #include src/menu.js minified
 // #include src/icon.js minified
+// #include src/recentCache.js minified
 // #include src/score.js minified
 // #include src/layout.js minified
 // #include src/smufl.js minified
@@ -330,6 +331,9 @@ async function main() {
       { transform: "rotate(0)" }, `transform ${1000000 / _gs_}ms`);
     animate(_menu_.disk, { transform: "rotate(2turn)" }, { transform: "rotate(0)" }, `transform ${1000000 / _gs_}ms`);
     await new SharedBuffer().init() ;
+    // Ask for persistent storage, so the browser is less likely to evict the recent-file
+    // cache (IndexedDB) under storage pressure. Best-effort: denied in private modes.
+    navigator.storage?.persist?.().catch(() => {});
     // Extension-specific code: load PDF from URL parameter if present
     if (typeof chrome !== "undefined" && chrome.runtime?.id) {
       let { loadPdfFromUrl } = await import("./ext.js");

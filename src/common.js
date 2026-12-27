@@ -563,6 +563,11 @@ css( // common css declarations.
     text-align:center;
     outline:none;
   }
+  /* Four action buttons (e.g. the Recent cache menu) don't fit one row on a phone:
+     wrap onto extra rows instead of overflowing and clipping the outer buttons. */
+  .dialog .ButtonGroup {
+    flex-wrap: wrap;
+  }
   /* A dialog stays light grey in every theme (see .dialog), so in the other themes its buttons,
      icons and sliders take the Light theme's colors too, and a dialog looks the same in all of
      them: else in Dark the on/off buttons' dark tiles hardly differ on the light grey, and the
