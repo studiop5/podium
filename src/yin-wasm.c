@@ -6,9 +6,17 @@ float yinf0(float *x, int N, int sr, float min_threshold, float *confidence_out)
   *confidence_out = 1.0;
   if(N < 4 || sr <= 0) return 0.0;
 
+  // The lags searched, min to max, set the highest and lowest frequencies the search can find.
+  // The search must reach well above the highest note the tuner shows (2000 Hz, judged in
+  // yin-worklet.js), and above the piano's top C (4186 Hz). A note above the highest frequency
+  // searched has no period the search can find, so the search finds two or three periods
+  // instead, and reports the note an octave or more low: a 1760 Hz A6 read as 880 Hz, with full
+  // confidence, when the search stopped at 1500 Hz. Searched as far as 5000 Hz, a note above
+  // 2000 Hz reads as itself, and the worklet rejects it as out of range. Searching further
+  // costs nothing: the difference function below is computed for every lag from 0 anyway.
   // Keep every comparison x[j + lag] inside the supplied input buffer.
   // Reserve at least half the buffer for the comparison window.
-  int min = sr / 1500, max = sr / 40;
+  int min = sr / 5000, max = sr / 40;
   if(min < 1) min = 1;
   if(max > N / 2) max = N / 2;
   if(max < min) return 0.0;
