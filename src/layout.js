@@ -813,6 +813,15 @@ class Layout {
 
   cancelNav() {}
 
+  static turn(how, bookMarks = false) {
+    // Turn the active layout's page, if a score is open: @how is "next", "prev", "first" or
+    // "last", and @bookMarks says whether to go by bookmark rather than by page. Pedals and
+    // the keyboard (see the keydown listener in main.js) and Review's cue zones (see CueZones
+    // in tool.js) turn pages here.
+    if (!Layout.activeLayout || !_score_) return;
+    Layout.activeLayout.pgOpen(how, bookMarks);
+  }
+
   async pgOpen(how) {
     // Subclasses override with logic to open page, where @how is one
     // of "next","prev","first","last".

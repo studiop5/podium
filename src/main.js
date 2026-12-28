@@ -376,8 +376,7 @@ async function main() {
         lastPedalTime = now;
         e.preventDefault();
         e.stopPropagation();
-        let layout = Layout.activeLayout;
-        if (!layout || !_score_) return;
+        if (!Layout.activeLayout || !_score_) return;
         let forward = _score_.numbers.forward ;
         let reverse = _score_?.numbers?.reverse
         let forwardBookMarks = e.ctrlKey || forward == "Marks";
@@ -386,18 +385,18 @@ async function main() {
           case "ArrowLeft":
           case "ArrowUp":
           case "PageUp":
-            layout.pgOpen("prev", reverseBookMarks);
+            Layout.turn("prev", reverseBookMarks);
             break;
           case "ArrowRight":
           case "ArrowDown":
           case "PageDown":
-            layout.pgOpen("next", forwardBookMarks);
+            Layout.turn("next", forwardBookMarks);
             break;
           case "Home":
-            layout.pgOpen("first", e.ctrlKey);
+            Layout.turn("first", e.ctrlKey);
             break;
           case "End":
-            layout.pgOpen("last", e.ctrlKey);
+            Layout.turn("last", e.ctrlKey);
             break;
           default:
             return;

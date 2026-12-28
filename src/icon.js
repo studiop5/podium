@@ -32,7 +32,7 @@ iconPaths
   is some unfortunate inconsistencies with how they are rendered, partcularly as
   some use css style defs and some don't.
 
-  A few icons (Magnify, Details, Wave) use an internal <mask id="x">...</mask>
+  A few icons (Magnify, Details, Wave, Next Mark) use an internal <mask id="x">...</mask>
   cut out via mask="url(#x)" (see Magnify below for the pattern). Because the same
   icon markup can appear twice in the live DOM at once (e.g. a menu cell and its
   open panel's header), common::uniqueSvgIds() suffixes these ids per rendered
@@ -90,6 +90,12 @@ Brush:
 
 // A still camera: the body with its top bump, and the lens. The lens is tinted with
 // currentColor at part opacity, rather than a fixed grey, so it shows on any theme.
+Caesura:
+  // Bravura's caesura, two slanted strokes: the break that a cue zone's cue makes, as the
+  // Cues button in Review's options says. The glyph's ink sits high above its baseline, so
+  // the baseline is placed below the box, s.t. the ink is centered in it.
+  `<text x="6.6" y="34.3" font-size="36px" font-family="Brava" fill="currentColor">\ue4d1</text>`,
+
 Camera:
   `<path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M2.5 7.5h4.6l1.7-2.5h6.4l1.7 2.5h4.6v12h-19Z"/>
    <circle cx="12" cy="13.2" r="3.9" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.2"/>`,
@@ -431,13 +437,20 @@ More:
   `<path fill="none" stroke="currentColor" stroke-width=".4" stroke-linecap="square" d="m8.45,15.1v0.2m0,0.8v0.2M6.12,15.7c-0.68,0.4-0.68,-1.1 0.48,-0.9 0.83,0 0.96,0.4 1.04,0.9 0.13,1-0.9,2-2.1,2.6v0M6.79,9.67c0.8,-0.2 1.3,-0.8 0.9,-1.6-0.5,-0.8-1.1,-0.7-1.6,-0.3-0.7,0.6-0.1,1.3 0.2,1.3v0M5.69,11c0.3,1.3 1.3,0.8 1.3,0-0.2,-2.03-0.4,-3.93-0.4,-5.93 0,-0.4 0.3,-0.9 0.5,-1 0.9,0.2 0.4,1.9-0.5,2.3-2.3,1-2.2,3.2 0.3,3.3M2.82,18.7c19.98,0 19.98,0 19.98,0v-0.1 0M2.82,17.7c19.98,0 19.98,0 19.98,0v-0.1 0M2.82,16.8c19.98,0 19.98,0 19.98,0v-0.2 0M2.82,15.7c19.98,0 19.98,0 19.98,0v-0.2 0M2.82,14.7c19.98,0 19.98,0 19.98,0v-0.2 0M3.04,9.57c19.76,0 19.76,0 19.76,0v-0.11 0M3.03,8.75c19.77,0 19.77,0 19.77,0v-0.29 0M3.03,7.65c19.77,0 19.77,0 19.77,0v-0.21 0M3.03,6.6c19.77,0 19.77,0 19.77,0v-0.21 0M3.03,5.51c19.77,0 19.77,0 19.77,0v-0.19 0m-19.71,0c0,13.38 0,13.38 0,13.38H2.97v0M2.12,4.72c-1.795,2.14 0.76,3.34-0.86,7.68 1.6,4.5-0.859,6.3 1.03,7.5" />`,
 
 "Next Mark":
-  `<path fill="#aaa" stroke="currentColor" stroke-width=".6" d="M5.92,15.9H14.9M5.92,12.3H15M5.92,8.63H15M5.92,5H15M17.3,1.88V18.4L3.83,18.3 3.71,1.89Zm0.2,1.59h2.4V20L6.43,19.9V18.6M19.9,5.18h2.5V21.8L8.76,21.6v-1.5" />,
-  <text y="15" x="7" style="font-size:33px;transform:translate(-12px,2px);">\u2194</text>`,
+  // The Mark icon, the bookmark of the Numbers panel and others, with a small arrow cut out
+  // of it, pointing right: forward to the next bookmark. A cut out arrow shows in any
+  // theme, where a drawn one, in a fixed color, wouldn't. The cut is a mask, as Magnify's
+  // is (see the comment at the top).
+  `<defs><mask id="nextMark">
+     <rect x="0" y="0" width="24" height="24" fill="white"/>
+     <path d="M9.4 10H14.4M12.4 7.9L14.6 10L12.4 12.1" fill="none" stroke="black" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+   </mask></defs>
+   <path mask="url(#nextMark)" style="fill:currentColor;stroke:currentColor;stroke-width:0.8;" d="M8,3L8,21L12,17L16,21L16,3Z"/>`,
 
 "Next Page":
-  `<path style="fill:#aaa;stroke:currentColor;stroke-width:.6" d="M3 2h17v20.5h-17Z"/>
-  <path style="fill:none;stroke:currentColor;stroke-width:0.3" d="M5.5 5h12M5.5 8h12M5.5 8h12M5.5 11h12M5.5 14h12M5.5 17h12M5.5 20h12"/>,
- <text y="15" x="7" style="font-size:33px;transform:translate(-12px,2px);">\u2194</text>`,
+  // A page, as in the page ring's icons, with a small arrow inside it, pointing right:
+  // forward to the next page.
+  inPage(`<path d="M7 12H17M13.2 8.2L17.2 12L13.2 15.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`),
 
 
 "Normal Screen":
