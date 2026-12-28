@@ -813,11 +813,6 @@ class Menu {
             mode: "Mirror",
             mirror: "Mirror",
             replay: 15,  // mimimum replay time in seconds
-            // The cue zones (see CueZones in tool.js): how long, in seconds, a cue is held in
-            // one for its action, and whether cueing is on, off at first. The zones themselves,
-            // their actions, places and sizes, are set by CueZones when it's first made.
-            zoneHold: 0.4,
-            zonesOn: false,
           },
         },
         keyboard: {

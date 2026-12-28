@@ -20,12 +20,11 @@
   <https://www.gnu.org/licenses/>.
 **/
 
-import { animate, animMs, ButtonGroup, clamp, clearChildren, css, dataIndex, delay, delayMs, dialog, Drag, dragScroll, getBox, helm, hide, iconSvg, listen, schedule, Schedule, SliderGroup, Surface, TabView, toast, unlisten, pxToEm, noTranslate,} from "./common.js";
+import { animate, animMs, ButtonGroup, clamp, clearChildren, css, dataIndex, delay, delayMs, dialog, Drag, helm, hide, iconSvg, listen, schedule, Schedule, SliderGroup, Surface, TabView, toast, unlisten, pxToEm, noTranslate,} from "./common.js";
 import { pianoSamples } from "./sample.js";
 import { panels, ScreenPanel, Select } from "./panel.js";
 import { escapeHtml } from "./file.js";
 import { Yin } from "./yin.js";
-import { Layout } from "./layout.js";
 export { Review, Metronome, Clock, Stopwatch, Piano, Volume };
 
 // -skip
@@ -1847,381 +1846,12 @@ class Recorder {
 }
 
 /**
-class CueZones
-
-  Review's cue zones: up to four rectangles on the camera's picture, each with an action.
-  A cue is something of the player's moved into a zone and held there for a moment (the
-  stash's zoneHold, in seconds): a head leaned or nodded, a shoulder, an elbow lifted, a
-  hand, whatever the player has free. Players place the zones where their own cues land:
-  a trumpeter might lean, and a pianist lift an elbow. The cue does the zone's action: it
-  turns the page forward or back, or goes to the next or previous bookmark, as a pedal
-  does (see Layout.turn). They're meant for practice, where a page turned by mistake does
-  no great harm.
-
-  The zones are drawn over Review's video, the camera's picture as Review shows it,
-  mirrored or not (see the stash's mirror), and set up there, on the video, by the
-  player. A zone out of use is parked at its home (see CueZones.homes), the middle of a
-  side of the picture, mostly outside it: a small sliver of it shows, to be dragged in.
-  Dragged into the picture, it's in use, and does at first the action its home suggests:
-  from the right, a page forward. It shows its action as an icon (see CueZones.icons). A
-  tap on it changes its action to the next of CueZones.cycle, and it can be dragged
-  elsewhere, or back out of the picture, which parks it again. A zone in use has a grip at
-  its bottom right corner: dragging the grip sizes the zone, its width and its height,
-  while its top left corner stays put.
-
-  The stash's zones keeps each zone's action (one of CueZones.actions, "Off" if it's
-  parked), its center, as fractions of the picture's width and height as the video shows
-  it, and its width and height (w and h), as fractions of the picture's too. So a zone
-  placed by the player's left ear stays by it, mirrored or not. A zone keeps its size
-  while it's parked, and has it again when it's dragged back in.
-
-  How a cue is noticed: ten times a second, the camera's picture is drawn small
-  (CueZones.width pixels across) and in grey, and compared with a picture of the background,
-  the room and the player, built up slowly from the pictures before it (see CueZones.drift).
-  A zone is filled when much of it differs from the background (CueZones.full), and empty
-  again when little of it does (CueZones.empty). Once it has been filled for zoneHold
-  seconds, its action is done, once: the zone must empty before it can act again. While a
-  zone fills, a sweep of light goes around it, so that a cue given by mistake can be taken
-  back in time.
-
-  Some changes aren't a cue: the light going on, or the camera being moved. Then most of
-  the picture outside the zones differs (CueZones.upheaval), and the background starts
-  afresh from the picture, with no action done. A thing left in a zone becomes background
-  after a while (CueZones.absorbMs), so the zone works again. That works the other way, too:
-  a head that rests in a zone becomes background, and then moving it out of the zone is
-  as much a cue as moving it in.
-
-  The pictures come from a video element of the zones' own, playing the camera, not from
-  Review's video, which shows the recording while it's replayed.
-
-  Cueing is off at first (the stash's zonesOn), and turned on by the Cues button in
-  Review's options. While it's off, the zones aren't shown and the camera isn't watched,
-  s.t. Review used only to watch and replay costs nothing for them. The Reset button there
-  parks every zone, at its first size (see CueZones.reset).
-**/
-
-class CueZones {
-  static actions = ["Off", "Next page", "Previous page", "Next bookmark", "Previous bookmark"];
-  static cycle = CueZones.actions.slice(1); // the actions a tap on a zone in use goes through, in turn
-  // Each action's icon, as a zone in use shows it, with the page turn that does it (see
-  // Layout.turn): which way, and whether by bookmark. The previous page and bookmark show
-  // the next's icon flipped left for right (flip, see .Review__zoneIcon-flip), s.t. its
-  // arrow points back.
-  static icons = {
-    "Next page": { svg: "Next Page", how: "next", bookMarks: false },
-    "Previous page": { svg: "Next Page", flip: true, how: "prev", bookMarks: false },
-    "Next bookmark": { svg: "Next Mark", how: "next", bookMarks: true },
-    "Previous bookmark": { svg: "Next Mark", flip: true, how: "prev", bookMarks: true },
-  };
-  // Each zone's home, where it's parked out of use, as fractions of the picture's width and
-  // height: the middles of the sides. And what a zone starts with, dragged in from there:
-  // its action, a page forward from the right, back from the left, and the next bookmark
-  // from the top, the previous from the bottom; and its size, w and h, as fractions of the
-  // picture's width and height, tall at the sides, wide at the top and the bottom.
-  static homes = [
-    { name: "top", x: 0.5, y: 0, action: "Next bookmark", w: 0.3, h: 0.2 },
-    { name: "right", x: 1, y: 0.5, action: "Next page", w: 0.15, h: 0.35 },
-    { name: "bottom", x: 0.5, y: 1, action: "Previous bookmark", w: 0.3, h: 0.2 },
-    { name: "left", x: 0, y: 0.5, action: "Previous page", w: 0.15, h: 0.35 },
-  ];
-  static parkedEm = 3.6; // a parked zone's width and height, in ems: big enough that the sliver showing can be dragged
-  static edge = 0.04; // a zone let go with its center this close to the picture's edge, or past it, is parked
-  static tapPx = 6; // a press that moves less than this far is a tap, not a drag
-  static minSize = 0.05; // a zone's least width and height, as fractions of the picture's
-  static width = 64; // the width, in pixels, of the picture that's compared with the background
-  static tickMs = 100; // how often the picture is compared
-  static changed = 28; // how much a pixel's grey (0 to 255) must differ from the background's to count
-  static full = 0.35; // a zone is filled when at least this fraction of its pixels differ
-  static empty = 0.15; // and empty again when less than this fraction does
-  static upheaval = 0.6; // when this fraction of the pixels outside the zones differ, the whole picture changed
-  static absorbMs = 5000; // a zone filled this long takes what fills it as background
-  static drift = 0.05; // how far, at each comparison, the background moves toward the picture
-
-  timer = null;
-  background = null; // the background's grey, a Float32Array of CueZones.width by the picture's height
-  states = []; // for each zone: { since, done }, when it was filled (performance.now()), and whether it acted
-  spots = []; // the rectangles on the video, one per zone
-
-  constructor(review) {
-    this.review = review;
-    let stash = this.stash = review.stash;
-    // Zones saved by an earlier design (more of them, or without sizes) start afresh,
-    // every one parked at its home.
-    if (!Array.isArray(stash.zones) || stash.zones.length != CueZones.homes.length
-        || stash.zones.some((zone) => zone.w == null || !(zone.action in CueZones.icons || zone.action == "Off")))
-      stash.zones = CueZones.homes.map(({ x, y, w, h }) => ({ action: "Off", x, y, w, h }));
-    stash.zoneHold ??= 0.4;
-    stash.zonesOn ??= false;
-    this.states = stash.zones.map(() => ({ since: null, done: false }));
-    this.canvas = document.createElement("canvas");
-    this.ctx = this.canvas.getContext("2d", { willReadFrequently: true });
-    this.video = review.zoneVideo;
-    this.video.muted = true;
-
-    // The zones on the video, each at its place, or parked at its home. Each has a place
-    // for its action's icon, and a grip, to size it by (see CueZones.resize).
-    stash.zones.forEach((_zone, i) => {
-      let spot = helm(`<div class="Review__zone" data-home="${CueZones.homes[i].name}"><span class="Review__zoneIcon"></span><div class="Review__zoneGrip"></div></div>`);
-      review.zonesElm.append(spot);
-      this.spots.push(spot);
-      review.panel.listeners.push(listen(spot, "pointerdown", (e) => this.press(e, i)));
-      this.place(i);
-    });
-
-    // In the options: Cues, which turns cueing on and off, and Reset (see the class
-    // comment). Cues is an onOff button, whose state ButtonGroup keeps in its props under
-    // the button's own tag, so it's copied to and from the stash's zonesOn.
-    let props = { Cues: stash.zonesOn };
-    this.buttons = new ButtonGroup(props, {
-      Cues: { svg: "Caesura", onOff: true },
-      Reset: { svg: "Reset" },
-    }, (_e, _prop, tag) => {
-      if (tag == "Cues") this.power(props.Cues);
-      else this.reset();
-    });
-    this.buttons.elm.style.justifyContent = "space-evenly";
-    review.zoneButtonsElm.replace(this.buttons.elm);
-
-    // How long a cue is held in a zone for its action.
-    this.sliders = new SliderGroup(stash, {
-      zoneHold: { min: 0.2, max: 1.5, step: 0.1, msg: (_tag, value) => `Hold: ${noTranslate(Number(value).toFixed(1) + "s")}` },
-    });
-    review.zoneSlidersElm.replace(this.sliders.elm);
-    this.power(stash.zonesOn);
-  }
-
-  power(on) {
-    // Turn cueing @on or off: show or hide the zones, and watch the camera, or stop. The
-    // background starts afresh when it's turned on, from the picture then.
-    this.stash.zonesOn = on;
-    this.review.zonesElm.classList.toggle("Review__zones-off", !on);
-    this.background = null;
-    this.states = this.states.map(() => ({ since: null, done: false }));
-    this.video.srcObject = on ? this.mediaStream : null;
-    if (on && this.mediaStream) this.video.play().catch(() => {}); // autoplay plays it too, where it's allowed
-  }
-
-  reset() {
-    // Park every zone at its home, with no action, at the size it first had.
-    this.stash.zones = CueZones.homes.map(({ x, y, w, h }) => ({ action: "Off", x, y, w, h }));
-    this.states = this.states.map(() => ({ since: null, done: false }));
-    this.spots.forEach((_spot, i) => this.place(i));
-    this.background = null;
-  }
-
-  destructor() {
-    clearInterval(this.timer);
-    this.timer = null;
-    this.video.srcObject = null;
-  }
-
-  start(mediaStream) {
-    // Watch @mediaStream, the camera's, which is new when Review restarts, if cueing is on
-    // (see CueZones.power). The background starts afresh from its first picture.
-    this.mediaStream = mediaStream;
-    this.power(this.stash.zonesOn);
-    this.timer ??= setInterval(() => this.check(), CueZones.tickMs);
-  }
-
-  place(i) {
-    // Put zone @i where the stash says, at its size, showing its action's icon, or, if it's
-    // off, parked at its home, smaller, showing no icon. Its data-action says its action,
-    // for whoever reads the page: the icon is a picture.
-    let zone = this.stash.zones[i], spot = this.spots[i], parked = zone.action == "Off";
-    spot.classList.toggle("Review__zone-off", parked);
-    spot.dataset.action = zone.action;
-    let icon = CueZones.icons[zone.action], iconElm = spot.firstChild;
-    iconElm.innerHTML = parked ? "" : iconSvg(icon.svg);
-    iconElm.classList.toggle("Review__zoneIcon-flip", !parked && !!icon.flip);
-    let { x, y } = parked ? CueZones.homes[i] : zone;
-    let parkedSize = { width: `${CueZones.parkedEm}em`, height: `${CueZones.parkedEm}em` };
-    Object.assign(spot.style, { left: `${x * 100}%`, top: `${y * 100}%` }, parked ? parkedSize : this.size(i));
-  }
-
-  size(i) {
-    // Zone @i's size in use, as its style's width and height, percents of the picture's.
-    let zone = this.stash.zones[i];
-    return { width: `${zone.w * 100}%`, height: `${zone.h * 100}%` };
-  }
-
-  press(e, i) {
-    // Handle a press on zone @i (the pointerdown @e). A tap changes its action to the next
-    // of CueZones.cycle, unless it's parked. A drag moves it, at its full size: let go
-    // within the picture, it's in use there, doing the action its home suggests if it was
-    // parked; let go at the picture's edge or past it, it's parked again. A drag of its grip
-    // sizes it instead (see CueZones.resize). The press is the zone's alone: not a drag of the panel (see Surface in common.js), and not a long
-    // press that would summon the menu (see Gestures.watch in main.js).
-    e.taken = true;
-    e.stopPropagation();
-    e.preventDefault();
-    let spot = this.spots[i], zone = this.stash.zones[i], home = CueZones.homes[i];
-    spot.setPointerCapture(e.pointerId);
-    // A press on a zone's grip sizes it, rather than moving it. The grip shows only while
-    // the zone is in use (see .Review__zoneGrip).
-    if (e.target.closest(".Review__zoneGrip")) return this.resize(e, i);
-    // A parked zone comes out centered under the pointer, which pressed the sliver of it
-    // that shows; a zone in use moves with the pointer from where it was pressed, perhaps
-    // its edge.
-    let box = getBox(this.review.zonesElm);
-    let from = zone.action != "Off" ? zone : { x: (e.clientX - box.x) / box.width, y: (e.clientY - box.y) / box.height };
-    let moved = false, x = from.x, y = from.y;
-    let mv = listen(spot, "pointermove", (emv) => {
-      let dx = emv.clientX - e.clientX, dy = emv.clientY - e.clientY;
-      if (!moved && Math.hypot(dx, dy) < CueZones.tapPx) return;
-      moved = true;
-      // It may go a little past the picture's edge, to be parked.
-      x = clamp(from.x + dx / box.width, -0.1, 1.1);
-      y = clamp(from.y + dy / box.height, -0.1, 1.1);
-      spot.classList.remove("Review__zone-off");
-      Object.assign(spot.style, { left: `${x * 100}%`, top: `${y * 100}%` }, this.size(i));
-    });
-    let up = listen(spot, ["pointerup", "pointercancel"], (eup) => {
-      unlisten(mv);
-      unlisten(up);
-      if (moved) {
-        let inside = Math.min(x, 1 - x, y, 1 - y) > CueZones.edge;
-        if (!inside) Object.assign(zone, { action: "Off", x: home.x, y: home.y });
-        else Object.assign(zone, { action: zone.action == "Off" ? home.action : zone.action, x, y });
-      } else if (eup.type == "pointerup" && zone.action != "Off")
-        zone.action = CueZones.cycle[(CueZones.cycle.indexOf(zone.action) + 1) % CueZones.cycle.length];
-      this.states[i] = { since: null, done: false };
-      this.place(i);
-    });
-  }
-
-  resize(e, i) {
-    // Handle a drag of zone @i's grip, at its bottom right corner (the pointerdown @e, whose
-    // pointer press has captured): the corner follows the pointer, and the top left corner
-    // stays put. The zone stays within the picture, and no smaller than CueZones.minSize
-    // either way.
-    let spot = this.spots[i], zone = this.stash.zones[i], box = getBox(this.review.zonesElm);
-    let left = zone.x - zone.w / 2, top = zone.y - zone.h / 2;
-    // The pointer pressed somewhere on the grip, near the corner: keep it that far from the
-    // corner, s.t. the zone doesn't jump as the drag starts.
-    let dx = zone.x + zone.w / 2 - (e.clientX - box.x) / box.width;
-    let dy = zone.y + zone.h / 2 - (e.clientY - box.y) / box.height;
-    let mv = listen(spot, "pointermove", (emv) => {
-      let right = Math.max(left + CueZones.minSize, Math.min(1, (emv.clientX - box.x) / box.width + dx));
-      let bottom = Math.max(top + CueZones.minSize, Math.min(1, (emv.clientY - box.y) / box.height + dy));
-      Object.assign(zone, { w: right - left, h: bottom - top, x: (left + right) / 2, y: (top + bottom) / 2 });
-      this.place(i);
-    });
-    let up = listen(spot, ["pointerup", "pointercancel"], () => {
-      unlisten(mv);
-      unlisten(up);
-      this.states[i] = { since: null, done: false };
-    });
-  }
-
-  check() {
-    // Compare the camera's picture with the background, and do the action of a zone that's
-    // been filled long enough (see the class comment).
-    let { video, stash } = this, zones = stash.zones;
-    if (!stash.zonesOn || document.hidden || video.readyState < 2 || !video.videoWidth) return;
-    if (zones.every((zone) => zone.action == "Off")) {
-      this.background = null; // A zone turned on later starts from a fresh background.
-      return;
-    }
-    let w = CueZones.width, h = Math.max(1, Math.round((w * video.videoHeight) / video.videoWidth)), n = w * h;
-    if (this.canvas.width != w || this.canvas.height != h) {
-      this.canvas.width = w;
-      this.canvas.height = h;
-      this.background = null;
-    }
-    this.ctx.drawImage(video, 0, 0, w, h);
-    let rgba = this.ctx.getImageData(0, 0, w, h).data, grey = new Float32Array(n);
-    for (let i = 0; i < n; i++) grey[i] = (2 * rgba[4 * i] + 5 * rgba[4 * i + 1] + rgba[4 * i + 2]) / 8;
-    if (!this.background) return this.restart(grey);
-    let background = this.background;
-
-    // Which zone, if any, each pixel is in. The zones are placed on the video, which may
-    // show the picture flipped left for right (see the stash's mirror). A zone's rx and ry
-    // are half its width and height, in the small picture's pixels.
-    let flip = stash.mirror == "Mirror";
-    let spotOf = new Int8Array(n).fill(-1);
-    zones.forEach((zone, z) => {
-      if (zone.action == "Off") return;
-      let rx = (zone.w * w) / 2, ry = (zone.h * h) / 2;
-      let cx = (flip ? 1 - zone.x : zone.x) * w, cy = zone.y * h;
-      for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(h - 1, Math.ceil(cy + ry)); y++)
-        for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(w - 1, Math.ceil(cx + rx)); x++)
-          if (Math.abs(x + 0.5 - cx) <= rx && Math.abs(y + 0.5 - cy) <= ry) spotOf[y * w + x] = z;
-    });
-
-    // Count the pixels that differ from the background, in each zone and outside them all.
-    let outside = 0, outsideChanged = 0, sizes = zones.map(() => 0), changed = zones.map(() => 0);
-    for (let i = 0; i < n; i++) {
-      let differs = Math.abs(grey[i] - background[i]) > CueZones.changed, z = spotOf[i];
-      if (z < 0) {
-        outside++;
-        if (differs) outsideChanged++;
-      } else {
-        sizes[z]++;
-        if (differs) changed[z]++;
-      }
-    }
-    if (outside && outsideChanged / outside > CueZones.upheaval) return this.restart(grey);
-
-    let now = performance.now();
-    zones.forEach((zone, z) => {
-      let state = this.states[z], fill = 0;
-      if (zone.action == "Off" || !sizes[z]) state.since = null;
-      else {
-        let filled = changed[z] / sizes[z];
-        if (state.since == null) {
-          if (filled >= CueZones.full) state.since = now;
-        } else if (filled < CueZones.empty) Object.assign(state, { since: null, done: false });
-        else if (now - state.since > CueZones.absorbMs) {
-          // Something's been left in the zone: it's background now.
-          for (let i = 0; i < n; i++) if (spotOf[i] == z) background[i] = grey[i];
-          Object.assign(state, { since: null, done: false });
-        }
-        if (state.since != null && !state.done) {
-          fill = Math.min(1, (now - state.since) / (stash.zoneHold * 1000));
-          if (fill >= 1) {
-            state.done = true;
-            fill = 0;
-            this.act(z);
-          }
-        }
-      }
-      this.spots[z].style.setProperty("--fill", fill);
-    });
-
-    // The background drifts toward the picture, s.t. the player's slow moves become part of
-    // it, but not in a filled zone: a cue held there mustn't fade into the background.
-    for (let i = 0; i < n; i++) {
-      let z = spotOf[i];
-      if (z >= 0 && this.states[z].since != null) continue;
-      background[i] += (grey[i] - background[i]) * CueZones.drift;
-    }
-  }
-
-  restart(grey) {
-    // Start the background afresh from the picture @grey, every zone empty.
-    this.background = grey;
-    this.states = this.states.map(() => ({ since: null, done: false }));
-    this.spots.forEach((spot) => spot.style.setProperty("--fill", 0));
-  }
-
-  act(z) {
-    // Do zone @z's action, a page turn as a pedal's (see Layout.turn), and flash the zone,
-    // to show it was done.
-    let spot = this.spots[z], { how, bookMarks } = CueZones.icons[this.stash.zones[z].action];
-    spot.classList.remove("Review__zone-done");
-    void spot.offsetWidth; // Restart the flash's animation, if it's still running.
-    spot.classList.add("Review__zone-done");
-    Layout.turn(how, bookMarks);
-  }
-}
-
-/**
 class Review
 
   Implements an Audio/Visual feedback tool. 
 
-  It has functionality to display an attached camera's output as video,
-  mirrored or not (see Video Direction in its options), for use as a practice aid.
+  It has functionality to display an attached camera's output as a "mirror"
+  for use a as practice aid.
 
   It  continuously record the audio/video from the attached camera/microphone,
   and can play back the previous ~60 seconds (configurable) on demand. It
@@ -2231,9 +1861,6 @@ class Review
   exculuively as an "instant replay" practice aid.
 
   If provides a waveform visualization over a waterfall spectrogram.
-
-  It has cue zones, too: rectangles on the video where a head, an elbow, a hand, held
-  there for a moment, turns the page or goes to a bookmark (see CueZones).
 */
 class Review {
 
@@ -2310,100 +1937,6 @@ class Review {
     .Review__options {
       width: calc(100% - 1em);
        position:absolute; 
-       overflow-y: auto; /* by a drag (see dragScroll in common.js) when it's taller than the video */
-    }
-    /* The cue zones (see CueZones): the rectangles lie over the video, in a box of its size. */
-    .Review__zones {
-      position:absolute;
-      left:0;
-      width:100%;
-      overflow:hidden;
-      pointer-events:none;
-    }
-    .Review__zones-off { /* Cueing is off (see CueZones.power). */
-      display:none;
-    }
-    .Review__zone {
-      position:absolute;
-      transform: translate(-50%, -50%);
-      box-sizing: border-box;
-      border-radius: .4em;
-      border: 2px solid #fffc;
-      box-shadow: 0 0 .2em #000a, inset 0 0 .2em #000a;
-      /* the sweep of light that goes around while a cue is held in the zone: --fill goes from 0 to 1 */
-      background: conic-gradient(#fffa calc(var(--fill, 0) * 1turn), #0003 0);
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      justify-content:center;
-      color:#fff;
-      pointer-events:auto;
-      touch-action:none;
-      cursor:grab;
-    }
-    /* A zone's action, as an icon (see CueZones.icons), white, with a dark halo s.t. it
-       shows on any picture; no bigger than the zone, however small it's made. */
-    .Review__zoneIcon {
-      display:flex;
-      width:2.4em;
-      height:2.4em;
-      max-width:70%;
-      max-height:70%;
-      filter: drop-shadow(0 0 .1em #000) drop-shadow(0 0 .1em #000);
-    }
-    .Review__zoneIcon svg {
-      width:100%;
-      height:100%;
-    }
-    /* The previous page's and bookmark's icon: the next's, flipped s.t. its arrow points back. */
-    .Review__zoneIcon-flip {
-      transform: scaleX(-1);
-    }
-    /* A zone's grip, at its bottom right corner, to size it by (see CueZones.resize):
-       an L of the border's color, a little inside the corner, on a square big enough for a
-       finger. */
-    .Review__zoneGrip {
-      position:absolute;
-      right:0;
-      bottom:0;
-      width:1.6em;
-      height:1.6em;
-      box-sizing:border-box;
-      border-right: 3px solid #fffc;
-      border-bottom: 3px solid #fffc;
-      border-bottom-right-radius: .4em;
-      cursor:nwse-resize;
-    }
-    /* A parked zone, out of use: a faint sliver at the picture's edge, to be dragged in. */
-    .Review__zone-off {
-      border-style: dashed;
-      background: #0003;
-      opacity: .7;
-    }
-    .Review__zone-off .Review__zoneGrip { /* A parked zone isn't sized: it's dragged in first. */
-      display:none;
-    }
-    /* a flash when the zone's action is done */
-    .Review__zone-done {
-      animation: Review__zoneDone 500ms ease-out;
-    }
-    @keyframes Review__zoneDone {
-      from { background: #fff; }
-    }
-    /* The zones' own copy of the camera, never seen (see CueZones). It's in the page, rather
-       than detached, since a detached video may not play on iOS. */
-    .Review__zoneVideo {
-      position:absolute;
-      width:2px;
-      height:2px;
-      opacity:0;
-      pointer-events:none;
-    }
-    /* how the cue zones are set up, on the video (see CueZones) */
-    .Review__zoneHint {
-      font-size:.8em;
-      color: var(--label-color);
-      margin: .3em 0 .6em;
     }
     /* a drop-down for the microphone and one for the camera, each by its icon */
     .Review__devices {
@@ -2463,9 +1996,9 @@ class Review {
                        /                      \                      \
                     viewer (1)               options (1)             controls
                      /
-             -----------------------------------------------------
-            /       \              \           \        /       \
-        video (2)   waveview (2)  zonesElm (3) zoneVideo (3) scrubber playpause
+             ---------------------------------
+            /       \                 /       \
+        video (2)   waveview (2)     scrubber playpause
                    /    \
         spectrogram     waveform
                           \
@@ -2474,8 +2007,6 @@ class Review {
      Notes:
        (1) at any time, only one of viewer and options is visible
        (2) at any time, only one of video and waveview is visible
-       (3) zonesElm holds the cue zones' spots, over the video, and zoneVideo is their
-           own unseen copy of the camera (see CueZones)
 
    */
 
@@ -2483,8 +2014,6 @@ class Review {
      <div class="Review">
        <div data-tag="viewer" class="Review__viewer">
          <video crossorigin="anonymous" data-tag="video" class="Review__video Review__video__reflect" autoplay playsinline webkit-playsinline></video>
-         <div data-tag="zonesElm" class="Review__zones"></div>
-         <video data-tag="zoneVideo" class="Review__zoneVideo" muted autoplay playsinline webkit-playsinline></video>
          <div data-tag="waveview" class="Review__waveview hidden">
            <div data-tag="spectrogram" class="Review__spectrogram"></div>
            <canvas height="256" width="${this.audioBuf.length}" data-tag="waveform" class="Review__waveform"></canvas>
@@ -2498,24 +2027,15 @@ class Review {
 
        <!--  Options Panel -->
        <div data-tag="options" class="Review__options hidden">
-         <!-- The devices' drop-downs come first: an open drop-down's list stops at the
-              face's bottom, which scrolls (see buildOptions), so a drop-down low in it
-              would have little room. -->
-         <div class="Panel__heading Panel__heading-first">Input Devices</div>
+         <div class="Panel__heading Panel__heading-first">Video Direction</div>
+         <div data-tag="videoMirrorGroupElm"></div>
+         <div class="Panel__heading">Review Length</div>
+         <div data-tag="videoReplayGroupElm"></div>
+         <div class="Panel__heading">Input Devices</div>
          <div class="Review__devices">
            ${iconSvg("Mike", { class: "Review__deviceIcon" })}<div data-tag="audioSelect"></div>
            ${iconSvg("Video", { class: "Review__deviceIcon" })}<div data-tag="videoSelect"></div>
          </div>
-         <div class="Panel__heading">Video Direction</div>
-         <div data-tag="videoMirrorGroupElm"></div>
-         <div class="Panel__heading">Review Length</div>
-         <div data-tag="videoReplayGroupElm"></div>
-         <div class="Panel__heading">Cue Zones</div>
-         <div data-tag="zoneButtonsElm"></div>
-         <div class="Review__zoneHint">With Cues on, drag a zone in from the edge of the
-           video, tap it to change what it does, drag its corner to size it, and drag it back
-           out to put it away. Reset puts every zone away.</div>
-         <div data-tag="zoneSlidersElm"></div>
        </div>
        <!--  Controls Panel -->
        <div data-tag="controlsElm" class="Review__controls"></div>
@@ -2555,7 +2075,6 @@ class Review {
     if(this.videoUrl) URL.revokeObjectURL(this.videoUrl);
     this.videoUrl = null;
     this.recorder.destructor();
-    this.zones?.destructor();
   }
 
   async build() {
@@ -2606,7 +2125,6 @@ class Review {
       _menu_.enableCells(["more/review"], false);
       return this.panel.close();
     }
-    this.zones.start(this.mediaStream);
   }
 
   buildControls() {
@@ -2618,7 +2136,6 @@ class Review {
       if (tag == "Video") {
         this.viewer.classList.remove("hidden");
         this.video.classList.remove("hidden");
-        this.zonesElm.classList.remove("hidden");
         this.waveview.classList.add("hidden");
         this.options.classList.add("hidden");
       }
@@ -2626,7 +2143,6 @@ class Review {
         this.waveview.classList.remove("hidden");
         this.viewer.classList.remove("hidden");
         this.video.classList.add("hidden");
-        this.zonesElm.classList.add("hidden"); // The zones still work, unseen.
         this.options.classList.add("hidden");
         this.wave();
       }
@@ -2729,15 +2245,6 @@ class Review {
         await this.restart();
       });
     }
-
-    this.zones = new CueZones(this);
-    // The options face is as tall as the video, and scrolls by a drag when its options
-    // are taller (see dragScroll in common.js). A press on a button, a slider, or a
-    // drop-down is left to it.
-    this.options.classList.add("DragScroll");
-    this.panel.listeners.push(dragScroll(this.options, {
-      skip: (e) => !!e.target.closest("[data-button], .Slider, .Select__toggle, .Select__frame"),
-    }));
     return true;
   }
 
@@ -2804,17 +2311,15 @@ class Review {
 
     listen(this.video, ["loadedmetadata"],() => {
       // After video first loads, resize this.elm and its children to
-      // accomodate the video's aspect ratio. The face (the viewer or the options) is as
-      // tall as the video and its controls, and the options scroll if they're taller
-      // (see buildOptions). A very wide camera's short video still gets a face tall
-      // enough for a few options, though, with the video centered in it.
+      // accomodate the video's aspect ratio. The face (the viewer or the options) is
+      // never shorter than the options need, though: a wide camera makes a short video,
+      // which then sits centered in the taller face.
       let controlsHeight = this.controls.elm.offsetHeight;
       let videoControlsHeight = this.videoControls.offsetHeight ;
       let videoHeight = this.video.offsetHeight;
-      let faceHeight = Math.max(videoHeight + videoControlsHeight, 14 * parseFloat(getComputedStyle(this.elm).fontSize));
-      this.video.style.marginTop = this.waveview.style.top = this.zonesElm.style.top =
-        pxToEm((faceHeight - videoHeight - videoControlsHeight) / 2, this.panel.elm);
-      this.waveview.style.height = this.zonesElm.style.height = pxToEm(videoHeight, this.panel.elm);
+      let faceHeight = Math.max(videoHeight + videoControlsHeight, this.options.offsetHeight);
+      this.video.style.marginTop = this.waveview.style.top = pxToEm((faceHeight - videoHeight - videoControlsHeight) / 2, this.panel.elm);
+      this.waveview.style.height = pxToEm(videoHeight, this.panel.elm);
       this.viewer.style.height = this.options.style.height = pxToEm(faceHeight, this.panel.elm);
       this.elm.style.height = pxToEm(faceHeight + controlsHeight, this.panel.elm);
       this.buildWave(); 
@@ -2921,7 +2426,6 @@ class Review {
     this.liveSrc = this.actx.createMediaStreamSource(this.mediaStream);
     this.state = "live";
     this.live();
-    this.zones?.start(this.mediaStream); // The zones are made with the options (see buildOptions).
   }
 
   wave() {
