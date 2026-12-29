@@ -21,7 +21,7 @@
 **/
 
 import { animate, animMs, ButtonGroup, clamp, clearChildren, css, cssIndex, dataIndex, delay, delayMs, dialog, Drag, getBox, helm, ItemDrag, iconSvg, listen, numb, pnToDiv, pnToHtml, ptrMsg, reflow, rotatePoint, Schedule, SliderGroup, toast, unlisten,} from "./common.js";
-import { CameraView, escapeHtml } from "./file.js";
+import { escapeHtml } from "./file.js";
 import {ScreenPanel } from "./panel.js";
 import { Pg } from "./score.js";
 export { Layout, BookLayout, TableLayout, ScrollLayout };
@@ -687,10 +687,10 @@ class Layout {
             mergeCell.srcLayers = layers;
             mergeCell.range = { from: 1, to: pgKnt, pgKnt, numbers: { prelim: 0, first: 1 }, name: "Shared buffer" };
           }
-          // Photos from the Camera tab (see CameraView.merge) are merged as pages of their own,
-          // not from a pdf: see below.
-          let photos = pageKey == "merge" ? mergeCell.photos : null;
-          if (!mergeCell.pdfData && !photos) break;
+          // Photos from the Scanner tab come as a pdf too (see ScannerView.merge), and are merged
+          // as any pdf is. Their range is marked as photos, only so that the dialog leaves out Ink.
+          if (!mergeCell.pdfData) break;
+          let photos = pageKey == "merge" && !!mergeCell.range?.photos;
           let pdfData = mergeCell.pdfData;
           let wasLocked = mergeCell.locked;
           // The pages to merge, kept while the cell is armed (so they're the same for each page tapped)
@@ -699,9 +699,8 @@ class Layout {
           // number is bold, as in the sliders.
           let name = `<i${pageKey == "merge" ? ' translate="no"' : ""} style="display:block;max-width:16em;margin:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:.15em;font-weight:600">${escapeHtml(range.name ?? "PDF")}</i>`;
           let at = `${pn > score.pnOf(pg) ? "after" : "before"} page <b style="font-weight:600">${pnToHtml(pn > score.pnOf(pg) ? pn - 1 : pn)}</b>`;
-          // Merging photos adds pages as Paste does, which Undo takes back: only a pdf's merge
-          // makes a new score, and so restarts undo history.
-          let undoNote = photos ? "" : "<br>(restarts undo history)";
+          // A merge makes a new score, and so restarts undo history.
+          let undoNote = "<br>(restarts undo history)";
           // After a merge, arm the cell again, on the Page ring, so the user can tap another page
           // to merge the same pages there, without opening them again. The menu's autoOff may have
           // turned the cell off while the dialog was open, and a pdf's merge leaves the Score ring
@@ -723,22 +722,7 @@ class Layout {
             { [verb]: { svg: verb == "Merge" ? "Merge" : "Import Page" }, Cancel: { svg: "Cancel" } },
             async (_e, _prop, tag, args) => {
               args.close(); // Close it before the Shade shows, since a modal dialog would hide the Shade.
-              if (tag == verb && photos) {
-                // Each photo chosen becomes a page with no pdf page behind it, holding the photo
-                // as a flattened image (see CameraView.photoPgs), added as Paste adds pages. The
-                // cell is armed again, as for a pdf, so the photos can be merged at another page too.
-                let { from, to } = range;
-                let pgs = await CameraView.photoPgs(score, photos.slice(from - 1, to));
-                // For the Table, give each page its thumbnail now, as Add does: see "add" above.
-                if (layoutKey == "table") for (let photoPg of pgs) { await photoPg.inflate(); await photoPg.getThumbElm(); }
-                score.pgAdd(pgs, pn);
-                if (mergeCell.stash.mark) pgs[0].bookmark ||= nextBkColor(pgs[0]);
-                this.markInserted(score, pn, pgs.length, mergeCell.stash.mark);
-                await this.build(false);
-                await this.pgGoTo(pn);
-                rearm();
-              }
-              else if (tag == verb) {
+              if (tag == verb) {
                 let { from, to } = range;
                 _shade_.show(verb == "Merge" ? "Merging..." : "Importing...", 50);
                 _menu_.busy = true;

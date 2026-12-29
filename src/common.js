@@ -2332,7 +2332,7 @@ class TabView {
   addTab(name, after = null) {
     // Add a tab named @name, placed right after the tab named @after, or last if
     // @after is null or names no tab. The constructor adds its tabs this way; a panel
-    // can also add one later, as the Copy panel adds its Camera tab once it knows the
+    // can also add one later, as the Copy panel adds its Scanner tab once it knows the
     // device has a camera. Returns the new tab.
     let tab = new TabView.Tab(name);
     let prev = this.tabs[after];

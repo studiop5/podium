@@ -88,24 +88,34 @@ Book:
 Brush:
   `<path fill="#aaa" stroke="currentColor" stroke-width="0.5" d="m9.16,13.9 1.64,1.4M8.57,14.4 10.3,16M8.6,14.3c-1.18,0.3-2.27,0.7-3.33,1.4-1.39,0.9-1.6,1.1-1.41,2.7-0.1,0.9-1.05,1.2-1.77,1.6 2.93,1.4 4.99,1 6.84,0.1 1.17,-0.6 0.91,-2.8 1.27,-4 4.1,-5 10.3,-9.92 12.2,-14-5.8,2.87-9.2,8.2-13.8,12.2z"/>`,
 
-// A still camera: the body with its top bump, and the lens. The lens is tinted with
-// currentColor at part opacity, rather than a fixed grey, so it shows on any theme.
-Camera:
+// The Scanner tab's icon (see TabView in common.js, which finds a tab's icon by its
+// name): a still camera, since the device's camera is what scans. The body with its top
+// bump, and the lens. The lens is tinted with currentColor at part opacity, rather than
+// a fixed grey, so it shows on any theme.
+Scanner:
   `<path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M2.5 7.5h4.6l1.7-2.5h6.4l1.7 2.5h4.6v12h-19Z"/>
    <circle cx="12" cy="13.2" r="3.9" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.2"/>`,
 
-// The Camera tab's grid (see CameraView in file.js): a picture's frame, crossed by
+// The Scanner tab's shutter (see ScannerView in file.js): a lens's aperture, six
+// blades in a circle, closed down to a hexagon. Each blade's edge runs on from a
+// corner of the hexagon, along the side that ends there, out to the circle.
+Shutter:
+  `<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1"/>
+   <path fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M12,7.8 15.64,9.9 15.64,14.1 12,16.2 8.36,14.1 8.36,9.9Z"/>
+   <path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" d="M12,7.8 18.25,4.19M15.64,9.9 21.89,13.51M15.64,14.1 15.64,21.32M12,16.2 5.75,19.81M8.36,14.1 2.11,10.49M8.36,9.9 8.36,2.68"/>`,
+
+// The Scanner tab's grid (see ScannerView in file.js): a picture's frame, crossed by
 // two lines across and two down at its thirds.
-"Camera Grid":
+"Scanner Grid":
   `<rect x="3" y="4" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/>
    <path fill="none" stroke="currentColor" stroke-width=".8" d="M3 9.33h18M3 14.67h18M9 4v16M15 4v16"/>`,
 
-// The Camera tab's other guides. None: the picture's frame alone. Page: a page's
+// The Scanner tab's other guides. None: the picture's frame alone. Page: a page's
 // outline, crossed by the thirds lines, inside a camera's corner marks.
-"Camera None":
+"Scanner None":
   `<rect x="3" y="4" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/>`,
 
-"Camera Page":
+"Scanner Page":
   `<path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4"/>
    <rect x="7.5" y="5.5" width="9" height="13" fill="none" stroke="currentColor" stroke-width="1.1"/>
    <path fill="none" stroke="currentColor" stroke-width=".6" d="M7.5 9.83h9M7.5 14.17h9M10.5 5.5v13M13.5 5.5v13"/>`,
@@ -117,9 +127,9 @@ Center:
   `<rect x="2" y="2" width="20" height="20" fill="none" stroke="currentColor" stroke-width="0.6"/>
    <rect x="6" y="6" width="12" height="12" fill="#aaa" stroke="currentColor" stroke-width="0.6"/>`,
 
-// The Camera tab's modes (see CameraView in file.js). Color: three overlapping
+// The Scanner tab's modes (see ScannerView in file.js). Color: three overlapping
 // discs, red, green and blue. Grey: the same discs in shades of the icon's color.
-// Scan: a white page of staves, as a photocopy shows it.
+// Clean: a white page of staves, as a photocopy shows it.
 "Color Mode":
   `<circle cx="9" cy="9.5" r="5.5" fill="#e33" fill-opacity=".7" stroke="currentColor" stroke-width=".6"/>
    <circle cx="15" cy="9.5" r="5.5" fill="#3b3" fill-opacity=".7" stroke="currentColor" stroke-width=".6"/>
@@ -573,7 +583,7 @@ Save:
   `<path style="fill:#aaa;stroke:currentColor;stroke-width:0.5;fill-rule:nonzero" d="m9.8,21.3-0.22,0.4v1L21.4,20.3v-1L21.1,18.9ZM3.55,2.04 9.64,3.99 21.1,3.03 14.8,1.29ZM3.85,16.5 3.56,17v0.8l5.98,4.9v-1L9.75,21.2ZM3.58,2.06 3.84,16.5 9.78,21.2 9.68,3.97ZM9.77,4.02 9.89,21.2 21.1,18.9V3.06Z"/>
   <path style="fill:var(--menu-drawer-front);stroke:currentColor;stroke-width:0.5;fill-rule:nonzero;" d="m17.2,6.37c0,0.4-0.3,0.76-1.1,0.86-0.7,0.13-1.3,-0.16-1.4,-0.53 0,-0.33 0.5,-0.67 1.1,-0.78 0.8,-0.12 1.4,0.12 1.4,0.45zM10.9,5.06 20.3,4.18v6.72l-9.4,1.4zm0,8.34 9.4,-1.5V18l-9.4,1.9zm6.3,0.9c0,0.3-0.3,0.6-1.1,0.8-0.7,0.1-1.5,0-1.5,-0.5 0,-0.3 0.6,-0.8 1.2,-0.9 0.8,-0.1 1.4,0.1 1.4,0.6z"/>`,
 
-"Scan Mode":
+"Clean Mode":
   `<path fill="#fff" stroke="currentColor" stroke-width="1" d="M5 2.5h14v19h-14Z"/>
    <path fill="none" stroke="currentColor" stroke-width=".7" d="M7 5.5h10M7 7h10M7 8.5h10M7 10h10M7 11.5h10M7 13.5h10M7 15h10M7 16.5h10M7 18h10M7 19.5h10"/>`,
 

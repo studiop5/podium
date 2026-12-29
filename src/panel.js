@@ -59,7 +59,7 @@ import {
   unlisten,
 } from "./common.js";
 import { iconPaths } from "./icon.js";
-import { CameraView, escapeHtml, FileSrc, FileListView, FileSystemView, LocalFileView } from "./file.js";
+import { ScannerView, escapeHtml, FileSrc, FileListView, FileSystemView, LocalFileView } from "./file.js";
 import { Layout } from "./layout.js";
 import { Pg, Score } from "./score.js";
 import { smuflTable } from "./smufl.js";
@@ -145,8 +145,8 @@ class Select {
 
   focusOnBuild = true; // focus the toggle once built, for typing to search the options
   // The element whose bottom the open list reaches down to: the panel's, unless set
-  // to another before the drop-down is built. The Camera tab's settings face, which
-  // scrolls, sets itself, so the list stays inside it (see CameraView in file.js).
+  // to another before the drop-down is built. The Scanner tab's settings face, which
+  // scrolls, sets itself, so the list stays inside it (see ScannerView in file.js).
   listBottom = null;
 
   constructor(options, option=null, panel, translatable=() => true, optionStyle=null) {
@@ -928,8 +928,8 @@ for more details.</p></div>
 }
 
 class PageSize {
-  /* The page size chooser shared by Page > Add, Score > New and the Camera tab's
-     settings (see CameraView in file.js): a drop-down of named sizes, and a Width and a
+  /* The page size chooser shared by Page > Add, Score > New and the Scanner tab's
+     settings (see ScannerView in file.js): a drop-down of named sizes, and a Width and a
      Height slider, in page points (see class Pg in score.js), which only Custom lets
      the user move. The choice is kept in @stash, as { size, Width, Height }: size is
      the drop-down's name, and Width and Height are its size in points ("Match Score"
@@ -1344,11 +1344,11 @@ class OpenPanel extends FilePanel {
     // A camera plugged in while the panel is open gets its tab at once. The browser
     // fires devicechange when a camera (or any other media device) comes or goes.
     if (navigator.mediaDevices)
-      this.listeners.push(listen(navigator.mediaDevices, "devicechange", () => this.offerCamera()));
+      this.listeners.push(listen(navigator.mediaDevices, "devicechange", () => this.offerScanner()));
   }
 
-  get camera() {
-    // Whether this panel offers a Camera tab: Copy (a photo to paste) and Merge
+  get scanner() {
+    // Whether this panel offers a Scanner tab: Copy (a photo to paste) and Merge
     // (photos as pages) do; Open doesn't. It's a getter because the subclasses set
     // mode only after this class's constructor has run.
     return this.mode == "copy" || this.mode == "merge";
@@ -1356,7 +1356,7 @@ class OpenPanel extends FilePanel {
 
   wireTab(title) {
     // Give the tab named @title its view, built the first time the tab is chosen, and
-    // tell the view when the tab is chosen or left. Only the Camera's view acts on
+    // tell the view when the tab is chosen or left. Only the Scanner's view acts on
     // being left: it turns the camera off.
     let tab = this.tabView.tabs[title];
     tab.onSelect = async (tab) => {
@@ -1364,7 +1364,7 @@ class OpenPanel extends FilePanel {
         try {
           if (title == "Recent") tab.view = new FileListView(this);
           else if (title == "Local") tab.view = new LocalFileView(this);
-          else if (title == "Camera") tab.view = new CameraView(this);
+          else if (title == "Scanner") tab.view = new ScannerView(this);
           else
             tab.view = new FileSystemView(
               title,
@@ -1386,29 +1386,29 @@ class OpenPanel extends FilePanel {
     // Look for a camera each time the panel is shown, not only when it's built: a
     // hidden panel is kept, and a camera may have been plugged in since.
     super.show();
-    this.offerCamera();
+    this.offerScanner();
     return this;
   }
 
-  offerCamera() {
-    // Add a Camera tab, right after Local, if this panel offers one (see camera), the
-    // device has a camera, and the panel has no Camera tab yet. Finding out is
+  offerScanner() {
+    // Add a Scanner tab, right after Local, if this panel offers one (see scanner), the
+    // device has a camera, and the panel has no Scanner tab yet. Finding out is
     // asynchronous, so the tab may join a moment after the panel shows. A camera
-    // unplugged later keeps its tab, which then says there's no camera (see CameraView.fail).
-    if (!this.camera) return;
-    CameraView.present().then((present) => {
-      if (!present || this.tabView.tabs.Camera) return;
-      this.tabView.addTab("Camera", "Local");
-      this.wireTab("Camera");
+    // unplugged later keeps its tab, which then says there's no camera (see ScannerView.fail).
+    if (!this.scanner) return;
+    ScannerView.present().then((present) => {
+      if (!present || this.tabView.tabs.Scanner) return;
+      this.tabView.addTab("Scanner", "Local");
+      this.wireTab("Scanner");
     });
   }
 
   hidden() {
     // Turn the camera off while the panel is hidden or closed, so its light doesn't
-    // stay on behind a panel nobody can see. If the Camera tab is still the chosen
+    // stay on behind a panel nobody can see. If the Scanner tab is still the chosen
     // one when the panel is shown again, FilePanel.show re-chooses it, which turns
     // the camera back on.
-    this.tabView.tabs.Camera?.view?.deselect();
+    this.tabView.tabs.Scanner?.view?.deselect();
   }
 }
 
@@ -1425,9 +1425,9 @@ class MergePanel extends OpenPanel {
 
   hidden() {
     super.hidden();
-    // If the panel closes without a file being chosen (or photos merged), deactivate
-    // (and unlock) the cell
-    if (!this.cell.pdfData && !this.cell.photos) _menu_.activateCell(null, _menu_.rings.page);
+    // If the panel closes without a file being chosen (or photos merged, which hands the
+    // cell a pdf too: see ScannerView.merge in file.js), deactivate (and unlock) the cell
+    if (!this.cell.pdfData) _menu_.activateCell(null, _menu_.rings.page);
   }
 }
 
