@@ -174,6 +174,20 @@
             height: auto;
         }
 
+        /* A stand-in picture, to be replaced by a real screenshot: outlined in dashed red so it's
+           found at a glance. Search the file for "PLACEHOLDER IMAGE" to find them all; each one's
+           file in assets/ is named placeholder-*.jpg. Remove the class when the picture is replaced. */
+        figure.placeholder img {
+            outline: 4px dashed #d00;
+            outline-offset: 4px;
+        }
+        figure.placeholder figcaption::before {
+            content: "[PLACEHOLDER] ";
+            color: #d00;
+            font-weight: bold;
+            font-style: normal;
+        }
+
         figure img.cells {
             width: 521px;
             max-width: 90%;
@@ -669,6 +683,18 @@ try { document.documentElement.style.fontSize = (localStorage.getItem("guidebook
     </g>
     <text transform="translate(28 18) rotate(130) skewX(40)" y="6px" x="0" font-size="14px" font-family="Bravura" fill="currentColor">&#xe1d4;</text>
   </symbol>
+  <symbol id="gb-layers" viewBox="0 0 24 24">
+    <rect x="4" y="5" width="18.5" height="18.5" rx="1" fill="#bbb" stroke="currentColor" stroke-width="0.7"/>
+    <rect x="2" y="3" width="18.5" height="18.5" rx="1" fill="#bbb" stroke="currentColor" stroke-width="0.7"/>
+    <rect x=".5" y="1" width="18.5" height="18.5" rx="1" fill="#aaa" stroke="currentColor" stroke-width="0.7"/>
+    <g transform="scale(.7 .7) translate(2 4)">
+      <path style="fill:#aaa;stroke:currentColor;stroke-width:0.6;stroke-linecap:butt;stroke-linejoin:miter;" d="m13.5,16.7c1.3,0.4 3.3,0.5 4.4,0m-6.3,1.6c2.1,0.9 6.3,0.9 8.1,0M16.8,17.9C14.8,13.9 14.2,10.2 4.5,2.98 8.43,6.49 12.7,11 16.8,17.9ZM14,13.6C11.8,13.2 10.4,12.2 9.55,11L9.87,10.3 8.48,10.1C5.05,7.72 4.04,3.78 3.08,1.77 5.26,2.68 7.43,3.63 9.43,4.9L9.57,5.78 10.1,5.41c1.7,1.12 3.5,2.34 4.2,4.12l0.1,1.77 0.5,-0.4c0.5,1.2 0.5,2.1-0.2,2.6m-2.3,8c-1.6,-0.2-1.1,-2.3-0.8,-3.2 0.3,-0.9 1.1,-1.5 1.9,-1.6 0,-1 0.2,-1.4 0.4,-1.6 1,-0.1 2.2,-0.2 3.5,0 0.5,0.5 0.4,1 0.5,1.6 0.9,0 1.5,0.7 1.8,1.6 0.3,0.9 0.6,3.1-0.8,3.2-1.4,0.1-4.9,0.2-6.5,0z"/>
+    </g>
+  </symbol>
+  <symbol id="gb-scanner" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M2.5 7.5h4.6l1.7-2.5h6.4l1.7 2.5h4.6v12h-19Z"/>
+    <circle cx="12" cy="13.2" r="3.9" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.2"/>
+  </symbol>
   <symbol id="gb-merge" viewBox="0 0 24 24">
     <path style="fill:#aaa;stroke:currentColor;stroke-width:.6" d="M3 2h17v20.5h-17Z"/>
     <path style="fill:none;stroke:currentColor;stroke-width:0.3" d="M4.5 4.5h14M4.5 8h1M17.5 8h1M4.5 11h1M17.5 11h1M4.5 14h1M17.5 14h1M4.5 17h1M17.5 17h1M4.5 20h14"/><g transform="translate(11.5 12.25) scale(0.76) translate(-11.82 -14.15)"><g transform-origin="center" transform="rotate(-90)">
@@ -839,6 +865,7 @@ function closeVideo(event, container) {
                 <li><a href="#score-close">4.3 Close</a> — <span style="color:#666">Close the current score</span></li>
                 <li><a href="#score-print">4.4 Print</a> — <span style="color:#666">Print with or without annotations</span></li>
                 <li><a href="#score-details">4.5 Details</a> — <span style="color:#666">Score information and metadata</span></li>
+                <li><a href="#score-layers">4.6 Layers</a> — <span style="color:#666">Keep annotations on separate layers</span></li>
             </ul>
         </li>
         <li><a href="#layout">Chapter 5: Layout Ring</a> — <span style="color:#666">Determine how scores are displayed</span>
@@ -870,7 +897,7 @@ function closeVideo(event, container) {
                 <li><a href="#page-cut-copy-paste">7.3 Cut, Copy, Paste</a> — <span style="color:#666">Duplicate, rearrange, or delete pages within the score</span></li>
                 <li><a href="#page-undo">7.4 Undo</a> — <span style="color:#666">Undo the last page operation</span></li>
                 <li><a href="#page-export-import">7.5 Export, Import</a> — <span style="color:#666">Share pages via the cross-tab shared buffer</span></li>
-                <li><a href="#page-merge">7.6 Merge</a> — <span style="color:#666">Merge another PDF into the current score</span></li>
+                <li><a href="#page-merge">7.6 Merge</a> — <span style="color:#666">Merge another PDF, or photographed pages, into the current score</span></li>
                 <li><a href="#page-flatten">7.7 Flatten</a> — <span style="color:#666">Merge Ink annotations into the PDF</span></li>
                 <li><a href="#page-magnify">7.8 Magnify</a> — <span style="color:#666">Magnify a portion of a page</span></li>
                 <li><a href="#page-crop">7.9 Crop</a> — <span style="color:#666">Trim margins, straighten, and rotate pages</span></li>
@@ -1481,6 +1508,7 @@ function closeVideo(event, container) {
         <li><strong>Close (tap):</strong> Close the current score.</li>
         <li><strong>Print (drag):</strong> Drag out to reveal a panel used to print the current score.</li>
         <li><strong>Details (drag):</strong> Drag out to reveal a panel showing detailed information about the score.</li>
+        <li><strong>Layers (drag):</strong> Drag out to reveal a panel that keeps the score's annotations on separate layers.</li>
     </ul>
 
     <h3 id="score-open-save">4.1 Score Ring: Open, Save<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-open"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-save"/></svg></h3>
@@ -1637,6 +1665,47 @@ function closeVideo(event, container) {
     <p>When a <a href="#page-crop" class="chapter-link">crop</a> is on, Podium enlarges the area you chose for that page to fill the frame.</p>
 
     <p><strong>Display Quality:</strong> The panel allows you to configure display quality. Higher quality uses more memory but provides sharper rendering.</p>
+
+    <h3 id="score-layers">4.6 Score Ring: Layers<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-layers"/></svg></h3>
+
+    <p>Keep a score's annotations on separate layers.</p>
+
+    <p>A teacher's markings can sit on one layer and your own on another, fingerings can be kept apart from analysis, and the cuts for one performance needn't be tangled up with the notes for the next. Every score has at least one layer. A score you never give a second layer behaves just as it always has.</p>
+
+    <!-- PLACEHOLDER IMAGE: replace with a screenshot of the Layers panel, three layers, one at 0%. -->
+    <figure class="placeholder">
+        <img src="assets/placeholder-scorelayers.jpg" alt="Layers panel">
+        <figcaption>Layers panel: the top layer raised above the rest, each row with its count, slider, and level</figcaption>
+    </figure>
+
+    <p>The Layers panel lists the score's layers as a pile of sheets, the top one first. The <strong>top layer</strong>, drawn raised above the rest, is the one you work on: new annotations always go there, and only its annotations can be selected, moved, or erased. The layers beneath are shown, but can't be touched, so a tap never picks up an annotation you didn't mean to. Each layer is drawn over the ones below it.</p>
+
+    <p>Each row shows, from left to right:</p>
+    <ul>
+        <li><strong>The Ink icon</strong>, with a count on its corner: how many annotations the layer has, over the whole score. An empty layer shows at a glance.</li>
+        <li><strong>The layer's name.</strong> Tap it to rename the layer. Names are for you alone: Podium never uses them to decide anything, and two layers may share a name.</li>
+        <li><strong>A slider</strong>, setting how strongly the layer's annotations show, from full strength down to none, and <strong>the level</strong> it's set to, as a percentage. The slider fades each annotation from however strong it already is, so a highlighter stroke stays a highlighter stroke as its layer fades. A layer is never simply switched off: slide it to 0% to hide it. Its name fades with it.</li>
+    </ul>
+
+    <p><strong>Working on another layer:</strong> tap its row (anywhere but its name or slider) to bring it to the top. The rows slide into their new order, so you can see what moved.</p>
+
+    <p><strong>Reordering:</strong> drag a row up or down the list. A gap opens where it would land.</p>
+
+    <p><strong>New:</strong> the <strong>New</strong> button below the list adds an empty layer on top, named "Layer" and a number, which becomes the layer you work on.</p>
+
+    <p><strong>Merging two layers:</strong> drag a row over the middle of another, and hold it there for a moment. The dragged row turns see-through, and the row beneath is outlined. Let go, and a dialog asks you to confirm, and offers a name for the merged layer. The merged annotations look just as they did: each takes on its old layer's strength as its own.</p>
+
+    <p><strong>Deleting a layer:</strong> drag its row off the panel. The row's colors invert to show that letting go deletes it. Let go, and a dialog asks you to confirm. Deleting a layer deletes every annotation on it. A score always keeps at least one layer, so a score's only layer can't be dragged.</p>
+
+    <div class="note">Merging and deleting can't be undone (as with <a href="#page-flatten" class="chapter-link">Flatten</a>), which is why each asks first. Both visit every page of the score, which takes a moment on a long one. You can stop either part way: the layer is then kept, with whatever hasn't been merged or deleted yet.</div>
+
+    <div class="note">While the top layer is at 0%, the whole <a href="#ink" class="chapter-link">Ink Ring</a> is disabled: a new annotation would be invisible. Raise that layer's level, or bring another layer to the top, and the Ink Ring comes back.</div>
+
+    <p><strong>Pasting:</strong> a pasted annotation goes on the top layer, wherever it was cut or copied from.</p>
+
+    <p><strong>Saving and printing:</strong> what you see is what's printed. A layer at 0% isn't printed, and isn't shown by other PDF readers. A faded layer prints just as faded as it looks. Nothing is lost by hiding a layer: its annotations are kept with the score, and the layers, their names, order, and levels are all saved in the score file, just as you left them. <a href="#page-flatten" class="chapter-link">Flattened</a> annotations are the exception: they've become part of the page and belong to no layer, so they're always printed.</p>
+
+    <p><strong>Pages from other scores:</strong> pages brought in with <a href="#page-merge" class="chapter-link">Merge</a> or <a href="#page-export-import" class="chapter-link">Import</a> arrive with their own layers. These are added to the pile below your top layer, so your next annotation still goes where you expect. Another score's layers are never quietly combined with yours, even when the names match: combining them is up to you, by merging rows. The exception is pages that came from this score in the first place, such as a copy you sent to a teacher, marked up and returned: their annotations go back on the layers they came from. Annotations from a score saved before layers existed get a layer of their own.</p>
     <a href="#toc" class="back-to-toc">↑ Back to Table of Contents</a>
 </section>
 
@@ -2032,9 +2101,11 @@ function closeVideo(event, container) {
 
     <p>The Copy cell has an associated Open panel that can be used to select an external PNG or JPEG image file from digital storage. Drag out the panel and select the desired image file. Then use the Paste cell to paste the image as an annotation object into a score page.</p>
 
+    <p><strong>Taking a photo:</strong> on a device with a camera, the Copy cell's panel also has a <a href="#scanner" class="chapter-link">Scanner</a> tab<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-scanner"/></svg>. A photo taken there goes into the paste buffer, just as an image file opened from the panel does, and the panel closes. Then use the Paste cell to paste it onto a page.</p>
+
     <p><strong>Dropping an image (Desktop):</strong> You can also drag a PNG or JPEG image from your file manager and drop it onto a score page. It's added to that page as an annotation object, centered where you drop it (kept wholly on the page, and scaled down if it's larger than the page). Like a paste, it can be undone, and moved or resized with the Edit tool.</p>
 
-    <div class="note">If you have a PNG or JPEG of a score page, for example a photo you've taken with your camera, you can incorporate it into your score as a permanent PDF page: open the image from the Copy cell's Open panel, then use the Page Ring's Add cell to add a blank page. Paste the image onto that page using the Ink Ring's Paste cell, and resize or reposition it as needed using the Edit tool. Finally, use the Page Ring's Flatten command to bake the image into the PDF, giving you a new score page with your image embedded.</div>
+    <div class="note">To photograph pages of music and add them to your score as pages of their own, use the Merge panel's <a href="#scanner" class="chapter-link">Scanner</a> tab: it straightens each photo and makes it a PDF page in one go. If you already have a PNG or JPEG of a score page, taken some other way, you can still make it a page: open the image from the Copy cell's Open panel, then use the Page Ring's Add cell to add a blank page. Paste the image onto that page using the Ink Ring's Paste cell, and resize or reposition it as needed using the Edit tool. Finally, use the Page Ring's Flatten command to bake the image into the PDF, giving you a new score page with your image embedded.</div>
 
     <p><strong>Dragging off, or flinging, to cut:</strong> When <a href="#edit-page-bounds" class="chapter-link">dragging</a> an annotation object, you can also cut it by letting go of it entirely off its page, or by flinging it (a quick flick, as you'd fling a panel closed). It flies to the Paste cell, just as with the Cut cell.</p>
 
@@ -2328,7 +2399,7 @@ function closeVideo(event, container) {
 
     <h3 id="page-merge">7.6 Page Ring: Merge<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-merge"/></svg></h3>
 
-    <p>Merge a PDF score, or a range of its pages, into the current score at a chosen page position.</p>
+    <p>Merge a PDF score, or a range of its pages, into the current score at a chosen page position. You can also photograph pages of music and merge the photos as pages: see <a href="#scanner" class="chapter-link">Photographing Pages: the Scanner Tab</a> below.</p>
 
     <p>Drag out from the Merge cell to open its file panel, then select any PDF. The cell activates and a toast message confirms the file is loaded and ready. On desktop browsers, you can instead open the Page Ring and drag a PDF from your file manager onto the Merge cell. Tap any page in the current score to insert the chosen PDF there: before the page if you tap its left half (top half for Vertical layout), or after it if you tap its right half (bottom half). The merge preserves page order from the source file and carries over any Ink annotations saved within it. If the file was saved by Podium, its pages also keep their bookmarks and <a href="#page-crop" class="chapter-link">crops</a>.</p>
 
@@ -2346,6 +2417,52 @@ function closeVideo(event, container) {
 
 
     <p>After each merge, the cell stays active so you can tap another page to insert from the same PDF. If the cell times out or you tap it to turn it off, the file stays loaded. Tap <strong>Merge</strong> to reactivate it when you're ready to insert more pages. The file stays loaded until you choose another file, open another score, or close this one.</p>
+
+    <h4 id="scanner">Photographing Pages: the Scanner Tab<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-scanner"/></svg></h4>
+
+    <p>On a device with a camera, the Merge cell's panel has a <strong>Scanner</strong> tab, for photographing pages of music, such as a part you've been handed on paper, and merging the photos into your score as pages. (The Copy cell's panel has one too, for a single photo to paste: see <a href="#ink-cut-copy-paste" class="chapter-link">Cut, Copy, Paste</a>.) The panels offer the tab only when the device has a camera. The first time you choose it, the browser asks for permission to use the camera. The camera is on only while the tab is showing: it turns off when you choose another tab or close the panel.</p>
+
+    <!-- PLACEHOLDER IMAGE: replace with a screenshot of the Merge panel's Scanner tab, Camera face, a page in the Page guide, two shots in the strip. -->
+    <figure class="placeholder">
+        <img src="assets/placeholder-scanner-camera.jpg" alt="Scanner tab, camera face">
+        <figcaption>The Scanner tab in the Merge panel: the camera's picture, the strip of shots, and the bar below</figcaption>
+    </figure>
+
+    <p>The tab shows the camera's picture. Below it is a bar: in its middle, the round <strong>shutter</strong> button, with <strong>Camera</strong> to its left and <strong>Settings</strong> to its right. Camera and Settings choose what the tab shows: the camera's picture, or its settings in place of the picture. (On a first visit, Podium asks for the back camera, the one a tablet points at a page.)</p>
+
+    <p><strong>Settings:</strong> these are shared by the Copy and Merge panels, and remembered.</p>
+    <ul>
+        <li><strong>Camera:</strong> which camera to use, when there's more than one. This is remembered apart from the <a href="#more-review" class="chapter-link">Review</a> tool's camera, which faces you rather than the page.</li>
+        <li><strong>Page Size:</strong> the size of the pages your photos become, chosen as in <a href="#page-add" class="chapter-link">Add</a>. <strong>Match Score</strong>, the default, makes them the size of the score's own pages. It also sets the shape of the Page guide's frame (below).</li>
+        <li><strong>Resolution:</strong> 150 to 300 dots per inch (200 at first). Its label says what that means for the page size: the most pixels a photo may keep. More is sharper, especially when printed, but each photo adds more to the size of the score file.</li>
+        <li><strong>Mode:</strong> <strong>Clean</strong> makes a photo of a page look like a photocopy, the paper white and the ink black. <strong>Grey</strong> takes out the color. <strong>Color</strong>, the default, keeps it as it is. The camera's picture shows the mode roughly; the photo itself gets the real thing.</li>
+        <li><strong>Guide:</strong> <strong>Page</strong>, the default, frames the picture in the shape of the page size, dimming what's outside it, and a photo keeps only what's inside the frame. <strong>Grid</strong> lays lines across the picture at its thirds, to help you hold the page square-on with its staves level. <strong>None</strong> shows the picture alone. The guide's lines are only on the screen, never in the photo.</li>
+    </ul>
+
+    <!-- PLACEHOLDER IMAGE: replace with a screenshot of the Scanner tab's settings face. -->
+    <figure class="placeholder">
+        <img src="assets/placeholder-scanner-settings.jpg" alt="Scanner tab, settings">
+        <figcaption>The Scanner tab's settings, shown in place of the camera's picture</figcaption>
+    </figure>
+
+    <p><strong>Taking a photo:</strong> line the page up in the guide's frame, and tap the shutter. The photo is then shown, still, with a corner at each of its four corners, joined by an outline. Drag each corner onto a corner of the page. While you drag one, a large magnifier in the middle of the picture shows what's around it, so you can place it exactly. Podium then straightens the page within the corners, so a page photographed at a slant comes out square, with its staves level. Below the photo are three buttons:</p>
+    <ul>
+        <li><strong>Retake</strong> throws the photo away, and goes back to the camera.</li>
+        <li><strong>Review</strong> shows the photo as it will come out: straightened, and in the chosen mode. Tap it again to go back to the corners and adjust them further.</li>
+        <li><strong>Use</strong> accepts the photo. In the Copy panel, it goes into the paste buffer, and the panel closes. In the Merge panel, it's added to the strip of shots below the picture, and the camera comes back for the next page.</li>
+    </ul>
+
+    <!-- PLACEHOLDER IMAGE: replace with a screenshot of the corner editor, a corner being dragged, the magnifier showing. -->
+    <figure class="placeholder">
+        <img src="assets/placeholder-scanner-corners.jpg" alt="Scanner tab, placing the corners">
+        <figcaption>Placing a photo's corners on the page's corners, with the magnifier in the middle</figcaption>
+    </figure>
+
+    <p><strong>Merging the photos:</strong> photograph the pages one after another. To drop a shot from the strip, tap the × on its corner, then take it again if you want it. When you're done, tap the <strong>Merge</strong> button at the right end of the bar. Podium makes each photo into a page, and the panel closes. Then tap a page of the score to merge the photos there, just as with a PDF (see above). The Merge dialog's sliders choose which photos, and its <strong>Mark</strong> setting bookmarks the first; there's no Ink setting, as photos have no annotations. Each photo becomes a PDF page, the shape of the photo, as large as fits the page size. It's an ordinary page from the start: you can <a href="#page-crop" class="chapter-link">crop and rotate</a> it like any other.</p>
+
+    <div class="note">Take a few photos at a time, say 6 or 8, and merge them before taking more. Making the pages and merging them takes longer the more photos there are, and on a long score a merge takes a few seconds in any case, as it rebuilds the whole score. A message shows while you wait.</div>
+
+    <div class="note">The shots in the strip are kept until you tap Merge, even if the panel is closed by mistake: the next time you open the Merge panel's Scanner tab, they're still there.</div>
 
     <h4>Locking for repeated use</h4>
 
@@ -2367,17 +2484,19 @@ function closeVideo(event, container) {
 
     <p>Flatten a score page's Ink annotations into the PDF.</p>
 
-    <p>In Podium, each page comprises two overlapping layers:</p>
+    <p>In Podium, each page is shown in two parts, one over the other:</p>
     <ul>
-        <li>A background layer that displays the PDF content of the score (courtesy of the open-source Mozilla PDF library).</li>
-        <li>An annotation layer that displays editable Ink objects added to the score (courtesy of the open-source Fabric.js library).</li>
+        <li>Underneath, the page's PDF content, the score itself (courtesy of the open-source Mozilla PDF library).</li>
+        <li>Above it, the editable Ink annotations added to the page (courtesy of the open-source Fabric.js library).</li>
     </ul>
 
-    <p>Activate the Flatten cell, then tap a page to flatten its annotation layer into the background layer. The operation converts all of the page's Ink annotation objects into PDF objects, then incorporates these objects into the background PDF layer (courtesy of the open-source pdf-lib library). After that, these objects can no longer be selected or edited: they have become an integral part of the score's background PDF.</p>
+    <p>Activate the Flatten cell, then tap a page to flatten its annotations into its PDF content. The operation converts all of the page's Ink annotation objects into PDF objects, then incorporates these objects into the page's PDF content (courtesy of the open-source pdf-lib library). After that, these objects can no longer be selected or edited: they have become an integral part of the page.</p>
+
+    <p><strong>Flatten and Layers:</strong> Flatten takes the page's annotations on every <a href="#score-layers" class="chapter-link">layer</a>, each just as it looks, at its layer's level. Flattened annotations become part of the page and leave their layers, so the Layers panel's counts go down. An annotation on a layer at 0% is flattened invisible, and it can't be brought back, so before flattening, raise the level of any layer you want to keep.</p>
 
     <h4>Common Use Cases</h4>
 
-    <p><strong>Adding smartphone photos to a score:</strong> If you've photographed score pages with your smartphone, you can incorporate them as permanent PDF pages. See the <a href="#ink-cut-copy-paste" class="chapter-link">Ink Ring: Cut, Copy, Paste</a> section for the full workflow — Flatten is the final step that bakes the image into the PDF.</p>
+    <p><strong>Adding photos of pages to a score:</strong> To photograph pages with your device's camera, use the Merge panel's <a href="#scanner" class="chapter-link">Scanner</a> tab, which makes each photo a PDF page without needing Flatten. For an image file you already have, see the <a href="#ink-cut-copy-paste" class="chapter-link">Ink Ring: Cut, Copy, Paste</a> section for the full workflow — Flatten is the final step that bakes the image into the PDF.</p>
 
     <p><strong>Preventing accidental edits:</strong> Suppose you've used the Ink Ring's Rastrum tool to draw a staff on a page, and you want to use the Pencil and Pen tools to draw on that staff. The drawing will be much easier to edit if you first Flatten the staff into the background layer. That way, you'll be able to perform edits without accidentally selecting and editing the staff itself.</p>
 
@@ -2787,7 +2906,7 @@ function closeVideo(event, container) {
 
     <div class="note">For traditional tuning by ear using the "beats" method, use <strong>Sustain Mode</strong> with the <strong>Organ</strong> timbre (see <a href="#piano-organ" class="chapter-link">The Organ, for tuning and ear training</a> below), or <strong>Autorepeat Mode</strong> with the <strong>Tuning Fork</strong> timbre for a pure reference pitch. For electronic tuning assistance, use the Pitch Detector.</div>
 
-    <p><strong>Pitch Detector:</strong> Identified by a tuning fork icon. Tap the Pitch Detector button to toggle pitch detection on/off. When on, a <a href="https://asa.scitation.org/doi/10.1121/1.1458024" target="_blank" rel="noopener noreferrer">YIN-based pitch detector</a> attempts to estimate the closest piano note to what it hears in the microphone. It overlays a whole note (semibreve) on the corresponding key, plus shows the number of cents deviation from that key's expected pitch. The opacity of the whole note reflects the algorithm's confidence; the symbol becomes more transparent as confidence decreases. If the key it marks is out of view, the keys scroll to show it. While the detector is on, each C key is labeled with its octave (C2 to C6), so you can tell which octave you're in. The detector measures against the Piano's own tuning, which follows the frequency set with <a href="#piano-reference-pitch" class="chapter-link"><strong>Reference Pitch</strong> or <strong>A4</strong></a> and the selected <strong>Temperament</strong>. With Werckmeister III selected, for example, the cents reading is relative to that tuning.</p>
+    <p><strong>Pitch Detector:</strong> Identified by a tuning fork icon. Tap the Pitch Detector button to toggle pitch detection on/off. When on, a <a href="https://asa.scitation.org/doi/10.1121/1.1458024" target="_blank" rel="noopener noreferrer">YIN-based pitch detector</a> attempts to estimate the closest piano note to what it hears in the microphone. It overlays a whole note (semibreve) on the corresponding key, plus shows the number of cents deviation from that key's expected pitch. The opacity of the whole note reflects the algorithm's confidence; the symbol becomes more transparent as confidence decreases. If the key it marks is out of view, the keys scroll to show it. While the detector is on, each C key is labeled with its octave (C2 to C6), so you can tell which octave you're in. A note an octave beyond the keyboard, with no key of its own, is shown on the key an octave away, marked <strong>8va</strong> above the whole note (it sounds an octave higher than the key) or <strong>8ba</strong> below it (an octave lower). The detector measures against the Piano's own tuning, which follows the frequency set with <a href="#piano-reference-pitch" class="chapter-link"><strong>Reference Pitch</strong> or <strong>A4</strong></a> and the selected <strong>Temperament</strong>. With Werckmeister III selected, for example, the cents reading is relative to that tuning.</p>
 
     <div class="note">The pitch detector is monophonic: it works best with a single note at a time. When multiple pitches or unpitched sounds (such as speech or noise) are present in the microphone input, the detector will produce unreliable results. If you play the Piano while the pitch detector is active, you may experience distorted sounds and inaccurate detection.</div>
 
@@ -3094,6 +3213,7 @@ function closeVideo(event, container) {
     </dl>
     <div class="idx-letter">C</div>
     <dl>
+        <dt>Camera</dt><dd> &mdash; <a href="#scanner">7.6</a>, <a href="#more-review">9.5</a></dd>
         <dt>Cell Auto-Deactivation</dt><dd> &mdash; <a href="#auto-deactivation">Ch.3</a></dd>
         <dt>Cell Locking</dt><dd> &mdash; <a href="#cell-locking">Ch.3</a>, <a href="#ink">Ch.6</a></dd>
         <dt>Clock<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-clock"/></svg></dt><dd> &mdash; <a href="#more-clock">9.3</a></dd>
@@ -3175,6 +3295,7 @@ function closeVideo(event, container) {
     <div class="idx-letter">L</div>
     <dl>
         <dt>Language</dt><dd> &mdash; <a href="#language">2.5</a></dd>
+        <dt>Layers<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-layers"/></svg></dt><dd> &mdash; <a href="#score-layers">4.6</a></dd>
         <dt>Layout Ring</dt><dd> &mdash; <a href="#layout">Ch.5</a></dd>
         <dt>Light theme</dt><dd> &mdash; <a href="#app-theme">8.2</a></dd>
         <dt>Line drawing</dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
@@ -3229,6 +3350,7 @@ function closeVideo(event, container) {
         <dt>PDF files</dt><dd> &mdash; <a href="#score-open-save">4.1</a>, <a href="#overture">Overture</a></dd>
         <dt>Pen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-pen"/></svg></dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
         <dt>Pencil<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-pencil"/></svg></dt><dd> &mdash; <a href="#ink-pen-pencil">6.1</a></dd>
+        <dt>Photographing Pages: the Scanner Tab<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-scanner"/></svg></dt><dd> &mdash; <a href="#scanner">7.6</a></dd>
         <dt>Piano<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-piano"/></svg></dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
         <dt>Pinch-zoom</dt><dd> &mdash; <a href="#layout-book">5.1</a>, <a href="#interface">Ch.3</a></dd>
         <dt>Pitch detector</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
@@ -3265,6 +3387,7 @@ function closeVideo(event, container) {
         <dt>Save<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-save"/></svg></dt><dd> &mdash; <a href="#score-open-save">4.1</a></dd>
         <dt>Saving</dt><dd> &mdash; <a href="#crop-saving">7.9</a></dd>
         <dt>Saving Scores</dt><dd> &mdash; <a href="#score-saving">4.1</a></dd>
+        <dt>Scanner</dt><dd> &mdash; <a href="#ink-cut-copy-paste">6.5</a>, <a href="#scanner">7.6</a></dd>
         <dt>Score Ring</dt><dd> &mdash; <a href="#score">Ch.4</a></dd>
         <dt>Screen<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-full-screen"/></svg><svg aria-hidden="true" focusable="false" class="gb-icon"><use href="#gb-normal-screen"/></svg></dt><dd> &mdash; <a href="#app-screen">8.7</a></dd>
         <dt>Scrubber</dt><dd> &mdash; <a href="#more-review">9.5</a></dd>
@@ -3283,6 +3406,7 @@ function closeVideo(event, container) {
         <dt>Stopwatch<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-stopwatch"/></svg></dt><dd> &mdash; <a href="#more-stopwatch">9.2</a></dd>
         <dt>Storage<svg aria-hidden="true" focusable="false" class="gb-icon" style="margin-left:0.3em"><use href="#gb-storage"/></svg></dt><dd> &mdash; <a href="#app-storage">8.4</a></dd>
         <dt>Straightening and Quarter Turns</dt><dd> &mdash; <a href="#crop-straighten">7.9</a></dd>
+        <dt>Straightening photos</dt><dd> &mdash; <a href="#scanner">7.6</a></dd>
         <dt>Straightening scans</dt><dd> &mdash; <a href="#crop-straighten">7.9</a></dd>
         <dt>Study and Compare Scores</dt><dd> &mdash; <a href="#howto-study">10.4</a></dd>
         <dt>Sustain mode</dt><dd> &mdash; <a href="#more-piano">9.4</a></dd>
